@@ -6,8 +6,8 @@
  * `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `color(<space> …)`, именованные CSS-цвета.
  * Непарсибельное (`var()`, `color-mix()`, неизвестное имя) → `null`, потребитель оставляет
  * legacy-строку + warning (мост `$extensions`). Обратный `formatColor` — детерминированный:
- * `srgb` с hex-fallback печатает hex, `oklch` печатает `oklch(...)`, прочие colorSpace —
- * `color(<space> …)` best-effort.
+ * `srgb` с hex-fallback печатает hex, функциональные пространства сохраняют свою
+ * CSS-функцию, прочие colorSpace — `color(<space> …)` best-effort.
  *
  * `oklch()` получает zero-dep `hex`-fallback (§4 находки): OKLab↔linear-sRGB конверсия
  * (матрицы Ottosson, https://bottosson.github.io/posts/oklab/) + gamut-mapping по CSS Color 4
@@ -226,10 +226,14 @@ function parseAlpha(raw: string | undefined): number | undefined {
 /**
  * Строит парсер для трёхкомпонентных CSS-функций цвета (`hsl()`/`hwb()`/`lab()`/`lch()`/
  * `oklab()`), эмитящих СВОЙ colorSpace без конверсии (S2 §4.2 — «нотация ↔ colorSpace 1:1»).
- * `lFraction` — только для `oklab()`, где `L` в процентах означает долю [0,1] (как в `oklch()`);
- * у прочих функций проценты у любого канала — просто число 0..100 (спека хранит их как есть).
+ * Процентные каналы нормализуются в числовые координаты CSS Color 4: Lab a/b ±125,
+ * LCH chroma 150, OKLab L 1 и a/b ±0.4; HSL/HWB сохраняют шкалу 0..100.
  */
-function makeFnColorParser(re: RegExp, colorSpace: string, lFraction: boolean): (s: string) => DTCGColorValue | null {
+function makeFnColorParser(
+  re: RegExp,
+  colorSpace: string,
+  percentScales: readonly [number, number, number],
+): (s: string) => DTCGColorValue | null {
   return (s) => {
     const m = re.exec(s)
     if (!m) return null
@@ -242,9 +246,9 @@ function makeFnColorParser(re: RegExp, colorSpace: string, lFraction: boolean): 
       .split(/\s+/)
       .filter(Boolean)
     if (parts.length < 3) return null
-    const stripPct = (p: string): number => (p.endsWith('%') ? Number(p.slice(0, -1)) : Number(p))
-    const first = lFraction && parts[0]!.endsWith('%') ? Number(parts[0]!.slice(0, -1)) / 100 : stripPct(parts[0]!)
-    const nums = [first, stripPct(parts[1]!), stripPct(parts[2]!)]
+    const nums = parts.slice(0, 3).map((part, index) =>
+      part.endsWith('%') ? (Number(part.slice(0, -1)) * percentScales[index]!) / 100 : Number(part),
+    )
     if (nums.some(Number.isNaN)) return null
     const out: DTCGColorValue = { colorSpace, components: nums }
     const alpha = parseAlpha(slashAlpha ?? parts[3])
@@ -253,11 +257,11 @@ function makeFnColorParser(re: RegExp, colorSpace: string, lFraction: boolean): 
   }
 }
 
-const parseHsl = makeFnColorParser(/^hsla?\(([^)]+)\)$/i, 'hsl', false)
-const parseHwb = makeFnColorParser(/^hwb\(([^)]+)\)$/i, 'hwb', false)
-const parseLab = makeFnColorParser(/^lab\(([^)]+)\)$/i, 'lab', false)
-const parseLch = makeFnColorParser(/^lch\(([^)]+)\)$/i, 'lch', false)
-const parseOklab = makeFnColorParser(/^oklab\(([^)]+)\)$/i, 'oklab', true)
+const parseHsl = makeFnColorParser(/^hsla?\(([^)]+)\)$/i, 'hsl', [100, 100, 100])
+const parseHwb = makeFnColorParser(/^hwb\(([^)]+)\)$/i, 'hwb', [100, 100, 100])
+const parseLab = makeFnColorParser(/^lab\(([^)]+)\)$/i, 'lab', [100, 125, 125])
+const parseLch = makeFnColorParser(/^lch\(([^)]+)\)$/i, 'lch', [100, 150, 100])
+const parseOklab = makeFnColorParser(/^oklab\(([^)]+)\)$/i, 'oklab', [1, 0.4, 0.4])
 
 /** `color(<space> c1 c2 c3 [/ alpha])` — остальные colorSpace спеки (S2 §4.2), без конверсии. */
 const COLOR_FN_SPACES = new Set([
@@ -488,8 +492,8 @@ export function parseColor(css: string): DTCGColorValue | null {
 
 /**
  * Formats a DTCG structural color back into a CSS string. `oklch` → `oklch(L C H[ / a])`;
- * `srgb` → its `hex` fallback (or `rgba()` when alpha is present); any other color space →
- * `color(<space> …)` best-effort.
+ * `srgb` → its `hex` fallback (or `rgba()` when alpha is present); HSL/HWB/Lab/LCH/OKLab
+ * use their CSS functions; predefined color spaces use `color(<space> …)` best-effort.
  *
  * @param v a DTCG structural color value
  */
@@ -507,7 +511,15 @@ export function formatColor(v: DTCGColorValue): string {
     const to255 = (n: number): number => Math.round(clamp01(n) * 255)
     return `rgba(${to255(r!)}, ${to255(g!)}, ${to255(b!)}, ${num(a!)})`
   }
-  // Прочие colorSpace (display-p3, lab, …) — CSS color()-нотация как есть.
+  if (['hsl', 'hwb', 'lab', 'lch', 'oklab'].includes(v.colorSpace)) {
+    const [first, second, third] = v.components
+    const percentChannels = v.colorSpace === 'hsl' || v.colorSpace === 'hwb'
+    const body = percentChannels
+      ? `${num(first!)} ${num(second!)}% ${num(third!)}%`
+      : `${num(first!)} ${num(second!)} ${num(third!)}`
+    return hasAlpha ? `${v.colorSpace}(${body} / ${num(a!)})` : `${v.colorSpace}(${body})`
+  }
+  // Прочие colorSpace (display-p3, xyz-d65, …) — CSS color()-нотация как есть.
   const body = v.components.map(num).join(' ')
   return hasAlpha ? `color(${v.colorSpace} ${body} / ${num(a!)})` : `color(${v.colorSpace} ${body})`
 }

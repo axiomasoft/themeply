@@ -25,6 +25,22 @@ describe('toHex', () => {
 })
 
 describe('deriveInteractionStates', () => {
+  test('вычисляет состояния без необязательных accessor-методов Color.js', () => {
+    const inputs = [
+      { base: '#336699', appearance: 'light' as const },
+      { base: '#336699', hover: '#225588', appearance: 'light' as const },
+    ]
+    const expected = inputs.map((input) => deriveInteractionStates(input))
+    const accessor = Object.getOwnPropertyDescriptor(Color.prototype, 'oklch')
+    expect(accessor).toBeDefined()
+    try {
+      Reflect.deleteProperty(Color.prototype, 'oklch')
+      expect(inputs.map((input) => deriveInteractionStates(input))).toEqual(expected)
+    } finally {
+      if (accessor) Object.defineProperty(Color.prototype, 'oklch', accessor)
+    }
+  })
+
   test('без явных ролей: hover/pressed сдвинуты от base по STEP10_DELTA(appearance), suppl = base (identity)', () => {
     const base = toHex('oklch(0.55 0.15 155)')
     const light = deriveInteractionStates({ base, appearance: 'light' })

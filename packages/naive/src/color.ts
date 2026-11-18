@@ -35,7 +35,8 @@ export function toHexStrict(value: string): string {
 
 function shiftL(hex: string, delta: number): string {
   const c = new Color(hex).to('oklch')
-  c.oklch.l = clampLightness((c.oklch.l as number) + delta)
+  // Coordinate arrays remain available when a bundler drops optional space accessors.
+  c.coords[0] = clampLightness((c.coords[0] as number) + delta)
   return c.toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
 }
 
@@ -62,9 +63,9 @@ function extrapolateHue(h0: number, h1: number, k: number): number {
 function extrapolateOklch(baseHex: string, hoverHex: string, k: number): string {
   const base = new Color(baseHex).to('oklch')
   const hover = new Color(hoverHex).to('oklch')
-  const l = clampLightness((base.oklch.l as number) + k * ((hover.oklch.l as number) - (base.oklch.l as number)))
-  const c = Math.max(0, (base.oklch.c as number) + k * ((hover.oklch.c as number) - (base.oklch.c as number)))
-  const h = extrapolateHue(base.oklch.h as number, hover.oklch.h as number, k)
+  const l = clampLightness((base.coords[0] as number) + k * ((hover.coords[0] as number) - (base.coords[0] as number)))
+  const c = Math.max(0, (base.coords[1] as number) + k * ((hover.coords[1] as number) - (base.coords[1] as number)))
+  const h = extrapolateHue(base.coords[2] as number, hover.coords[2] as number, k)
   return new Color('oklch', [l, c, h]).toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
 }
 

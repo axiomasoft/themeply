@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import Color from 'colorjs.io'
 import { ThemeonError } from './errors'
 import { ALLOWED_TENANT_TYPES, validateTenantTextValue, validateTenantValue } from './patch-grammar'
 
@@ -125,4 +126,23 @@ test('ALLOWED_TENANT_TYPES — ровно 7 типов v1 (P-D70)', () => {
   expect([...ALLOWED_TENANT_TYPES].sort()).toEqual(
     ['color', 'dimension', 'duration', 'fontFamily', 'fontWeight', 'number', 'text'].sort(),
   )
+})
+
+describe('tenant colors retain dedicated CSS syntax', () => {
+  test.each([
+    ['hsl(240 100% 50% / 50%)', 'hsl(240 100% 50% / 0.5)'],
+    ['hwb(200 20% 10% / 0)', 'hwb(200 20% 10% / 0)'],
+    ['lab(50% 20% -10%)', 'lab(50 25 -12.5)'],
+    ['lch(50% 20% 30)', 'lch(50 30 30)'],
+    ['oklab(50% 25% -10%)', 'oklab(0.5 0.1 -0.04)'],
+  ])('%s produces a valid, equivalent tenant value', (input, expected) => {
+    const value = validateTenantValue('color', input)
+    expect(value).toBe(expected)
+    const original = new Color(input)
+    const output = new Color(value)
+    output.coords.forEach((coordinate, index) => {
+      expect(coordinate).toBeCloseTo(original.coords[index]!, 10)
+    })
+    expect(output.alpha).toBe(original.alpha)
+  })
 })

@@ -147,3 +147,62 @@ describe('round-trip parse↔format', () => {
     },
   )
 })
+
+describe('CSS functional color roundtrips', () => {
+  test('OKLCH percentage chroma remains outside the accepted parser grammar', () => {
+    expect(parseColor('oklch(50% 25% 30)')).toBeNull()
+  })
+  const numericCases = [
+    'hsl(240 100% 50%)',
+    'hwb(200 20% 10%)',
+    'lab(50 40 -30)',
+    'lch(50 40 30)',
+    'oklab(0.6 0.05 -0.02)',
+  ]
+  const alphaCases = numericCases.flatMap((css) =>
+    ['', ' / 0', ' / 0.5', ' / 1'].map((alpha) => css.slice(0, -1) + alpha + ')'),
+  )
+  test.each(alphaCases)(
+    '%s retains CSS validity, coordinates and alpha through parse→format→parse',
+    (css) => {
+      const parsed = parseColor(css)!
+      expect(parsed).not.toBeNull()
+      const formatted = formatColor(parsed)
+      expect(formatted).toMatch(new RegExp(`^${parsed.colorSpace}\\(`))
+      const original = new Color(css)
+      const result = new Color(formatted)
+      expect(result.space.id).toBe(original.space.id)
+      result.coords.forEach((coordinate, index) => {
+        expect(coordinate).toBeCloseTo(original.coords[index]!, 10)
+      })
+      expect(result.alpha).toBe(original.alpha)
+      const reparsed = parseColor(formatted)!
+      expect(reparsed.colorSpace).toBe(parsed.colorSpace)
+      expect(reparsed.components).toEqual(parsed.components)
+      expect(reparsed.alpha ?? 1).toBe(parsed.alpha ?? 1)
+    },
+  )
+
+  test.each([
+    ['lab(50% 20% -10% / 50%)', [50, 25, -12.5]],
+    ['lch(50% 20% 30 / 0)', [50, 30, 30]],
+    ['oklab(50% 25% -10% / 100%)', [0.5, 0.1, -0.04]],
+    ['hsl(200 50% 25% / 50%)', [200, 50, 25]],
+    ['hwb(200 20% 10% / 50%)', [200, 20, 10]],
+    ['oklch(50% 0.1 30 / 50%)', [0.5, 0.1, 30]],
+  ] as const)('%s normalizes percentage channels to CSS numeric coordinates', (css, expected) => {
+    const parsed = parseColor(css)!
+    const original = new Color(css)
+    parsed.components.forEach((coordinate, index) => {
+      expect(coordinate).toBeCloseTo(expected[index]!, 10)
+      expect(coordinate).toBeCloseTo(original.coords[index]!, 10)
+    })
+    const formatted = formatColor(parsed)
+    const result = new Color(formatted)
+    result.coords.forEach((coordinate, index) => {
+      expect(coordinate).toBeCloseTo(original.coords[index]!, 10)
+    })
+    expect(result.alpha).toBe(original.alpha)
+    expect(parseColor(formatted)!.components).toEqual(parsed.components)
+  })
+})
