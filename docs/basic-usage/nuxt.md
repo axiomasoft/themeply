@@ -41,4 +41,4 @@ const theme = useTheme()
 The module pushes `@themeon/css/tokens.css` + `@themeon/css/index.css` into `nuxt.options.css`,
 registers a critical anti-FOUC script in `<head>`, and bootstraps a per-request `themeonPlugin`.
 
-Full API & options → [`packages/nuxt/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/nuxt#readme).
+Full API & options → [`packages/nuxt/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/nuxt#readme).

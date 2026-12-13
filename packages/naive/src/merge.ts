@@ -1,17 +1,34 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
 
-/** Заблокированные ключи — guard против прототип-загрязнения (урок HIGH final-audit `assignByPath`). */
-const BLOCKED = new Set(['__proto__', 'constructor', 'prototype'])
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 function isPlain(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
+function cloneValue(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(cloneValue)
+  if (isPlain(v)) return mergePlain({}, v)
+  return v
+}
+
+function mergePlain(target: Record<string, unknown>, source: Record<string, unknown>): Record<string, unknown> {
+  for (const key of Object.keys(source)) {
+    if (BLOCKED_KEYS.has(key)) continue
+    const val = source[key]
+    if (val === undefined) continue
+    if (isPlain(val) && Object.hasOwn(target, key) && isPlain(target[key])) {
+      target[key] = mergePlain(target[key] as Record<string, unknown>, val)
+    } else {
+      target[key] = cloneValue(val)
+    }
+  }
+  return target
+}
+
 /**
- * Рекурсивный deep-merge слоёв `GlobalThemeOverrides` (P-D30): вложенные объекты (`peers`,
- * per-component-ключи) мёржатся рекурсивно, массивы и примитивы — правый слой побеждает целиком.
- * Не мутирует входы, `undefined`-слои пропускаются. `Object.assign`/spread не годятся — они
- * затирают `peers`/вложенные per-component объекты целиком вместо мёржа (R-14 §1.4).
+ * Recursively deep-clones and merges Naive UI `GlobalThemeOverrides` layers without
+ * mutating inputs, sharing nested object references, or permitting prototype pollution.
  */
 export function mergeOverrides(
   ...layers: (GlobalThemeOverrides | undefined)[]
@@ -19,10 +36,7 @@ export function mergeOverrides(
   const out: Record<string, unknown> = {}
   for (const layer of layers) {
     if (!isPlain(layer)) continue
-    for (const [k, v] of Object.entries(layer)) {
-      if (BLOCKED.has(k) || v === undefined) continue
-      out[k] = isPlain(v) && isPlain(out[k]) ? mergeOverrides(out[k] as GlobalThemeOverrides, v as GlobalThemeOverrides) : v
-    }
+    mergePlain(out, layer)
   }
   return out as GlobalThemeOverrides
 }

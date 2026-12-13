@@ -1,11 +1,14 @@
-import { defineTheme, resolveTheme } from '@themeon/core'
+import { defineTheme } from '@themeon/core'
+import { compileTheme } from '@themeon/core/compiler'
 import { fromDTCG } from '@themeon/core/dtcg'
+import { resolveThemePreference, themeInitScript } from '@themeon/core/anti-fouc'
+import { buildCspArtifact, buildViteManifest } from '@themeon/core/delivery'
 
 const theme = defineTheme({
   base: { color: { action: { primary: 'oklch(0.5 0.1 250)' } } },
 })
-const resolved = resolveTheme(theme)
-if (!resolved.vars['--color-action-primary']) {
+const compiled = compileTheme(theme)
+if (!compiled.resolved.vars['--color-action-primary']) {
   throw new Error('missing resolved var')
 }
 
@@ -14,4 +17,25 @@ const dtcg = fromDTCG({
 })
 if (!dtcg.definition) {
   throw new Error('expected DTCG import to yield definition')
+}
+
+const script = themeInitScript({ themes: ['light', 'dark'] })
+const csp = buildCspArtifact({ script, storageKey: 'themeon-theme', attribute: 'data-theme' })
+if (!csp.script.directive.startsWith("'sha256-")) {
+  throw new Error('expected sha256 CSP directive')
+}
+const pref = resolveThemePreference({
+  stored: 'bad',
+  default: 'light',
+  themes: ['light', 'dark'],
+  systemDark: false,
+})
+const manifest = buildViteManifest({
+  fingerprint: compiled.fingerprint,
+  css: compiled.css,
+  resolved: compiled.resolved,
+  delivery: 'virtual',
+})
+if (pref.theme !== 'light' || manifest.schemaVersion !== 1) {
+  throw new Error('expected resolveThemePreference fallback to light')
 }

@@ -6,6 +6,8 @@
 
 <!-- types: ./dist/contract.d.ts -->
 
+### File `dist/contract.d.ts`
+
 ```dts
 //#region src/contract.d.ts
 /** Один потребляемый sys-var: имя, литеральный fallback, модули-потребители. */

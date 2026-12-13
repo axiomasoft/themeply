@@ -35,6 +35,7 @@ const FIXTURE_APP_CSS = `.a { color: var(--color-text); background: var(--color-
 
 const jiti = createJiti(import.meta.url, {
   nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  sourceMaps: true,
 })
 
 interface CheckModule {
@@ -218,5 +219,84 @@ describe('runCheck --tenant (fail-closed APCA-гейт публикации, P6.
 
     expect(ok).toBe(false)
     expect(findings[0]).toMatchObject({ level: 'error', rule: 'contrast' })
+  })
+
+  it('rejects tenant patch exceeding MAX_TENANT_PATCH_BYTES (1 MiB) before parsing', async () => {
+    const oversized = `{"color":{"text":"${'a'.repeat(1024 * 1024 + 16)}"}}`
+    writeFileSync(join(cwd, 'huge.json'), oversized, 'utf8')
+
+    const { findings, ok } = await runCheck({ cwd, config: 'theme.config.ts', tenant: 'huge.json' })
+
+    expect(ok).toBe(false)
+    expect(findings[0]).toMatchObject({
+      level: 'error',
+      rule: 'contrast',
+      code: 'THEMEON_PATCH_LIMIT',
+    })
+  })
+
+  it('forwards --prefix through checkCoverage and checkContrastPairs', async () => {
+    writeFileSync(join(cwd, 'app.css'), '.a { color: var(--acme-color-text); background: var(--acme-color-bg-page); }', 'utf8')
+    const { findings, ok } = await runCheck({
+      cwd,
+      config: 'theme.config.ts',
+      prefix: 'acme',
+      hardcode: false,
+    })
+
+    expect(ok).toBe(true)
+    expect(findings.filter((f) => f.level === 'error')).toHaveLength(0)
+  })
+
+  it('covers theme overrides and CSS parse error diagnostics in jiti runCheck', async () => {
+    writeFileSync(
+      join(cwd, 'theme.config.ts'),
+      `import { defineTheme } from '@themeon/core'
+export default defineTheme({
+  base: { color: { text: '#111111', accent: '#223344', bg: { page: '#ffffff' } } },
+  themes: { dark: { color: { accent: '#334455', text: '#f5f5f5', bg: { page: '#111111' } } } },
+})
+`,
+      'utf8',
+    )
+    writeFileSync(
+      join(cwd, 'app.css'),
+      '.a { --local-bw: 0px; border-width: var(--local-bw); color: var(--color-text); background: var(--color-bg-page); border-color: var(--tw-ring); fill: var(--color-dead); }\n',
+      'utf8',
+    )
+    writeFileSync(join(cwd, 'broken.css'), '.broken { color:\n', 'utf8')
+
+    const { findings, ok } = await runCheck({
+      cwd,
+      config: 'theme.config.ts',
+      coverageIgnorePrefixes: ['--tw-'],
+      hardcode: false,
+      contrast: false,
+    })
+
+    expect(ok).toBe(false)
+    expect(findings.some((f) => f.message.includes('CSS parse error:'))).toBe(true)
+    expect(findings.some((f) => f.message === 'dead var reference --color-dead')).toBe(true)
+    expect(findings.some((f) => f.message === 'unused token --color-accent')).toBe(true)
+
+    const covMod = await jiti.import<{
+      checkCoverage: (
+        resolved: { tokens: []; themes: {}; aliases: { alias: `--${string}`; target: `--${string}` }[]; breakpoints: {}; vars: {}; schemes: {} },
+        sources: [],
+      ) => { message: string }[]
+    }>(join(import.meta.dirname, 'checks', 'coverage.ts'), {})
+    expect(
+      covMod.checkCoverage(
+        {
+          tokens: [],
+          themes: {},
+          aliases: [{ alias: '--legacy-a', target: '--color-text' }],
+          breakpoints: {},
+          vars: {},
+          schemes: {},
+        },
+        [],
+      ),
+    ).toContainEqual(expect.objectContaining({ message: 'unused token --legacy-a' }))
   })
 })

@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-import { resolveTheme } from '@themeon/core'
+import { compileTheme } from '@themeon/core/compiler'
 import { SEMANTIC_CONTRAST_PAIRS, checkThemeContrast } from '@themeon/colors'
 
 import { buildCss } from '../scripts/build.mjs'
@@ -14,6 +16,7 @@ const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST_ENTRIES = [
   'index.css',
   'layers.css',
+  'layers-tailwind.css',
   'reset.css',
   'base.css',
   'composition.css',
@@ -22,11 +25,6 @@ const DIST_ENTRIES = [
   'utilities.css',
 ]
 
-// usedBy-имя слоя → неминифицированные исходники (P2.3/P2.4 файловая структура; список,
-// т.к. composition собирается из восьми отдельных примитив-файлов). Fallback-сверка
-// (P-D19) идёт по исходнику, а не по dist: lightningcss минифицирует литералы синтаксически
-// (`oklch(0.25 0.01 260)` → `oklch(25% .01 260)`), что ломало бы сравнение с CSS_CONTRACT
-// при каждом апдейте минификатора, а не при реальном дрейфе контракта.
 const LAYER_SOURCE_FILES: Record<string, string[]> = {
   reset: ['_reset-body.css'],
   base: ['_base-body.css'],
@@ -56,8 +54,6 @@ const LAYER_SOURCE_FILES: Record<string, string[]> = {
   utilities: ['_utilities-body.css'],
 }
 
-// Namespace-фильтр sys-переменных контракта (P2.3 таблица «CSS-var контракт»). Локальные
-// параметры блоков (--stack-gap, --btn-bg…) под фильтр не попадают.
 const CONTRACT_NAMESPACE_RE =
   /^--(color|spacing|radius|text|font|shadow|ease|duration|gradient)-/
 
@@ -73,12 +69,11 @@ function extractSysVarNames(css: string): Set<string> {
 }
 
 /**
- * Для каждого верхнеуровневого `var(--name, fallback)` в CSS — литеральный fallback-текст
- * (как он записан после запятой, без учёта вложенных var()-вызовов). Используется для сверки
- * с `CSS_CONTRACT[].fallback` (P-D19) — ловит дрейф между дизайн-контрактом и реальным CSS.
+ * Extracts EVERY `var(--name, fallback)` occurrence per custom-property name so multiple uses
+ * in the same layer (including inside multi-arg CSS functions) cannot silently drift.
  */
-function extractFallbacks(css: string): Map<string, string> {
-  const fallbacks = new Map<string, string>()
+function extractAllFallbacks(css: string): Map<string, Set<string>> {
+  const fallbacks = new Map<string, Set<string>>()
   const re = /var\(\s*(--[a-zA-Z0-9-]+)\s*,\s*/g
   let m: RegExpExecArray | null
   while ((m = re.exec(css)) !== null) {
@@ -92,28 +87,39 @@ function extractFallbacks(css: string): Map<string, string> {
       j++
     }
     const fallback = css.slice(re.lastIndex, j - 1).trim()
-    if (!fallbacks.has(name)) fallbacks.set(name, fallback)
+    let set = fallbacks.get(name)
+    if (!set) {
+      set = new Set<string>()
+      fallbacks.set(name, set)
+    }
+    set.add(fallback)
   }
   return fallbacks
 }
 
-describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
-  beforeAll(() => {
-    buildCss(PKG_ROOT)
-  })
+let tempRoot = ''
 
+beforeAll(() => {
+  tempRoot = mkdtempSync(join(tmpdir(), 'themeon-css-contract-'))
+  symlinkSync(join(PKG_ROOT, 'src'), join(tempRoot, 'src'), 'dir')
+  buildCss(tempRoot)
+})
+
+afterAll(() => {
+  if (tempRoot) rmSync(tempRoot, { recursive: true, force: true })
+})
+
+describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
   test('каждый sys-var из dist присутствует в CSS_CONTRACT (и наоборот)', () => {
     const usedInDist = new Set<string>()
     for (const entry of DIST_ENTRIES) {
-      const css = readFileSync(`${PKG_ROOT}/dist/${entry}`, 'utf-8')
+      const css = readFileSync(join(tempRoot, 'dist', entry), 'utf-8')
       for (const name of extractSysVarNames(css)) usedInDist.add(name)
     }
     const contractNames = new Set<string>(CSS_CONTRACT.map((e) => e.varName))
 
     for (const name of usedInDist) {
-      expect(contractNames.has(name), `${name} используется в dist, но нет в CSS_CONTRACT`).toBe(
-        true,
-      )
+      expect(contractNames.has(name), `${name} используется в dist, но нет в CSS_CONTRACT`).toBe(true)
     }
     for (const name of contractNames) {
       expect(usedInDist.has(name), `${name} в CSS_CONTRACT, но не используется в dist`).toBe(true)
@@ -121,19 +127,19 @@ describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
   })
 
   test('CSS_CONTRACT.fallback и usedBy соответствуют фактическому CSS (P-D19)', () => {
-    // index.css/layers.css — агрегаты (@import всего пакета), в сверку слоя не участвуют:
-    // usedBy указывает на конкретный per-layer entry (reset.css/base.css).
-    const LAYER_ENTRIES = DIST_ENTRIES.filter((e) => e !== 'index.css' && e !== 'layers.css')
-    const perEntry = new Map<string, { names: Set<string>; fallbacks: Map<string, string> }>()
+    const LAYER_ENTRIES = DIST_ENTRIES.filter(
+      (e) => e !== 'index.css' && e !== 'layers.css' && e !== 'layers-tailwind.css',
+    )
+    const perEntry = new Map<string, { names: Set<string>; fallbacks: Map<string, Set<string>> }>()
     for (const entry of LAYER_ENTRIES) {
       const layer = entry.replace(/\.css$/, '')
-      const distCss = readFileSync(`${PKG_ROOT}/dist/${entry}`, 'utf-8')
+      const distCss = readFileSync(join(tempRoot, 'dist', entry), 'utf-8')
       const srcCss = LAYER_SOURCE_FILES[layer]!
-        .map((file) => readFileSync(`${PKG_ROOT}/src/${file}`, 'utf-8'))
+        .map((file) => readFileSync(join(PKG_ROOT, 'src', file), 'utf-8'))
         .join('\n')
       perEntry.set(layer, {
         names: extractSysVarNames(distCss),
-        fallbacks: extractFallbacks(srcCss),
+        fallbacks: extractAllFallbacks(srcCss),
       })
     }
 
@@ -146,43 +152,48 @@ describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
       )
 
       for (const layer of usedBy) {
-        const actualFallback = perEntry.get(layer)?.fallbacks.get(varName)
-        expect(
-          actualFallback,
-          `fallback для ${varName} в src/${LAYER_SOURCE_FILES[layer]!.join(', src/')} разошёлся с CSS_CONTRACT`,
-        ).toBe(fallback)
+        const seen = perEntry.get(layer)?.fallbacks.get(varName)
+        expect(seen && seen.size > 0, `no fallback found for ${varName} in ${layer}`).toBe(true)
+        for (const actualFallback of seen!) {
+          expect(
+            actualFallback,
+            `fallback для ${varName} в src/${LAYER_SOURCE_FILES[layer]!.join(', src/')} разошёлся с CSS_CONTRACT`,
+          ).toBe(fallback)
+        }
       }
     }
   })
 })
 
-// P2.7 — дефолт-тема tokens.css: APCA-гейт (fail-closed) + контракт ⊆ tokens.css.
 describe('@themeon/css — дефолт-тема dist/tokens.css', () => {
-  test('genTokens: APCA-гейт проходит на дефолт-теме, файл записывается', () => {
-    const result = genTokens(defaultTheme, PKG_ROOT)
-    expect(result.ok, JSON.stringify(result.reports?.filter((r) => !r.pass))).toBe(true)
-    // SSOT `SEMANTIC_CONTRAST_PAIRS` (P8.6/P8.7) — 14 пар × (база + dark) = 28 отчётов.
+  test('genTokens: WCAG 2.2 AA и APCA гейты проходят на дефолт-теме, файл записывается во временную директорию', () => {
+    const result = genTokens(defaultTheme, tempRoot)
+    expect(result.ok, JSON.stringify(result.wcagReports?.filter((r) => r.result.status !== 'pass'))).toBe(true)
+    expect(result.wcagReports).toHaveLength(SEMANTIC_CONTRAST_PAIRS.length * 2)
     expect(result.reports).toHaveLength(SEMANTIC_CONTRAST_PAIRS.length * 2)
+    expect(result.wcagReports.every((r) => r.result.status === 'pass')).toBe(true)
     expect(result.reports.every((r) => r.pass)).toBe(true)
   })
 
-  // P8.7 — обязательный тест #6 (findings/P8-css-layers-cli-checks.md §5): дефолт-тема
-  // проходит `checkThemeContrast` (SSOT) fail-closed на light И dark, вызванный напрямую
-  // (не через `genTokens`) — сторожит именно контракт SSOT, а не побочный эффект записи файла.
-  test('дефолт-тема проходит checkThemeContrast (SSOT) fail-closed на light и dark', () => {
-    const resolved = resolveTheme(defaultTheme, { refLayer: 'inline' })
+  test('дефолт-тема проходит checkThemeContrast (SSOT WCAG 2.2 AA + APCA) на light и dark', () => {
+    const { resolved } = compileTheme(defaultTheme, { resolve: { refLayer: 'inline' } })
     const lightResult = checkThemeContrast(resolved.vars)
+    expect(
+      lightResult.pass && lightResult.skipped === 0 && lightResult.indeterminate === 0,
+      JSON.stringify(lightResult.wcagReports.filter((r) => r.result.status !== 'pass')),
+    ).toBe(true)
     expect(lightResult.apcaPass, JSON.stringify(lightResult.reports.filter((r) => !r.pass))).toBe(true)
 
     const darkLookup = { ...resolved.vars }
     for (const { varName, value } of resolved.themes.dark ?? []) darkLookup[varName] = value
     const darkResult = checkThemeContrast(darkLookup)
+    expect(
+      darkResult.pass && darkResult.skipped === 0 && darkResult.indeterminate === 0,
+      JSON.stringify(darkResult.wcagReports.filter((r) => r.result.status !== 'pass')),
+    ).toBe(true)
     expect(darkResult.apcaPass, JSON.stringify(darkResult.reports.filter((r) => !r.pass))).toBe(true)
   })
 
-  // P8.7 — обязательный тест #8: каждое имя fg/bg из SSOT `SEMANTIC_CONTRAST_PAIRS`
-  // (`@themeon/colors`) обязано присутствовать в `CSS_CONTRACT` — иначе дрейф двух таблиц
-  // (Open risk P8.6) остаётся незамеченным до следующего ручного аудита.
   test('SEMANTIC_CONTRAST_PAIRS.fg/bg ⊆ CSS_CONTRACT.varName', () => {
     const contractNames = new Set(CSS_CONTRACT.map((e) => e.varName))
     for (const { fg, bg, label } of SEMANTIC_CONTRAST_PAIRS) {
@@ -192,18 +203,18 @@ describe('@themeon/css — дефолт-тема dist/tokens.css', () => {
   })
 
   test('dist/tokens.css начинается с @layer themeon.tokens', () => {
-    const css = readFileSync(`${PKG_ROOT}/dist/tokens.css`, 'utf-8')
+    const css = readFileSync(join(tempRoot, 'dist', 'tokens.css'), 'utf-8')
     expect(css.startsWith('@layer themeon.tokens')).toBe(true)
   })
 
   test('dist/tokens.css содержит [data-theme="dark"] и color-scheme: dark', () => {
-    const css = readFileSync(`${PKG_ROOT}/dist/tokens.css`, 'utf-8')
+    const css = readFileSync(join(tempRoot, 'dist', 'tokens.css'), 'utf-8')
     expect(css).toContain('[data-theme="dark"]')
     expect(css).toContain('color-scheme: dark')
   })
 
   test('каждый CSS_CONTRACT[].varName объявлен в dist/tokens.css', () => {
-    const css = readFileSync(`${PKG_ROOT}/dist/tokens.css`, 'utf-8')
+    const css = readFileSync(join(tempRoot, 'dist', 'tokens.css'), 'utf-8')
     for (const { varName } of CSS_CONTRACT) {
       expect(css, `${varName} из CSS_CONTRACT не объявлен в dist/tokens.css`).toMatch(
         new RegExp(`${varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`),

@@ -13,13 +13,20 @@ describe.skipIf(activeBrowserName() === 'chromium')('cross-browser compiled cont
 
   test('resolved theme CSS applies on [data-theme=dark]', async () => {
     const css = canonicalThemeCss()
-    const color = await withBrowserPage(
+    const lightColor = await withBrowserPage(
+      '<div id="t">x</div>',
+      `${css} #t { color: var(--color-action-primary); }`,
+      (page) => page.evaluate(() => getComputedStyle(document.getElementById('t')!).color),
+      { theme: 'light' },
+    )
+    const darkColor = await withBrowserPage(
       '<div id="t">x</div>',
       `${css} #t { color: var(--color-action-primary); }`,
       (page) => page.evaluate(() => getComputedStyle(document.getElementById('t')!).color),
       { theme: 'dark' },
     )
-    expect(color).not.toBe('rgb(0, 0, 0)')
-    expect(color).not.toBe('')
+    expect(lightColor).toMatch(/^(rgb|oklch)\(/)
+    expect(darkColor).toMatch(/^(rgb|oklch)\(/)
+    expect(darkColor).not.toBe(lightColor)
   })
 })

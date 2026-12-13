@@ -60,7 +60,8 @@ export function runConsumerCell(options: RunCellOptions): CellRunResult {
       if (step === 'install') continue
 
       if (step === 'typecheck') {
-        const tsc = runCommand(workDir, 'npx', ['tsc', '--noEmit', '-p', 'tsconfig.json'])
+        const tscBin = join(workDir, 'node_modules', '.bin', 'tsc')
+        const tsc = runCommand(workDir, tscBin, ['--noEmit', '-p', 'tsconfig.json'])
         if (!tsc.ok) {
           return {
             ok: false,

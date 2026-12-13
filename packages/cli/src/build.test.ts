@@ -163,4 +163,26 @@ describe('runBuild', () => {
 
     expect(cliOutput).toBe(directOutput)
   })
+
+  it('--prefix emits prefixed CSS variables matching core compiler', async () => {
+    const { outPath } = await runBuild({
+      cwd,
+      config: 'theme.config.ts',
+      out: 'prefixed.css',
+      prefix: 'acme',
+    })
+
+    const css = readFileSync(outPath, 'utf8')
+    expect(css).toContain('--acme-color-text:')
+    expect(css).toContain('var(--acme-color-neutral-900)')
+  })
+
+  it('reloads changed theme.config.ts cleanly on consecutive calls (moduleCache disabled)', async () => {
+    const first = await runBuild({ cwd, config: 'theme.config.ts', out: 'v1.css' })
+    expect(readFileSync(first.outPath, 'utf8')).toContain('#ffffff')
+
+    writeFileSync(join(cwd, 'theme.config.ts'), FIXTURE_CONFIG.replace('#ffffff', '#fafafa'), 'utf8')
+    const second = await runBuild({ cwd, config: 'theme.config.ts', out: 'v2.css' })
+    expect(readFileSync(second.outPath, 'utf8')).toContain('#fafafa')
+  })
 })

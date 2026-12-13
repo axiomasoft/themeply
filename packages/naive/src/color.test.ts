@@ -95,4 +95,22 @@ describe('deriveInteractionStates', () => {
     // 10° всё ещё на порядок точнее, чем ~110° ошибки сломанного guard'а (уводил в hue ~140°).
     expect(Math.abs(pressedHue - 250)).toBeLessThan(10)
   })
+
+  test('preserves alpha and keeps both-achromatic monochrome interpolation clean', () => {
+    const semi = deriveInteractionStates({
+      base: 'rgba(0, 120, 80, 0.5)',
+      hover: 'rgba(0, 100, 65, 0.7)',
+      appearance: 'light',
+    })
+    expect(semi.pressed).toHaveLength(9) // #rrggbbaa preserved
+
+    const mono = deriveInteractionStates({
+      base: '#808080',
+      hover: '#666666',
+      appearance: 'light',
+    })
+    expect(mono.pressed).toMatch(/^#[0-9a-f]{6}$/i)
+    const pressedChroma = new Color(mono.pressed).to('oklch').coords[1] as number
+    expect(pressedChroma).toBeLessThan(1e-4)
+  })
 })

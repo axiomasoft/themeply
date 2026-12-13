@@ -3,22 +3,18 @@ import { mergeOverrides } from './merge'
 import type { BreakpointOverrides } from './types'
 
 /**
- * Сводит `base` overrides с патчами активных брейкпоинтов, в порядке `activeBreakpoints`
- * (от узкого к широкому — источник списка активных имён внешний, vueuse/JS-экспорт D14, НЕ
- * Naive-медиазапросы). Каждый следующий патч мёржится поверх предыдущего результата, поэтому
- * более широкий (более поздний в массиве) брейкпоинт побеждает при конфликте ключей.
- * Реактивность — забота потребителя (обернуть вызов в `computed()`).
+ * Single-pass merge of `base` overrides with all active breakpoint patches in order.
  */
 export function resolveResponsiveOverrides(
   base: GlobalThemeOverrides,
   breakpointOverrides: BreakpointOverrides,
   activeBreakpoints: readonly string[],
 ): GlobalThemeOverrides {
-  let result = base
+  const patches: GlobalThemeOverrides[] = []
   for (const name of activeBreakpoints) {
+    if (!Object.hasOwn(breakpointOverrides, name)) continue
     const patch = breakpointOverrides[name]
-    if (patch === undefined) continue
-    result = mergeOverrides(result, patch)
+    if (patch !== undefined) patches.push(patch)
   }
-  return result
+  return patches.length === 0 ? mergeOverrides(base) : mergeOverrides(base, ...patches)
 }

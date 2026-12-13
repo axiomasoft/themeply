@@ -1,23 +1,13 @@
 /**
- * Runtime applier (P1.6): runtime-выход №2 транспорта D4 — смена темы / tenant-патч без
- * ребилда. `themeVars` достаёт готовый словарь из `ResolvedTheme` (P1.4), `applyTheme`
- * пишет его inline через `setProperty`, `clearTheme` снимает переменные через
- * `removeProperty` (канонический reset до каскада/initial-value — R-11 §5).
- *
- * Имена переменных берутся ТОЛЬКО из `ResolvedTheme` — модуль ничего не именует сам
- * (паритет build/runtime по построению, P-D14). `CSS.registerProperty` НЕ используется:
- * регистрация типов живёт в статическом `@property` из P1.5, а JS-регистрация побеждает
- * CSS и создаёт второй источник истины (R-11 §5). Модуль SSR-нейтрален: DOM трогается
- * только при вызове, импортировать его на сервере безопасно.
+ * Runtime applier (P1.6): writes resolved CSS custom properties onto DOM targets and tracks
+ * ownership cleanly via {@link createStyleApplier}.
  */
 
+import { assertSafeCustomPropertyName, assertSafeDeclarationValue } from './css-safety'
 import { ThemeonError } from './errors'
 import type { ResolvedTheme, ResolvedToken } from './types'
 
-/**
- * Structural minimum of a DOM element the applier writes to. A real `HTMLElement`
- * satisfies it automatically, so tests can pass a plain fake without jsdom/happy-dom.
- */
+/** Structural minimum of a DOM element the applier writes to. */
 export interface ElementLike {
   style: {
     setProperty(name: string, value: string): void
@@ -25,22 +15,19 @@ export interface ElementLike {
   }
 }
 
-/**
- * Dev-guard: считаем окружение «не production», если `process.env.NODE_ENV` не равен
- * `'production'`. Читаем структурно, без импорта node-типов, чтобы модуль оставался
- * SSR-нейтральным и не тянул зависимостей (L0).
- */
+/** Diffing runtime handle owning only the custom properties written through it. */
+export interface StyleApplier {
+  apply(vars: Readonly<Record<string, string>>): void
+  clear(): void
+  dispose(): void
+}
+
 function isDev(): boolean {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env
   return env?.NODE_ENV !== 'production'
 }
 
-/**
- * Собирает alias-пары, чья цель попала в набор патченных переменных, — как в блоке темы
- * сериализатора (P1.5): под subtree-scoped `[data-theme]` легаси-алиас обязан ссылаться на
- * переобъявленную цель. Для темы `themeVars` возвращает и эти пары.
- */
 function patchedAliasEntries(
   resolved: ResolvedTheme,
   patchedVarNames: ReadonlySet<string>,
@@ -53,12 +40,8 @@ function patchedAliasEntries(
 }
 
 /**
- * Returns the variable dictionary to apply. Without `theme` it is the base dictionary
- * (`resolved.vars`, alias pairs included). With `theme` it is only that theme's patched
- * variables plus the alias pairs whose target is patched (mirrors the serializer's
- * `[data-theme]` block). The returned object is a fresh copy safe to mutate.
- *
- * @throws {ThemeonError} `UNKNOWN_PATH` if `theme` is not present in `resolved`.
+ * Returns the variable dictionary to apply (`resolved.vars`, or a named theme's overrides +
+ * dependent aliases). Returns a fresh copy safe to mutate.
  */
 export function themeVars<TTheme extends string>(
   resolved: ResolvedTheme<TTheme>,
@@ -73,7 +56,6 @@ export function themeVars<TTheme extends string>(
       `Unknown theme "${theme}"; known themes: ${known.length > 0 ? known.join(', ') : '(none)'}`,
     )
   }
-  // Object.hasOwn выше гарантирует наличие ключа; index signature TS не сужает через hasOwn.
   const patch: readonly ResolvedToken[] = resolved.themes[theme]
 
   const out: Record<string, string> = {}
@@ -83,49 +65,79 @@ export function themeVars<TTheme extends string>(
   return out
 }
 
-/**
- * Validates one `--var: value` pair for the applier. Dev-only diagnostic: a registered
- * custom property silently falls back to its `initial-value` on an invalid `setProperty`
- * (R-11 §5), so we warn the developer instead of letting the swap fail invisibly. Returns
- * nothing — a violation is reported via `console.warn`, never thrown (runtime path).
- */
 function warnIfInvalid(name: string, value: string): void {
-  if (!name.startsWith('--')) {
-    console.warn(`[themeon] applyTheme: custom property name must start with "--", got "${name}"`)
+  try {
+    assertSafeCustomPropertyName(name, 'applyTheme custom property')
+  } catch (err) {
+    console.warn(`[themeon] applyTheme: ${(err as Error).message}`)
   }
-  if (value === '' || /[;}]/.test(value)) {
-    console.warn(
-      `[themeon] applyTheme: value for "${name}" must be a non-empty string without ";" or "}", got ${JSON.stringify(value)}`,
-    )
+  if (value === '') {
+    console.warn(`[themeon] applyTheme: value for "${name}" must be a non-empty string`)
+    return
+  }
+  try {
+    assertSafeDeclarationValue(value, `applyTheme value for "${name}"`)
+  } catch (err) {
+    console.warn(`[themeon] applyTheme: ${(err as Error).message}`)
   }
 }
 
-/**
- * Writes the variables inline on `el` via `setProperty`, in key order. In development it
- * validates each pair before writing (see R-11 §5) and warns on violations, but always
- * writes every pair — the warning is diagnostic, not a gate.
- *
- * Known limitation: inline styles lose to `!important` in consumer CSS. Paired with
- * ThemeOn's `@layer` scaffold `!important` is unnecessary (D8, R-11 §5).
- *
- * @example
- * ```ts
- * applyTheme(document.documentElement, themeVars(resolved, 'dark'))
- * ```
- */
-export function applyTheme(el: ElementLike, vars: Record<string, string>): void {
+/** Writes the variables inline on `el` via `setProperty`, in key order. */
+export function applyTheme(el: ElementLike, vars: Readonly<Record<string, string>>): void {
   const dev = isDev()
-  for (const [name, value] of Object.entries(vars)) {
+  for (const name of Object.getOwnPropertyNames(vars)) {
+    const value = vars[name]!
     if (dev) warnIfInvalid(name, value)
     el.style.setProperty(name, value)
   }
 }
 
 /**
- * Removes custom properties from `el` (`removeProperty` = the canonical reset to the
- * cascade / `initial-value`, R-11 §5). Pass an explicit list of names, or a `ResolvedTheme`
- * to remove every name it produced — base tokens, all theme patches and all aliases.
+ * Creates a stateful style applier owning ONLY the custom properties written through it:
+ * diffs subsequent `apply()` calls to remove stale owned variables without touching unrelated
+ * inline styles, and cleans up everything on `clear()` / `dispose()`.
  */
+export function createStyleApplier(target: ElementLike): StyleApplier {
+  const owned = new Map<string, string>()
+  let disposed = false
+
+  return Object.freeze({
+    apply(vars: Readonly<Record<string, string>>): void {
+      if (disposed) return
+      const dev = isDev()
+      for (const prevName of owned.keys()) {
+        if (!Object.hasOwn(vars, prevName)) {
+          target.style.removeProperty(prevName)
+          owned.delete(prevName)
+        }
+      }
+      for (const name of Object.getOwnPropertyNames(vars)) {
+        const value = vars[name]!
+        if (dev) warnIfInvalid(name, value)
+        if (owned.get(name) !== value) {
+          target.style.setProperty(name, value)
+          owned.set(name, value)
+        }
+      }
+    },
+    clear(): void {
+      for (const name of owned.keys()) {
+        target.style.removeProperty(name)
+      }
+      owned.clear()
+    },
+    dispose(): void {
+      if (disposed) return
+      disposed = true
+      for (const name of owned.keys()) {
+        target.style.removeProperty(name)
+      }
+      owned.clear()
+    },
+  })
+}
+
+/** Removes custom properties from `el` (`removeProperty`). */
 export function clearTheme(el: ElementLike, names: readonly string[]): void
 export function clearTheme(el: ElementLike, resolved: ResolvedTheme): void
 export function clearTheme(el: ElementLike, arg: readonly string[] | ResolvedTheme): void {
@@ -133,10 +145,6 @@ export function clearTheme(el: ElementLike, arg: readonly string[] | ResolvedThe
   for (const name of names) el.style.removeProperty(name)
 }
 
-/**
- * Все имена переменных `ResolvedTheme` в детерминированном порядке (база → алиасы → патчи
- * тем), без повторов: то, что `clearTheme(el, resolved)` обязан снять целиком.
- */
 function allVarNames(resolved: ResolvedTheme): string[] {
   const seen = new Set<string>()
   const push = (name: string): void => {

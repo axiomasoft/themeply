@@ -1,57 +1,35 @@
 /**
- * Экспорт модели ThemeOn в DTCG Format Module 2025.10 (P1.7; каноны — P8.11
- * `findings/P8-dtcg-2025-10-canon.md`).
- *
- * `toDTCG(def)` отдаёт multi-file пачку: `base.tokens.json` (базовый sys-слой + все
- * ref-токены, на которые он ссылается — иначе curly-brace алиасы не резолвятся),
- * `<theme>.tokens.json` на каждый патч темы и опциональный `themeon.resolver.json`
- * (Resolver Module 2025.10). Скоуп v1 — P-D15, ремедиация P8.11:
- *  - примитивы (`color`/`dimension`/…) — структурная форма; непредставимое (единица вне
- *    px/rem, непарсибельный цвет, неизвестная easing-кривая) НЕ эмитится тихой строкой —
- *    пропускается, уходит в `warnings` и в мост `$extensions["com.themeon"].unrepresentable`
- *    на корне документа (findings §3.2, §6 находки P8.11);
- *  - `text` эмитится ТОЛЬКО примитивами (`fontSize`/`lineHeight`), не `typography` — модель
- *    ThemeOn не несёт `fontFamily`/`fontWeight`/`letterSpacing`, которые требует §9.8 (Scope
- *    Excluded: расширение авторской модели `text`); оригинальный композит бридж-ится тем же
- *    мостом для лоссless-восстановления при импорте (P8.12);
- *  - `shadow`/`gradient` не эмитятся вовсе (структурного эмита в v1 нет, P-D60) — только мост;
- *  - сегменты пути с `.`/`{`/`}`/ведущим `$` экранируются (§5.1.1 MUST NOT) через ту же
- *    kebab-логику, что и naming-движок; оригинальный путь кладётся в `$extensions.path` на
- *    самом токене; коллизия эскейпа двух разных путей — `ThemeonError('DTCG_NAME_COLLISION')`;
- *  - `themeon.resolver.json`: modifier `theme` всегда получает синтетический base-only
- *    контекст (ключ `default`/`base`/`base-N` — первый не занятый темой) как `default`, что
- *    даёт ≥2 контекста без риска коллизии с именем темы (S3 §4.1.5.1 SHOULD, аудит #25).
- *
- * Обход дерева — единственный `walkTree` (правило фазы §6).
+ * Export ThemeOn models (`ThemeDefinition` or `IrDocument`) to DTCG Format Module 2025.10.
  */
 
-import { walkTree } from '../internal/walk'
-import { isToken } from '../types'
+import { compareCodeUnit, isUnsafeKey, sortPlainKeys } from '../internal/collections'
+import { isIrDocument } from '../model/build'
+import { irFromDefinition } from '../model/from-definition'
+import { canonicalId } from '../model/ir'
+import type { IrDocument, IrMetadata, IrToken } from '../model/ir'
 import { ThemeonError } from '../errors'
 import { parseColor } from './color'
-import { diagnosticsFromWarnings } from './diagnostics'
-import type { DTCGDiagnostic } from './diagnostics'
+import { createDtcgCollector } from './diagnostics'
+import type { DTCGCollector, DTCGDiagnostic } from './diagnostics'
 import type { DTCGDocument, DTCGToken } from './types'
-import type { TextStyleValue, ThemeDefinition, Token, TokenType } from '../types'
+import type { TextStyleValue, ThemeDefinition, TokenType } from '../types'
 
-/** Опции эмита DTCG. */
+/** Export options for {@link toDTCG}. */
 export interface ToDTCGOptions {
-  /** Эмитить темы отдельными файлами-патчами. Деф. `true`; `false` — только `base.tokens.json`. */
-  splitThemes?: boolean
-  /** Эмитить `themeon.resolver.json` (Resolver Module 2025.10). Деф. `true` (при наличии тем). */
-  resolverFile?: boolean
+  /** Emit one patch file per theme (`<theme>.tokens.json`). Default `true`; `false` emits base only. */
+  splitThemes?: boolean | undefined
+  /** Emit `themeon.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
+  resolverFile?: boolean | undefined
 }
 
-/** Результат экспорта: карта «имя файла → DTCG-документ» + отчёт о потерях/деградациях. */
+/** Export bundle: `<filename> -> DTCGDocument` + structured warnings/diagnostics. */
 export interface DTCGExport {
   files: Record<string, DTCGDocument>
-  /** Непредставимые значения, экранированные имена, пропущенные типы — по одной записи. */
   warnings: string[]
   diagnostics: DTCGDiagnostic[]
 }
 
-/** ThemeOn TokenType → DTCG `$type` (данные, не if-каскад). */
-const TYPE_TO_DTCG: Readonly<Record<TokenType, string>> = {
+const TYPE_TO_DTCG: Readonly<Record<TokenType, string>> = Object.freeze({
   color: 'color',
   dimension: 'dimension',
   number: 'number',
@@ -62,21 +40,18 @@ const TYPE_TO_DTCG: Readonly<Record<TokenType, string>> = {
   shadow: 'shadow',
   gradient: 'gradient',
   text: 'typography',
-}
+})
 
-/** Сегменты пути, чья bracket-запись подменяет прототип/аксессор (prototype pollution, final-audit H2). */
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-
-/**
- * Кладёт лист в DTCG-дерево по пути, создавая группы. Own-property через `defineProperty` +
- * гейт `UNSAFE_KEYS` — вход (пути токенов) в норме безопасен, но защита единообразна с ядром.
- */
+/** Assigns a leaf into a DTCG tree via `Object.defineProperty` while blocking unsafe keys. */
 export function setByPath(root: Record<string, unknown>, path: readonly string[], leaf: unknown): void {
   let node = root
   for (let i = 0; i < path.length; i++) {
     const key = path[i]!
-    if (UNSAFE_KEYS.has(key)) {
-      throw new ThemeonError('UNSAFE_PATH', `Token path segment "${key}" is reserved and not allowed (path: ${path.join('.')})`)
+    if (isUnsafeKey(key)) {
+      throw new ThemeonError(
+        'UNSAFE_PATH',
+        `Token path segment "${key}" is reserved and not allowed (path: ${path.join('.')})`,
+      )
     }
     if (i === path.length - 1) {
       Object.defineProperty(node, key, { value: leaf, writable: true, enumerable: true, configurable: true })
@@ -95,7 +70,7 @@ function splitDimension(s: string): { value: number; unit: string } | null {
   return { value: Number(m[1]), unit: m[2]! }
 }
 
-/** `dimension` спеки 2025.10 (§8.2.1): unit ТОЛЬКО `px`/`rem`. Всё прочее — непредставимо. */
+/** DTCG 2025.10 §8.2.1 permits only `px` and `rem` on structural dimension values. */
 function toDTCGDimension(s: string): { value: number; unit: 'px' | 'rem' } | null {
   const parsed = splitDimension(s)
   if (!parsed || (parsed.unit !== 'px' && parsed.unit !== 'rem')) return null
@@ -116,66 +91,149 @@ function splitCubicBezier(s: string): number[] | null {
   return nums
 }
 
-/** Именованные CSS-кривые → точный bezier-эквивалент (findings #28, MUST — массив 4 чисел). */
-const NAMED_EASINGS: Readonly<Record<string, number[]>> = {
+const NAMED_EASINGS: Readonly<Record<string, readonly number[]>> = Object.freeze({
   linear: [0, 0, 1, 1],
   ease: [0.25, 0.1, 0.25, 1],
   'ease-in': [0.42, 0, 1, 1],
   'ease-out': [0, 0, 0.58, 1],
   'ease-in-out': [0.42, 0, 0.58, 1],
-}
+})
 
 function toDTCGCubicBezier(s: string): number[] | null {
-  return splitCubicBezier(s) ?? NAMED_EASINGS[s.trim().toLowerCase()] ?? null
+  const explicit = splitCubicBezier(s)
+  if (explicit) return explicit
+  const key = s.trim().toLowerCase()
+  return Object.hasOwn(NAMED_EASINGS, key) ? [...NAMED_EASINGS[key]!] : null
 }
 
 type RawLeaf = string | number | TextStyleValue
 
-/**
- * DTCG-имя не допускает `.`/`{`/`}` и не может начинаться с `$` (§5.1.1 MUST NOT). Экранирует
- * ТОЛЬКО «грязные» сегменты — той же разделительной логикой, что naming-движок
- * (`[._\s]+ → '-'`), поэтому DTCG-имя совпадает с CSS-сегментом («одно имя», findings §11).
- */
+function needsSegmentEscape(seg: string): boolean {
+  return seg.startsWith('$') || /[.{}]/.test(seg)
+}
+
 function escapeDTCGSegment(seg: string): string {
-  if (!/[.{}]/.test(seg) && !seg.startsWith('$')) return seg
+  if (!needsSegmentEscape(seg)) return seg
   const prefixed = seg.startsWith('$') ? `x${seg}` : seg
   return prefixed.replace(/[.{}\s]+/g, '-').replace(/^-+|-+$/g, '') || 'x'
 }
 
+interface EscapedEntry {
+  readonly id: string
+  readonly path: readonly string[]
+}
+
 /**
- * ThemeOn-путь → DTCG-путь (по сегменту). Пишет обнаруженное соответствие в `pathMap`
- * (общий на весь экспорт — коллизия видна и между base/theme-файлами) и бросает
- * `DTCG_NAME_COLLISION`, если два РАЗНЫХ оригинальных пути экранируются в один и тот же
- * DTCG-путь (напр. `space['1.5']` и `space['1-5']` вместе — findings #11).
+ * Escapes every segment cleanly for DTCG (`$`, `.`, `{`, `}`) while keying both source and
+ * escaped paths by `canonicalId(...)` so dotted segments like `['space', '1.5']` never collide
+ * silently with multi-segment `['space', '1', '5']` (N09).
  */
-function toDTCGPath(path: readonly string[], pathMap: Map<string, string>): string[] {
-  const escaped = path.map(escapeDTCGSegment)
-  const key = escaped.join('.')
-  const original = path.join('.')
-  const seen = pathMap.get(key)
-  if (seen !== undefined && seen !== original) {
+function toDTCGPath(
+  path: readonly string[],
+  pathMap: Map<string, EscapedEntry>,
+  originalId?: string,
+): readonly string[] {
+  let hasSpecial = false
+  for (let i = 0; i < path.length; i++) {
+    if (needsSegmentEscape(path[i]!)) {
+      hasSpecial = true
+      break
+    }
+  }
+  const origId = originalId ?? canonicalId(path)
+  const escaped = hasSpecial ? path.map(escapeDTCGSegment) : path
+  const escapedId = hasSpecial ? canonicalId(escaped) : origId
+  const seen = pathMap.get(escapedId)
+  if (seen !== undefined && seen.id !== origId) {
     throw new ThemeonError(
       'DTCG_NAME_COLLISION',
-      `DTCG token names "${seen}" and "${original}" both escape to "${key}" — rename one of the tokens`,
+      `DTCG token names "${seen.path.join('.')}" and "${path.join('.')}" both escape to "${escaped.join('.')}" — rename one of the tokens`,
+      { path },
     )
   }
-  pathMap.set(key, original)
+  if (seen === undefined) {
+    pathMap.set(escapedId, { id: origId, path })
+  }
   return escaped
 }
 
-/** Помечает узел (токен ИЛИ группа) мостом на оригинальный путь — только если экранирование его изменило. */
-function attachPathExtension(node: object, originalPath: readonly string[], dtcgPath: readonly string[]): void {
-  if (originalPath.join('.') === dtcgPath.join('.')) return
-  ;(node as Record<string, unknown>).$extensions = { 'com.themeon': { path: [...originalPath] } }
+function attachTokenMetadataAndPath(
+  node: Record<string, unknown>,
+  originalPath: readonly string[],
+  dtcgPath: readonly string[],
+  metadata: IrMetadata | undefined,
+): void {
+  if (metadata?.description !== undefined) node.$description = metadata.description
+  if (metadata?.deprecated !== undefined) node.$deprecated = metadata.deprecated
+
+  const hasExtensions =
+    metadata?.extensions !== undefined && Object.getOwnPropertyNames(metadata.extensions).length > 0
+  const needsPathBridge =
+    originalPath.length !== dtcgPath.length || originalPath.some((seg, i) => seg !== dtcgPath[i])
+
+  if (hasExtensions || needsPathBridge) {
+    const extOut: Record<string, unknown> = hasExtensions
+      ? (sortPlainKeys(metadata!.extensions) as Record<string, unknown>)
+      : {}
+    if (needsPathBridge) {
+      const prevThemeon =
+        typeof extOut['com.themeon'] === 'object' &&
+        extOut['com.themeon'] !== null &&
+        !Array.isArray(extOut['com.themeon'])
+          ? (extOut['com.themeon'] as Record<string, unknown>)
+          : {}
+      extOut['com.themeon'] = { ...prevThemeon, path: [...originalPath] }
+    }
+    node.$extensions = extOut
+  }
 }
 
-/** Аккумулятор непредставимых значений документа: DTCG-путь → `{type, value}` исходника. */
-type Bridge = Record<string, { type: string; value: unknown }>
+interface UnrepresentableEntry {
+  type: string
+  value: unknown
+  path?: readonly string[]
+}
 
-/** Ставит собранный мост непредставимого на корень документа (§3.2 находки), если он не пуст. */
-function attachRootBridge(doc: DTCGDocument, bridge: Bridge): void {
-  if (Object.keys(bridge).length === 0) return
-  ;(doc as Record<string, unknown>).$extensions = { 'com.themeon': { unrepresentable: bridge } }
+type Bridge = Record<string, UnrepresentableEntry>
+
+function addToBridge(
+  bridge: Bridge,
+  originalPath: readonly string[],
+  dtcgPath: readonly string[],
+  entry: Omit<UnrepresentableEntry, 'path'>,
+): void {
+  const baseKey = dtcgPath.join('.')
+  let key = baseKey
+  let suffix = 2
+  while (Object.hasOwn(bridge, key)) {
+    key = `${baseKey}#${suffix++}`
+  }
+  const hasWeirdSegments = canonicalId(originalPath) !== canonicalId(dtcgPath) || originalPath.some((s) => s.includes('.'))
+  bridge[key] = hasWeirdSegments ? { ...entry, path: [...originalPath] } : entry
+}
+
+function attachRootBridge(
+  doc: DTCGDocument,
+  bridge: Bridge,
+  customSchemes?: Readonly<Record<string, 'light' | 'dark'>>,
+): void {
+  const hasBridge = Object.keys(bridge).length > 0
+  const hasSchemes = customSchemes !== undefined && Object.keys(customSchemes).length > 0
+  if (!hasBridge && !hasSchemes) return
+
+  const themeonExt: Record<string, unknown> = {}
+  if (hasBridge) themeonExt.unrepresentable = bridge
+  if (hasSchemes) themeonExt.schemes = customSchemes
+
+  const existingExt =
+    typeof (doc as Record<string, unknown>).$extensions === 'object' &&
+    (doc as Record<string, unknown>).$extensions !== null
+      ? ((doc as Record<string, unknown>).$extensions as Record<string, unknown>)
+      : {}
+  ;(doc as Record<string, unknown>).$extensions = {
+    ...existingExt,
+    'com.themeon': themeonExt,
+  }
 }
 
 interface ValueResult {
@@ -184,22 +242,32 @@ interface ValueResult {
   original?: unknown
 }
 
-/** Примитивы (color/dimension/duration/number/fontFamily/fontWeight/cubicBezier) → DTCG `$value`. */
-function toDTCGValue(type: TokenType, value: RawLeaf, where: string, warnings: string[]): ValueResult {
+function toDTCGValue(
+  type: TokenType,
+  value: RawLeaf,
+  path: readonly string[],
+  collector: DTCGCollector,
+): ValueResult {
   switch (type) {
     case 'color': {
       if (typeof value !== 'string') return { ok: true, dtcgValue: value }
       const parsed = parseColor(value)
       if (parsed) return { ok: true, dtcgValue: parsed }
-      warnings.push(`color token "${where}" is not representable as a DTCG structural value ("${value}"), skipped and bridged via $extensions`)
+      collector.push(
+        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        `color token "${path.join('.')}" is not representable as a DTCG structural value ("${value}"), skipped and bridged via $extensions`,
+        path,
+      )
       return { ok: false, original: value }
     }
     case 'dimension': {
       if (typeof value !== 'string') return { ok: true, dtcgValue: value }
       const dim = toDTCGDimension(value)
       if (dim) return { ok: true, dtcgValue: dim }
-      warnings.push(
-        `dimension token "${where}" has a unit unsupported by DTCG (spec §8.2.1 — only px/rem; got "${value}"), skipped and bridged via $extensions`,
+      collector.push(
+        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        `dimension token "${path.join('.')}" has a unit unsupported by DTCG (spec §8.2.1 — only px/rem; got "${value}"), skipped and bridged via $extensions`,
+        path,
       )
       return { ok: false, original: value }
     }
@@ -208,18 +276,21 @@ function toDTCGValue(type: TokenType, value: RawLeaf, where: string, warnings: s
     case 'number':
       return { ok: true, dtcgValue: typeof value === 'number' ? value : Number(value) }
     case 'fontFamily':
-      // Стек «Inter, sans-serif» → массив имён (DTCG-форма); одиночное имя — строкой.
       return {
         ok: true,
         dtcgValue: typeof value === 'string' && value.includes(',') ? value.split(',').map((s) => s.trim()) : value,
       }
     case 'fontWeight':
-      return { ok: true, dtcgValue: value } // число [1,1000] или строка ('bold') — как есть
+      return { ok: true, dtcgValue: value }
     case 'cubicBezier': {
       if (typeof value !== 'string') return { ok: true, dtcgValue: value }
       const bezier = toDTCGCubicBezier(value)
       if (bezier) return { ok: true, dtcgValue: bezier }
-      warnings.push(`cubicBezier token "${where}" is not a recognized easing ("${value}"), skipped and bridged via $extensions`)
+      collector.push(
+        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        `cubicBezier token "${path.join('.')}" is not a recognized easing ("${value}"), skipped and bridged via $extensions`,
+        path,
+      )
       return { ok: false, original: value }
     }
     default:
@@ -227,24 +298,28 @@ function toDTCGValue(type: TokenType, value: RawLeaf, where: string, warnings: s
   }
 }
 
-/**
- * `text` → примитивы `fontSize`(dimension)/`lineHeight`(number), НИКОГДА `typography`: §9.8
- * требует все 5 полей (`fontFamily`/`fontWeight`/`letterSpacing`/`fontSize`/`lineHeight`), а
- * `TextStyleValue` несёт только 2 — расширение модели вне скоупа (Scope Excluded, findings §8 Q1
- * вариант B). Оригинальный композит всегда уходит в мост (лоссless для импорта P8.12).
- */
-function emitText(ts: TextStyleValue, where: string, warnings: string[], bridge: Bridge): Record<string, DTCGToken> | null {
-  bridge[where] = { type: 'text', value: ts }
+function emitText(
+  ts: TextStyleValue,
+  originalPath: readonly string[],
+  dtcgPath: readonly string[],
+  collector: DTCGCollector,
+  bridge: Bridge,
+): Record<string, DTCGToken> | null {
+  const where = originalPath.join('.')
+  addToBridge(bridge, originalPath, dtcgPath, { type: 'text', value: ts })
   const dim = toDTCGDimension(ts.size)
   if (!dim) {
-    warnings.push(
+    collector.push(
+      'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
       `text token "${where}" has a fontSize unit unsupported by DTCG dimension ("${ts.size}"), skipped and bridged via $extensions`,
+      originalPath,
     )
     return null
   }
-  warnings.push(
-    `text token "${where}" emitted as dimension/number primitives, not DTCG "typography" (spec §9.8 requires ` +
-      `fontFamily/fontWeight/letterSpacing, out of scope for the ThemeOn text model); original composite bridged via $extensions`,
+  collector.push(
+    'THEMEON_DTCG_EXPORT_TEXT_DEGRADED',
+    `text token "${where}" emitted as dimension/number primitives, not DTCG "typography" (spec §9.8 requires fontFamily/fontWeight/letterSpacing, out of scope for the ThemeOn text model); original composite bridged via $extensions`,
+    originalPath,
   )
   const group: Record<string, DTCGToken> = { fontSize: { $type: 'dimension', $value: dim } }
   if (ts.lineHeight !== undefined) {
@@ -254,56 +329,65 @@ function emitText(ts: TextStyleValue, where: string, warnings: string[], bridge:
   return group
 }
 
-/**
- * Эмитит одно НЕ-ссылочное значение (`isToken(value)` уже отсечён вызывающим): токен, группу
- * примитивов (`text`) или `null` (непредставимо целиком — уже забриджено и провареновано).
- */
-function emitLeaf(type: TokenType, value: RawLeaf, where: string, warnings: string[], bridge: Bridge): DTCGToken | Record<string, DTCGToken> | null {
-  if (type === 'text') return emitText(value as TextStyleValue, where, warnings, bridge)
+function emitLeaf(
+  type: TokenType,
+  value: RawLeaf,
+  originalPath: readonly string[],
+  dtcgPath: readonly string[],
+  collector: DTCGCollector,
+  bridge: Bridge,
+): DTCGToken | Record<string, DTCGToken> | null {
+  if (type === 'text') return emitText(value as TextStyleValue, originalPath, dtcgPath, collector, bridge)
   if (type === 'shadow' || type === 'gradient') {
-    warnings.push(
-      `${type} token "${where}" has no DTCG structural form (v1 scope, P-D60), skipped and bridged via $extensions as a legacy string`,
+    collector.push(
+      'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+      `${type} token "${originalPath.join('.')}" has no DTCG structural form (v1 scope, P-D60), skipped and bridged via $extensions as a legacy string`,
+      originalPath,
     )
-    bridge[where] = { type, value }
+    addToBridge(bridge, originalPath, dtcgPath, { type, value })
     return null
   }
-  const result = toDTCGValue(type, value, where, warnings)
+  const result = toDTCGValue(type, value, originalPath, collector)
   if (!result.ok) {
-    bridge[where] = { type, value: result.original }
+    addToBridge(bridge, originalPath, dtcgPath, { type, value: result.original })
     return null
   }
   return { $type: TYPE_TO_DTCG[type], $value: result.dtcgValue }
 }
 
-/** Эмитит один токен базы в документ; ссылку — curly-brace + постановка цели в очередь. */
 function placeToken(
   doc: DTCGDocument,
-  token: Token,
+  token: IrToken,
+  allTokenLookup: ReadonlyMap<string, IrToken>,
   emitted: Set<string>,
-  refQueue: Token[],
-  warnings: string[],
+  refQueue: IrToken[],
+  collector: DTCGCollector,
   bridge: Bridge,
-  pathMap: Map<string, string>,
+  pathMap: Map<string, EscapedEntry>,
 ): void {
-  const pk = token.path.join('.')
-  if (emitted.has(pk)) return
-  emitted.add(pk)
-  const dtcgPath = toDTCGPath(token.path, pathMap)
-  if (isToken(token.value)) {
-    const targetPath = toDTCGPath(token.value.path, pathMap)
+  if (emitted.has(token.id)) return
+  emitted.add(token.id)
+
+  const dtcgPath = toDTCGPath(token.path, pathMap, token.id)
+  if (token.value.kind === 'alias') {
+    const targetId = canonicalId(token.value.ref)
+    const targetPath = toDTCGPath(token.value.ref, pathMap, targetId)
     const node: DTCGToken = { $type: TYPE_TO_DTCG[token.type], $value: `{${targetPath.join('.')}}` }
-    attachPathExtension(node, token.path, dtcgPath)
+    attachTokenMetadataAndPath(node as unknown as Record<string, unknown>, token.path, dtcgPath, token.metadata)
     setByPath(doc as Record<string, unknown>, dtcgPath, node)
-    refQueue.push(token.value)
+    const targetToken = allTokenLookup.get(targetId)
+    if (targetToken) refQueue.push(targetToken)
     return
   }
-  const node = emitLeaf(token.type, token.value as RawLeaf, pk, warnings, bridge)
+
+  const rawLeaf: RawLeaf =
+    token.value.kind === 'composite' ? token.value.value : token.value.value
+  const node = emitLeaf(token.type, rawLeaf, token.path, dtcgPath, collector, bridge)
   if (node === null) return
-  attachPathExtension(node, token.path, dtcgPath)
+  attachTokenMetadataAndPath(node as Record<string, unknown>, token.path, dtcgPath, token.metadata)
   setByPath(doc as Record<string, unknown>, dtcgPath, node)
 }
 
-/** Первый незанятый темами ключ из `default`/`base`/`base-2`/… — синтетический base-only контекст (аудит #25). */
 function pickResolverDefaultKey(themeNames: readonly string[]): string {
   const taken = new Set(themeNames)
   if (!taken.has('default')) return 'default'
@@ -313,54 +397,52 @@ function pickResolverDefaultKey(themeNames: readonly string[]): string {
   return `base-${i}`
 }
 
-/**
- * Exports a {@link ThemeDefinition} to DTCG Format 2025.10 as a multi-file bundle: a base
- * document (`base.tokens.json`), one patch document per theme (`<theme>.tokens.json`) and an
- * optional resolver document (`themeon.resolver.json`, Resolver Module 2025.10). Primitives are
- * emitted in structural form; `text` is emitted as `fontSize`/`lineHeight` primitives (not
- * `typography` — the model has no `fontFamily`/`fontWeight`/`letterSpacing`); `shadow`/`gradient`
- * are not emitted at all (no structural form in v1). Anything unrepresentable is skipped, reported
- * in `warnings`, and bridged via a root-level `$extensions["com.themeon"].unrepresentable` map for
- * lossless round-tripping. Token references become curly-brace aliases and their targets are
- * included in the base document so aliases stay resolvable. Path segments containing `.`/`{`/`}`
- * or starting with `$` are escaped (DTCG §5.1.1); the original path is preserved via a per-token
- * `$extensions["com.themeon"].path`.
- *
- * @param def a theme definition produced by `defineTheme`
- * @param opts split-themes and resolver-file toggles
- * @example
- * ```ts
- * const { files, warnings } = toDTCG(theme)
- * files['base.tokens.json'] // DTCG document, ready for Terrazzo / Style Dictionary
- * ```
- */
-export function toDTCG(def: ThemeDefinition, opts: ToDTCGOptions = {}): DTCGExport {
-  const splitThemes = opts.splitThemes ?? true
-  const sysTree = def.sys
-  const warnings: string[] = []
-  const pathMap = new Map<string, string>()
+function nonDefaultSchemes(doc: IrDocument): Readonly<Record<string, 'light' | 'dark'>> | undefined {
+  const keys = Object.getOwnPropertyNames(doc.schemes).sort(compareCodeUnit)
+  if (keys.length === 0) return undefined
+  const onlyDefaultDark = keys.length === 1 && keys[0] === 'dark' && doc.schemes['dark'] === 'dark' && Object.hasOwn(doc.themes, 'dark')
+  if (onlyDefaultDark) return undefined
+  const out: Record<string, 'light' | 'dark'> = {}
+  for (const k of keys) out[k] = doc.schemes[k]!
+  return out
+}
 
-  // ── base.tokens.json: sys-слой + транзитивно все ref-цели (иначе алиасы не резолвятся) ──
+/**
+ * Exports a {@link ThemeDefinition} or {@link IrDocument} to DTCG Format 2025.10 multi-file bundle.
+ */
+export function toDTCG(input: ThemeDefinition | IrDocument, opts: ToDTCGOptions = {}): DTCGExport {
+  const splitThemes = opts.splitThemes ?? true
+  const doc = isIrDocument(input) ? input : irFromDefinition(input, { kind: 'dsl' })
+  const collector = createDtcgCollector()
+  const pathMap = new Map<string, EscapedEntry>()
+
+  const allTokensById = new Map<string, IrToken>()
+  for (const t of doc.tokens) allTokensById.set(t.id, t)
+  const themeRefs = doc.themeRefs ?? {}
+  for (const name of Object.getOwnPropertyNames(themeRefs).sort(compareCodeUnit)) {
+    for (const refTok of themeRefs[name]!) {
+      if (!allTokensById.has(refTok.id)) allTokensById.set(refTok.id, refTok)
+    }
+  }
+
   const baseDoc: DTCGDocument = {}
   const baseBridge: Bridge = {}
   const emitted = new Set<string>()
-  const refQueue: Token[] = []
-  const baseTypeByPath = new Map<string, TokenType>()
-  for (const { value } of walkTree(sysTree)) {
-    if (!isToken(value)) continue
-    baseTypeByPath.set(value.path.join('.'), value.type)
-    placeToken(baseDoc, value, emitted, refQueue, warnings, baseBridge, pathMap)
+  const refQueue: IrToken[] = []
+
+  const sysIdSet = new Set(doc.sysIds)
+  for (const token of doc.tokens) {
+    if (!sysIdSet.has(token.id)) continue
+    placeToken(baseDoc, token, allTokensById, emitted, refQueue, collector, baseBridge, pathMap)
   }
   while (refQueue.length > 0) {
-    placeToken(baseDoc, refQueue.shift()!, emitted, refQueue, warnings, baseBridge, pathMap)
+    placeToken(baseDoc, refQueue.shift()!, allTokensById, emitted, refQueue, collector, baseBridge, pathMap)
   }
 
   const files: Record<string, DTCGDocument> = { 'base.tokens.json': baseDoc }
-  const themeNames = Object.keys(def.themes)
+  const themeNameList = Object.getOwnPropertyNames(doc.themes)
 
-  // Тема с именем "base" эмитила бы в тот же файл, что base.tokens.json, молча затирая ВЕСЬ
-  // sys-слой патчем темы (P8.11 review finding, fail-loud правило 4 — раньше падало тихо).
-  if (themeNames.includes('base')) {
+  if (themeNameList.includes('base')) {
     throw new ThemeonError(
       'DTCG_NAME_COLLISION',
       'Theme name "base" collides with the reserved "base.tokens.json" filename — rename the theme',
@@ -368,44 +450,47 @@ export function toDTCG(def: ThemeDefinition, opts: ToDTCGOptions = {}): DTCGExpo
   }
 
   if (splitThemes) {
-    // ── <theme>.tokens.json: только патченные пути ──
-    for (const [name, patch] of Object.entries(def.themes)) {
+    for (const name of themeNameList) {
+      const patchTokens = doc.themes[name]!
+      const refsForTheme = themeRefs[name]
+      let themeAllById: ReadonlyMap<string, IrToken> = allTokensById
+      if (refsForTheme && refsForTheme.length > 0) {
+        const scoped = new Map(allTokensById)
+        for (const refTok of refsForTheme) scoped.set(refTok.id, refTok)
+        themeAllById = scoped
+      }
       const themeDoc: DTCGDocument = {}
       const themeBridge: Bridge = {}
-      for (const { path, value } of walkTree(patch)) {
-        const dtcgPath = toDTCGPath(path, pathMap)
-        if (isToken(value)) {
-          const targetPath = toDTCGPath(value.path, pathMap)
-          const node: DTCGToken = { $type: TYPE_TO_DTCG[value.type], $value: `{${targetPath.join('.')}}` }
-          attachPathExtension(node, path, dtcgPath)
+      for (const token of patchTokens) {
+        const dtcgPath = toDTCGPath(token.path, pathMap, token.id)
+        if (token.value.kind === 'alias') {
+          const targetId = canonicalId(token.value.ref)
+          const targetPath = toDTCGPath(token.value.ref, pathMap, targetId)
+          const node: DTCGToken = { $type: TYPE_TO_DTCG[token.type], $value: `{${targetPath.join('.')}}` }
+          attachTokenMetadataAndPath(node as unknown as Record<string, unknown>, token.path, dtcgPath, token.metadata)
           setByPath(themeDoc as Record<string, unknown>, dtcgPath, node)
-          // Цель ссылки должна попасть в base.tokens.json, иначе алиас — dangling curly-brace
-          // (P1.7 code-review HIGH): темы могут ссылаться на sys-токены, которых сама база не
-          // обходит напрямую (напр. palette-токен вне дерева def.sys).
-          refQueue.push(value)
+          const targetTok = themeAllById.get(targetId)
+          if (targetTok) refQueue.push(targetTok)
           continue
         }
-        const type = baseTypeByPath.get(path.join('.')) ?? 'dimension'
-        const node = emitLeaf(type, value as RawLeaf, path.join('.'), warnings, themeBridge)
+        const rawLeaf: RawLeaf = token.value.kind === 'composite' ? token.value.value : token.value.value
+        const node = emitLeaf(token.type, rawLeaf, token.path, dtcgPath, collector, themeBridge)
         if (node === null) continue
-        attachPathExtension(node, path, dtcgPath)
+        attachTokenMetadataAndPath(node as Record<string, unknown>, token.path, dtcgPath, token.metadata)
         setByPath(themeDoc as Record<string, unknown>, dtcgPath, node)
       }
       attachRootBridge(themeDoc, themeBridge)
       files[`${name}.tokens.json`] = themeDoc
     }
-    // ── Дренируем ref-цели, обнаруженные при обходе тем, в base.tokens.json ──
+
     while (refQueue.length > 0) {
-      placeToken(baseDoc, refQueue.shift()!, emitted, refQueue, warnings, baseBridge, pathMap)
+      placeToken(baseDoc, refQueue.shift()!, allTokensById, emitted, refQueue, collector, baseBridge, pathMap)
     }
 
-    // ── themeon.resolver.json: modifier получает синтетический base-only контекст как default
-    //    (Resolver Module §4.1.5.1 SHOULD ≥2 контекста, аудит #25 — жёсткий ключ 'light' терял
-    //    контекст при одноимённой теме) ──
-    if ((opts.resolverFile ?? true) && themeNames.length > 0) {
+    if ((opts.resolverFile ?? true) && themeNameList.length > 0) {
       const contexts: Record<string, unknown[]> = {}
-      for (const name of themeNames) contexts[name] = [{ $ref: `./${name}.tokens.json` }]
-      const defaultKey = pickResolverDefaultKey(themeNames)
+      for (const name of themeNameList) contexts[name] = [{ $ref: `./${name}.tokens.json` }]
+      const defaultKey = pickResolverDefaultKey(themeNameList)
       contexts[defaultKey] = []
       files['themeon.resolver.json'] = {
         version: '2025.10',
@@ -416,6 +501,10 @@ export function toDTCG(def: ThemeDefinition, opts: ToDTCGOptions = {}): DTCGExpo
     }
   }
 
-  attachRootBridge(baseDoc, baseBridge)
-  return { files, warnings, diagnostics: diagnosticsFromWarnings(warnings) }
+  attachRootBridge(baseDoc, baseBridge, nonDefaultSchemes(doc))
+  return {
+    files,
+    warnings: collector.warnings,
+    diagnostics: collector.diagnostics,
+  }
 }

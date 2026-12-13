@@ -1,13 +1,15 @@
 /**
- * `@themeon/vue` — public entry `.` (P3.2: полный публичный API — composable + плагин;
- * анти-FOUC генератор живёт в отдельном pure-подпути `@themeon/vue/anti-fouc`, P-D24).
- * Заморожен `api.test.ts` (snapshot рантайм-экспортов) — образец `packages/core/src/index.ts`.
+ * `@themeon/vue` — SSR-isolated reactive theme state & Vue plugin backed by `@themeon/core`.
  */
 export { SYSTEM_PREFERENCE } from './defaults'
+export { ThemeonVueError } from './errors'
+export type { ThemeonVueErrorCode } from './errors'
 export * from './global-extensions'
 export { THEME_INJECTION_KEY, themeonPlugin } from './plugin'
+export { createThemeState } from './state'
 export { useTheme } from './use-theme'
 export type {
+  MediaQueryLike,
   StorageLike,
   SystemPreference,
   ThemeName,
@@ -16,4 +18,5 @@ export type {
   ThemeonRegister,
   UseThemeOptions,
   UseThemeReturn,
+  VueTargetElement,
 } from './types'

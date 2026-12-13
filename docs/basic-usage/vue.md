@@ -9,7 +9,7 @@ generator.
 |:--|:--|
 | `useTheme` | Composable: `{ preference, theme, system, isDark, set, toggle, init }`. Falls back to a module-level singleton without the plugin (not SSR-safe). |
 | `themeonPlugin` | Vue plugin — one theme state per app instance (per request in SSR), makes `useTheme()` SSR-safe. |
-| `themeInitScript` (`@themeon/vue/anti-fouc`, pure subpath) | Generates the one anti-FOUC inline script the whole ThemeOn stack reuses. |
+| `themeInitScript` (`@themeon/core/anti-fouc`, re-exported at `@themeon/vue/anti-fouc`) | Generates the shared anti-FOUC inline script. |
 
 ## Example — SSR-safe (plugin)
 
@@ -30,7 +30,7 @@ const { theme, isDark, set, toggle } = useTheme()
 </script>
 ```
 
-Full API & options → [`packages/vue/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/vue#readme).
+Full API & options → [`packages/vue/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/vue#readme).
 
 ## Typed theme names (opt-in)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Normalize Stryker JSON report → per-file and overall covered MSI.
+ * Normalize Stryker JSON report → per-file and overall covered/total MSI and NoCoverage counts.
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -21,11 +21,11 @@ function scoreForMutants(mutants) {
   const coveredDenominator = counts.Killed + counts.Survived + counts.Timeout
   const effectiveKills = counts.Killed + counts.Timeout
   const coveredMsi =
-    coveredDenominator === 0 ? 100 : (effectiveKills / coveredDenominator) * 100
+    coveredDenominator === 0 ? null : (effectiveKills / coveredDenominator) * 100
   const totalDenominator =
     counts.Killed + counts.Survived + counts.Timeout + counts.NoCoverage
-  const totalMsi = totalDenominator === 0 ? 100 : (counts.Killed / totalDenominator) * 100
-  return { counts, coveredMsi, totalMsi }
+  const totalMsi = totalDenominator === 0 ? null : (effectiveKills / totalDenominator) * 100
+  return { counts, coveredDenominator, totalDenominator, coveredMsi, totalMsi }
 }
 
 export function computeMutationMetrics(report) {
@@ -51,14 +51,15 @@ export function computeMutationMetrics(report) {
     noCoverage += metrics.counts.NoCoverage
   }
   const coveredDenominator = killed + survived + timeout
+  const totalDenominator = coveredDenominator + noCoverage
+  const effectiveKills = killed + timeout
   const overall = {
     counts: { Killed: killed, Survived: survived, Timeout: timeout, NoCoverage: noCoverage },
+    coveredDenominator,
+    totalDenominator,
     coveredMsi:
-      coveredDenominator === 0 ? 100 : ((killed + timeout) / coveredDenominator) * 100,
-    totalMsi:
-      killed + survived + timeout + noCoverage === 0
-        ? 100
-        : (killed / (killed + survived + timeout + noCoverage)) * 100,
+      coveredDenominator === 0 ? null : (effectiveKills / coveredDenominator) * 100,
+    totalMsi: totalDenominator === 0 ? null : (effectiveKills / totalDenominator) * 100,
   }
 
   return { files, overall }

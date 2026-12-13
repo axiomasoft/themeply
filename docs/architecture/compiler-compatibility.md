@@ -9,8 +9,10 @@ subpaths. Old and new imports resolve to the **same module instance**.
 |:--|:--|:--|
 | `@themeon/core` | Happy-path authoring, resolve, serialize, apply, tenant, DTCG, diagnostics | yes |
 | `@themeon/core/authoring` | `defineTheme` / `defineTokens`, token types, naming helpers | same functions |
-| `@themeon/core/compiler` | Staged `compileTheme` / `createCompiler`, `resolveTheme`, `serializeThemeCss` | resolve/serialize only |
+| `@themeon/core/compiler` | Staged `compileTheme` / `createCompiler`, `resolveTheme`, `serializeThemeCss` (browser-safe) | resolve/serialize only |
+| `@themeon/core/delivery` | Node artifact builders: `buildViteManifest`, `buildCspArtifact`, hashes | no |
 | `@themeon/core/runtime` | `applyTheme` / `clearTheme` / `themeVars` | same functions |
+| `@themeon/core/anti-fouc` | Pure zero-dep `themeInitScript`, `resolveThemePreference` | no |
 | `@themeon/core/dtcg` | `fromDTCG` / `toDTCG` / color parse | same functions |
 | `@themeon/core/tenant` | Tenant patch, policy, JSON Schema | same functions |
 
@@ -52,8 +54,8 @@ Root imports keep working. Prefer a subpath when a file has a single seam:
 | Consumer | Prefer |
 |:--|:--|
 | Theme config / `defineTheme` | `.` or `./authoring` |
-| Vite / Nuxt / CLI build | `./compiler` |
-| Vue `applyTheme` | `./runtime` |
+| Vite / Nuxt / CLI build | `./compiler`, `./delivery`, `./anti-fouc` |
+| Vue `applyTheme` | `./runtime`, `./anti-fouc` |
 | DTCG interchange | `./dtcg` |
 | Tenant JSON / schema | `./tenant` |
 

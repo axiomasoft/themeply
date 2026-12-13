@@ -187,3 +187,69 @@ export function assertSafeAttributeValue(value: string, label: string): void {
     unsafe(label, 'must not contain quotes, backslash, "{", "}", "<", ";", "@" or control characters', value)
   }
 }
+
+const THEME_ATTRIBUTE_RE = /^[a-zA-Z][a-zA-Z0-9_-]*$/
+const CUSTOM_MEDIA_PREFIX_RE = /^[\w\-\u00A0-\u{10FFFF}]*$/u
+const IDENT_SEGMENT_RE = /^[\w\-\u00A0-\u{10FFFF}]+$/u
+const LAYER_NAME_RE =
+  /^[a-zA-Z_\-\u00A0-\u{10FFFF}][\w\-\u00A0-\u{10FFFF}]*(?:\.[a-zA-Z_\-\u00A0-\u{10FFFF}][\w\-\u00A0-\u{10FFFF}]*)*$/u
+
+/** Valid HTML attribute name safe inside `[attr="..."]`. */
+export function assertSafeThemeAttribute(value: string, label = 'themeAttribute'): void {
+  if (!THEME_ATTRIBUTE_RE.test(value)) {
+    unsafe(label, 'must be a valid HTML attribute name (ASCII letters, digits, "-", "_")', value)
+  }
+}
+
+/** Valid CSS custom-media prefix inside `@custom-media --<prefix><name>`. */
+export function assertSafeCustomMediaPrefix(value: string, label = 'customMediaPrefix'): void {
+  if (CONTROL_RE.test(value) || !CUSTOM_MEDIA_PREFIX_RE.test(value)) {
+    unsafe(label, 'must be a valid CSS custom-ident prefix', value)
+  }
+}
+
+/** Valid CSS custom-ident suffix for `@custom-media --<prefix><name>`. */
+export function assertSafeBreakpointName(value: string, label = 'breakpoint name'): void {
+  if (CONTROL_RE.test(value) || !IDENT_SEGMENT_RE.test(value)) {
+    unsafe(label, 'must be a valid CSS identifier segment', value)
+  }
+}
+
+/** Valid CSS cascade layer name (`ident(.ident)*`). */
+export function assertSafeLayerName(value: string, label = 'layer'): void {
+  if (CONTROL_RE.test(value) || !LAYER_NAME_RE.test(value)) {
+    unsafe(label, 'must be a valid CSS @layer name', value)
+  }
+}
+
+/** Leading CSS comment banner without early comment close (`*` + `/`) or HTML breakout. */
+export function assertSafeBanner(value: string, label = 'banner'): void {
+  // oxlint-disable-next-line no-control-regex -- validate control bytes excluding tab/newline
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/.test(value)) {
+    unsafe(label, 'must not contain control characters', value)
+  }
+  if (value.includes('</') || value.includes('<!--')) {
+    unsafe(label, 'must not contain "</" or "<!--"', value)
+  }
+  const trimmed = value.trim()
+  if (!trimmed.startsWith('/*') || !trimmed.endsWith('*/')) {
+    unsafe(label, 'must be a complete CSS comment /* ... *' + '/', value)
+  }
+  const firstClose = trimmed.indexOf('*/')
+  if (firstClose !== trimmed.length - 2) {
+    unsafe(label, 'must not close "*/" before the end of the banner comment', value)
+  }
+}
+
+/** CSS rule selector safe inside `<selector> { ... }` (single line, no rule/statement breakouts). */
+export function assertSafeSelector(value: string, label = 'selector'): void {
+  if (CONTROL_RE.test(value) || /\s*[\r\n]\s*/.test(value) || value.trim().length === 0) {
+    unsafe(label, 'must be a non-empty single-line CSS selector without control characters', value)
+  }
+  if (value.includes('</') || value.includes('<!--') || value.includes('/*') || value.includes('*/')) {
+    unsafe(label, 'must not contain CSS comments or HTML delimiters', value)
+  }
+  if (/[{}<;@\\]/.test(value)) {
+    unsafe(label, 'must not contain "{", "}", "<", ";", "@" or "\\"', value)
+  }
+}

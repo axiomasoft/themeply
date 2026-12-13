@@ -167,4 +167,30 @@ describe('типизированные имена тем (defineTheme → resolv
     expectTypeOf(resolved).toEqualTypeOf<ResolvedTheme>()
     expect(themeVars(resolved, 'dark')['--color-bg']).toBe('#000')
   })
+
+  test('nested group with size and radius is a group, not a text-style leaf (N06)', () => {
+    const theme = defineTheme({
+      base: {
+        component: {
+          button: {
+            size: '1rem',
+            radius: '4px',
+          },
+        },
+      },
+    })
+    expectTypeOf(theme.sys.component.button.radius).toEqualTypeOf<Token>()
+    expect(theme.sys.component.button.radius.value).toBe('4px')
+  })
+
+  test('well-known groups support nested subtrees (N06)', () => {
+    const theme = defineTheme({
+      base: {
+        space: { table: { cellX: '12px' } },
+        text: { heading: { h1: { size: '2rem', lineHeight: 1.2 } } },
+      },
+    })
+    expectTypeOf(theme.sys.space.table.cellX).toEqualTypeOf<Token<'dimension'>>()
+    expectTypeOf(theme.sys.text.heading.h1).toEqualTypeOf<Token<'text'>>()
+  })
 })

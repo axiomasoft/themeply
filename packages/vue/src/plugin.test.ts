@@ -1,6 +1,10 @@
+import { createSSRApp, defineComponent, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { describe, expect, test } from 'vitest'
 import { createApp } from 'vue'
+import { ThemeonVueError } from './errors'
 import { THEME_INJECTION_KEY, themeonPlugin } from './plugin'
+import { useTheme } from './use-theme'
 
 // Файл не входит в Files P3.2 буквального ТЗ, но обязателен для Validation (Code Guidance
 // «Обязательные тесты» #5) — идемпотентность install не покрыта ни api.test.ts, ни
@@ -25,5 +29,33 @@ describe('themeonPlugin', () => {
     const app = createApp({})
     app.use(themeonPlugin, { storageKey: null })
     expect(app.config.globalProperties.$theme).toBeDefined()
+  })
+
+  test('useTheme() outside an installed app throws ThemeonVueError(NO_PROVIDER)', () => {
+    expect(() => useTheme()).toThrow(ThemeonVueError)
+    try {
+      useTheme()
+      expect.unreachable()
+    } catch (err) {
+      expect(err).toBeInstanceOf(ThemeonVueError)
+      expect((err as ThemeonVueError).code).toBe('NO_PROVIDER')
+    }
+  })
+
+  test('concurrent SSR apps remain completely isolated per request (N14)', async () => {
+    const Comp = defineComponent({
+      setup() {
+        const theme = useTheme()
+        return () => h('span', `${theme.preference.value}:${theme.theme.value}`)
+      },
+    })
+    const appA = createSSRApp(Comp)
+    appA.use(themeonPlugin, { default: 'light', storageKey: null })
+    const appB = createSSRApp(Comp)
+    appB.use(themeonPlugin, { default: 'dark', storageKey: null })
+
+    const [htmlA, htmlB] = await Promise.all([renderToString(appA), renderToString(appB)])
+    expect(htmlA).toBe('<span>light:light</span>')
+    expect(htmlB).toBe('<span>dark:dark</span>')
   })
 })

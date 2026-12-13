@@ -4,7 +4,7 @@ Versioned artifacts consumers may read without importing TypeScript sources.
 
 ## Vite delivery manifest (schema v1)
 
-- **Builder:** `buildViteManifest` / `serializeViteManifest` (`@themeon/core/compiler`)
+- **Builder:** `buildViteManifest` / `serializeViteManifest` (`@themeon/core/delivery`)
 - **Writer:** `@themeon/vite` → `.themeon/manifest.json` (atomic temp + rename)
 - **Fields:** `schemaVersion`, `owner`, `fingerprint`, `css` (delivery + integrity), `themes`, `cssVariables`, optional `deprecatedCssVariables`
 - **Tests:** `packages/core/src/formats/vite-delivery.test.ts`, `packages/vite/src/manifest.test.ts`, consumer fixture `tests/consumers/fixtures/vite-virtual-css`
@@ -15,7 +15,7 @@ Unsupported `schemaVersion` → consumers and internal Stylelint rules report un
 
 - **Builder:** `buildCspArtifact` — CSP `sha256-…` over exact script bytes
 - **Writer:** `.themeon/csp.json` when Vite `injectFouc` is enabled
-- **Script source:** `@themeon/vue/anti-fouc` (`themeInitScript`)
+- **Script source:** `@themeon/core/anti-fouc` (`themeInitScript`; re-exported by `@themeon/vue/anti-fouc`)
 
 ## CLI semantic diff (v1)
 

@@ -106,4 +106,34 @@ describe('createThemeState — с matchMedia-шимом (P-D49 живое сле
       delete window.matchMedia
     }
   })
+
+  test('CSP-safe withoutTransition uses data-themeon-switching instead of injecting <style> (F12)', async () => {
+    const initialStyles = document.head.querySelectorAll('style').length
+    const state = createThemeState({ themes: ['light', 'dark'], storageKey: null })
+    state.init()
+    state.set('dark')
+
+    expect(document.head.querySelectorAll('style').length).toBe(initialStyles)
+    expect(document.documentElement.hasAttribute('data-themeon-switching')).toBe(true)
+
+    await new Promise((r) => setTimeout(r, 130))
+    expect(document.documentElement.hasAttribute('data-themeon-switching')).toBe(false)
+    state.dispose()
+  })
+
+  test('cross-tab storage event syncs preference without echoing back to localStorage', () => {
+    const state = createThemeState({ themes: ['light', 'dark'], storageKey: 'themeon-sync-test' })
+    state.init()
+    expect(state.theme.value).toBe('light')
+
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'themeon-sync-test',
+        newValue: 'dark',
+      }),
+    )
+    expect(state.theme.value).toBe('dark')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    state.dispose()
+  })
 })

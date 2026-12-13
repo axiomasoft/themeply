@@ -11,8 +11,10 @@ import type { TokenType, ThemeDefinition } from '../types'
 import {
   COMPILER_STAGES,
   COMPILER_VERSION,
+  canonicalJson,
   compileTheme,
   createCompiler,
+  fnv1a64,
 } from './index'
 import type { CompilerExtension, FormatInput } from './types'
 
@@ -352,5 +354,235 @@ describe('compiler failure parity', () => {
     } catch (error) {
       expect((error as ThemeonError).code).toBe('CYCLE')
     }
+  })
+})
+
+describe('Phase 2 compiler regression locks (N01, N04, N05, F03, F06)', () => {
+  test('2-hop and 3-hop alias chains compile identically to resolveTheme', () => {
+    const ref1 = defineTokens('color', { base: { 500: '#0a0' } })
+    const ref2 = defineTokens('color', { semantic: { brand: ref1.base[500] } })
+    const theme = defineTheme({
+      base: {
+        color: {
+          primary: ref2.semantic.brand,
+          link: ref1.base[500],
+        },
+      },
+    })
+    const compiled = compileTheme(theme)
+    const direct = resolveTheme(theme)
+    expect(compiled.css).toBe(serializeThemeCss(direct))
+    expect(compiled.resolved.vars['--color-primary']).toBe('var(--color-semantic-brand)')
+  })
+
+  test('conflicting declarations across two palettes throw NAME_COLLISION in both compileTheme and resolveTheme (N01)', () => {
+    const p1 = defineTokens('color', { brand: { main: '#111111' } })
+    const p2 = defineTokens('color', { brand: { main: '#222222' } })
+    const theme = defineTheme({
+      base: {
+        color: {
+          a: p1.brand.main,
+          b: p2.brand.main,
+        },
+      },
+    })
+    expect(() => resolveTheme(theme)).toThrow(ThemeonError)
+    expect(() => compileTheme(theme)).toThrow(ThemeonError)
+    try {
+      compileTheme(theme)
+    } catch (err) {
+      expect((err as ThemeonError).code).toBe('NAME_COLLISION')
+    }
+  })
+
+  test('mutating options.resolve or caller extensions after createCompiler does not alter output or fingerprint (F03)', () => {
+    const theme = representative()
+    const resolveOpts = { prefix: 'one' as string }
+    const ext: CompilerExtension = {
+      name: 'tag',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'transform',
+      capability: 'transform',
+      cacheKey: 'cache:tag',
+      deterministic: true,
+      transform: (resolved) => resolved,
+    }
+    const compiler = createCompiler({ resolve: resolveOpts, extensions: [ext] })
+    const before = compiler.compile(theme)
+
+    resolveOpts.prefix = 'two'
+    ;(ext as unknown as { transform: (r: ReturnType<typeof resolveTheme>) => ReturnType<typeof resolveTheme> }).transform = (
+      resolved,
+    ) => ({
+      ...resolved,
+      vars: Object.freeze({ ...resolved.vars, '--mutated': 'yes' }),
+    })
+
+    const after = compiler.compile(theme)
+    expect(after.css).toBe(before.css)
+    expect(after.fingerprint).toBe(before.fingerprint)
+    expect(after.resolved.vars['--mutated']).toBeUndefined()
+    expect(after.resolved.vars['--one-color-bg-page']).toBeDefined()
+  })
+
+  test('reordered theme names, patch token keys, and cross-stage extensions share fingerprint and CSS (N04)', () => {
+    const t1 = defineTheme({
+      base: { color: { bg: { page: '#fff', subtle: '#f5f5f5' } } },
+      themes: {
+        dark: { color: { bg: { page: '#111', subtle: '#222' } } },
+        hc: { color: { bg: { subtle: '#333', page: '#000' } } },
+      },
+    })
+    const t2 = defineTheme({
+      base: { color: { bg: { subtle: '#f5f5f5', page: '#fff' } } },
+      themes: {
+        hc: { color: { bg: { page: '#000', subtle: '#333' } } },
+        dark: { color: { bg: { subtle: '#222', page: '#111' } } },
+      },
+    })
+    const v1: CompilerExtension = {
+      name: 'shared',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'validate',
+      capability: 'validator',
+      cacheKey: 'cache:shared:1',
+      deterministic: true,
+      validate: () => [],
+    }
+    const v2: CompilerExtension = {
+      name: 'shared',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'validate-output',
+      capability: 'validator',
+      cacheKey: 'cache:shared:2',
+      deterministic: true,
+      validate: () => [],
+    }
+    const a = compileTheme(t1, { extensions: [v1, v2] })
+    const b = compileTheme(t2, { extensions: [v2, v1] })
+    expect(a.fingerprint).toBe(b.fingerprint)
+    expect(a.css).toBe(b.css)
+  })
+
+  test('error diagnostics in validate or validate-output abort before formatters run (F06)', () => {
+    const theme = representative()
+    let formatted = false
+    const formatSpy: CompilerExtension = {
+      name: 'spy-emit',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'emit',
+      capability: 'format',
+      cacheKey: 'cache:spy-emit',
+      deterministic: true,
+      format() {
+        formatted = true
+        return '/* should not run */\n'
+      },
+    }
+    const failValidate: CompilerExtension = {
+      name: 'fail-in',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'validate',
+      capability: 'validator',
+      cacheKey: 'cache:fail-in',
+      deterministic: true,
+      validate: () => [{ code: 'CUSTOM_ERR', severity: 'error', message: 'bad input', stage: 'validate' }],
+    }
+    expect(() => compileTheme(theme, { extensions: [failValidate, formatSpy] })).toThrow(ThemeonError)
+    expect(formatted).toBe(false)
+
+    const failOutput: CompilerExtension = {
+      name: 'fail-out',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'validate-output',
+      capability: 'validator',
+      cacheKey: 'cache:fail-out',
+      deterministic: true,
+      validate: () => [{ code: 'CUSTOM_OUT_ERR', severity: 'error', message: 'bad output', stage: 'validate-output' }],
+    }
+    try {
+      compileTheme(theme, { extensions: [failOutput, formatSpy] })
+      expect.unreachable('expected VALIDATION_FAILED')
+    } catch (err) {
+      expect(err).toBeInstanceOf(ThemeonError)
+      expect((err as ThemeonError).code).toBe('VALIDATION_FAILED')
+      expect((err as ThemeonError).diagnostics?.length).toBeGreaterThan(0)
+    }
+    expect(formatted).toBe(false)
+  })
+
+  test('sync hook returning a Promise throws EXTENSION_ASYNC without unhandled rejection (F06)', () => {
+    const theme = representative()
+    const badSync: CompilerExtension = {
+      name: 'sneaky-async',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'transform',
+      capability: 'transform',
+      cacheKey: 'cache:sneaky',
+      deterministic: true,
+      transform: (() =>
+        Promise.reject(new Error('boom'))) as unknown as CompilerExtension['transform'],
+    }
+    expect(() => compileTheme(theme, { extensions: [badSync] })).toThrow(ThemeonError)
+    try {
+      compileTheme(theme, { extensions: [badSync] })
+    } catch (err) {
+      expect((err as ThemeonError).code).toBe('EXTENSION_ASYNC')
+    }
+  })
+
+  test('transform-added base variables are emitted in CSS deterministically (N05)', () => {
+    const theme = representative()
+    const stamp: CompilerExtension = {
+      name: 'stamp-css',
+      version: '1.0.0',
+      apiVersion: 1,
+      stage: 'transform',
+      capability: 'transform',
+      cacheKey: 'cache:stamp-css',
+      deterministic: true,
+      transform: (resolved) => ({
+        ...resolved,
+        vars: Object.freeze({ ...resolved.vars, '--stamp': '42' }),
+      }),
+    }
+    const res = compileTheme(theme, { resolve: LEGACY, extensions: [stamp] })
+    expect(res.resolved.vars['--stamp']).toBe('42')
+    expect(res.css).toContain('--stamp: 42;')
+  })
+
+  test('fnv1a64 matches the BigInt reference across ASCII, JSON, and Unicode inputs', () => {
+    const referenceFnv1a64 = (input: string): string => {
+      let hash = 0xcbf29ce484222325n
+      const prime = 0x100000001b3n
+      for (let i = 0; i < input.length; i++) {
+        hash ^= BigInt(input.charCodeAt(i))
+        hash = (hash * prime) & 0xffffffffffffffffn
+      }
+      return hash.toString(16).padStart(16, '0')
+    }
+    for (const sample of ['', 'themeon', '{"a":1,"b":[true,null]}', '🎨\uFFFF\u0000Привет']) {
+      expect(fnv1a64(sample)).toBe(referenceFnv1a64(sample))
+    }
+  })
+
+  test('canonicalJson sorts nested keys deterministically and handles omitted values', () => {
+    const input = {
+      z: 1,
+      a: {
+        d: 'x',
+        b: undefined,
+        c: () => 'ignored',
+        a: [1, undefined, Symbol('ignored'), { y: 2, x: 1 }],
+      },
+    }
+    expect(canonicalJson(input)).toBe('{"a":{"a":[1,null,null,{"x":1,"y":2}],"d":"x"},"z":1}')
   })
 })

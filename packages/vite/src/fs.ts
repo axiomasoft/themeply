@@ -1,22 +1,41 @@
+import { THEMEON_VITE_ARTIFACT_OWNER } from '@themeon/core/delivery'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { THEMEON_VITE_ARTIFACT_OWNER } from '@themeon/core/compiler'
 
 export interface AtomicWriteResult {
   readonly path: string
   readonly bytes: number
+  readonly unchanged: boolean
 }
 
 /**
- * Same-filesystem atomic replace: write temp file in target directory, then rename.
- * Readers never observe a partial payload.
+ * Same-filesystem atomic replace: skips write when file content is byte-identical,
+ * writes to a PID-scoped temp file, renames into place, and unlinks temp file on error.
  */
 export function atomicWriteText(path: string, contents: string): AtomicWriteResult {
+  const bytes = Buffer.byteLength(contents, 'utf8')
+  try {
+    if (readFileSync(path, 'utf8') === contents) {
+      return { path, bytes, unchanged: true }
+    }
+  } catch {
+    // Missing or unreadable target — proceed with atomic write.
+  }
+
   mkdirSync(dirname(path), { recursive: true })
   const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
-  writeFileSync(tmp, contents, 'utf8')
-  renameSync(tmp, path)
-  return { path, bytes: Buffer.byteLength(contents, 'utf8') }
+  try {
+    writeFileSync(tmp, contents, 'utf8')
+    renameSync(tmp, path)
+  } catch (error) {
+    try {
+      unlinkSync(tmp)
+    } catch {
+      // Ignore cleanup failure when throwing the original error.
+    }
+    throw error
+  }
+  return { path, bytes, unchanged: false }
 }
 
 export function readJsonOwner(path: string): string | undefined {
@@ -29,7 +48,7 @@ export function readJsonOwner(path: string): string | undefined {
   }
 }
 
-/** Returns true when ThemeOn may replace or remove an artifact at `path`. */
+/** Returns true when ThemeOn owns the artifact at `path`. */
 export function themeonOwnsArtifact(path: string): boolean {
   const owner = readJsonOwner(path)
   if (owner === undefined) return false

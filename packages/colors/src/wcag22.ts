@@ -1,23 +1,14 @@
-import { ColorSpace, HSL, HWB, Lab, LCH, OKLCH, P3, sRGB, to } from 'colorjs.io/fn'
-
-import { ColorsError } from './errors'
-
-ColorSpace.register(sRGB)
-ColorSpace.register(OKLCH)
-ColorSpace.register(HSL)
-ColorSpace.register(HWB)
-ColorSpace.register(Lab)
-ColorSpace.register(LCH)
-ColorSpace.register(P3)
 import type { ContrastOptions } from './contrast'
+import { ColorsError } from './errors'
+import { flattenAlphaToSrgb, isGradientValue, isNonSolidCssValue } from './internal/colorjs-spaces'
 
-/** WCAG 2.2 success criterion 1.4.3 — normal text at level AA. RAG:✅ https://www.w3.org/TR/WCAG22/#contrast-minimum (retrieved 2026-09-19) */
+/** WCAG 2.2 success criterion 1.4.3 — normal text at level AA. */
 export const WCAG22_AA_NORMAL_TEXT_RATIO = 4.5
 
-/** WCAG 2.2 — large text at level AA (1.4.3). RAG:✅ same primary source (retrieved 2026-09-19) */
+/** WCAG 2.2 — large text at level AA (1.4.3). */
 export const WCAG22_AA_LARGE_TEXT_RATIO = 3
 
-/** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. RAG:✅ https://www.w3.org/TR/WCAG22/#non-text-contrast (retrieved 2026-09-19) */
+/** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. */
 export const WCAG22_AA_NON_TEXT_RATIO = 3
 
 export type Wcag22TextSize = 'normal' | 'large'
@@ -55,15 +46,16 @@ export interface Wcag22ContrastIndeterminate {
 
 export type Wcag22ContrastResult = Wcag22ContrastOk | Wcag22ContrastIndeterminate
 
-const GRADIENT_RE = /^(?:linear|radial|conic)-gradient\(/i
-
 function channelLinear(c: number): number {
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  const clamped = !Number.isFinite(c) ? 0 : Math.min(1, Math.max(0, c))
+  return clamped <= 0.04045 ? clamped / 12.92 : ((clamped + 0.055) / 1.055) ** 2.4
 }
 
-/** Relative luminance for sRGB (WCAG 2.x definition). */
+/** Relative luminance for sRGB (WCAG 2.x definition, clamped to `[0, 1]`). */
 export function relativeLuminanceSrgb(coords: readonly [number, number, number]): number {
-  const [r, g, b] = coords.map(channelLinear) as [number, number, number]
+  const r = channelLinear(coords[0])
+  const g = channelLinear(coords[1])
+  const b = channelLinear(coords[2])
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
@@ -73,57 +65,15 @@ export function wcagContrastRatio(l1: number, l2: number): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-function compositeOver(
-  coords: readonly [number, number, number],
-  alpha: number,
-  backdrop: readonly [number, number, number],
-): [number, number, number] {
-  if (alpha >= 1) return [coords[0], coords[1], coords[2]]
-  return [
-    coords[0] * alpha + backdrop[0] * (1 - alpha),
-    coords[1] * alpha + backdrop[1] * (1 - alpha),
-    coords[2] * alpha + backdrop[2] * (1 - alpha),
-  ]
-}
-
-function opaqueSrgb(
-  fg: string,
-  bg: string,
-  base: string | undefined,
-): [[number, number, number], [number, number, number]] {
-  if (GRADIENT_RE.test(fg.trim()) || GRADIENT_RE.test(bg.trim())) {
-    throw new ColorsError('GRADIENT_UNSUPPORTED', 'WCAG contrast ratio requires solid colors, not CSS gradients')
-  }
-  const bgSrgb = to(bg, 'srgb')
-  const bgAlpha = bgSrgb.alpha ?? 1
-  let bgCoords = bgSrgb.coords as [number, number, number]
-  if (bgAlpha < 1) {
-    if (base === undefined) {
-      throw new ColorsError(
-        'ALPHA_NEEDS_BASE',
-        `Semi-transparent background requires opts.base for WCAG contrast (${JSON.stringify(bg)})`,
-      )
-    }
-    const baseSrgb = to(base, 'srgb')
-    if ((baseSrgb.alpha ?? 1) < 1) {
-      throw new ColorsError('ALPHA_NEEDS_BASE', `Base backdrop must be opaque: ${JSON.stringify(base)}`)
-    }
-    bgCoords = compositeOver(bgCoords, bgAlpha, baseSrgb.coords as [number, number, number])
-  }
-  const fgSrgb = to(fg, 'srgb')
-  const fgCoords = compositeOver(fgSrgb.coords as [number, number, number], fgSrgb.alpha ?? 1, bgCoords)
-  return [fgCoords, bgCoords]
-}
-
 /**
- * WCAG 2.2 contrast ratio for a foreground/background pair (opaque after alpha flattening).
+ * WCAG 2.2 contrast ratio for a foreground/background pair (gamut-mapped opaque sRGB after alpha flattening).
  * @throws {ColorsError} `BAD_COLOR`, `ALPHA_NEEDS_BASE`, or `GRADIENT_UNSUPPORTED`
  */
 export function contrastWCAG22Ratio(fg: string, bg: string, opts?: ContrastOptions): number {
   try {
-    const [fgCoords, bgCoords] = opaqueSrgb(fg, bg, opts?.base)
-    const lFg = relativeLuminanceSrgb(fgCoords)
-    const lBg = relativeLuminanceSrgb(bgCoords)
+    const { fgOpaque, bgOpaque } = flattenAlphaToSrgb(fg, bg, opts?.base)
+    const lFg = relativeLuminanceSrgb(fgOpaque.coords)
+    const lBg = relativeLuminanceSrgb(bgOpaque.coords)
     return wcagContrastRatio(lFg, lBg)
   } catch (error) {
     if (error instanceof ColorsError) throw error
@@ -153,6 +103,16 @@ export function evaluateWcag22Policy(
   opts?: ContrastOptions,
 ): Wcag22ContrastResult {
   const policyName = policy.kind
+
+  if (isGradientValue(fg) || isGradientValue(bg)) {
+    return {
+      status: 'indeterminate',
+      policy: policyName,
+      reason: 'gradient',
+      message: 'WCAG contrast ratio requires solid colors, not CSS gradients',
+    }
+  }
+
   try {
     const ratio = contrastWCAG22Ratio(fg, bg, opts)
     const threshold =
@@ -182,10 +142,12 @@ export function evaluateWcag22Policy(
         }
       }
       if (error.code === 'BAD_COLOR') {
+        const reason: Wcag22IndeterminateReason =
+          isNonSolidCssValue(fg) || isNonSolidCssValue(bg) ? 'non_solid' : 'unparseable'
         return {
           status: 'indeterminate',
           policy: policyName,
-          reason: 'unparseable',
+          reason,
           message: error.message,
         }
       }
@@ -193,7 +155,7 @@ export function evaluateWcag22Policy(
     return {
       status: 'indeterminate',
       policy: policyName,
-      reason: 'unparseable',
+      reason: isNonSolidCssValue(fg) || isNonSolidCssValue(bg) ? 'non_solid' : 'unparseable',
       message: error instanceof Error ? error.message : String(error),
     }
   }

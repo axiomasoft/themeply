@@ -1,22 +1,28 @@
-/**
- * `scanSources` (P4.5) — собирает исходники потребителя для coverage/hardcode-линтеров через
- * `tinyglobby`. Тонкая обёртка: glob → чтение файлов utf8 → `{file, content}[]`. `file` —
- * путь относительно `cwd` (как возвращает `tinyglobby` по умолчанию, `absolute:false`) — тот же
- * путь идёт в `Finding.file` для отчёта.
- */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { glob } from 'tinyglobby'
 import type { SourceFile } from './types'
 
+function compareCodeUnit(a: string, b: string): number {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
+
+/**
+ * Collects source files deterministically (sorted code-unit order) using `tinyglobby`.
+ */
 export async function scanSources(
   cwd: string,
   patterns: readonly string[],
   ignore: readonly string[],
 ): Promise<SourceFile[]> {
   const files = await glob(patterns, { cwd, ignore: [...ignore] })
-  const sources = await Promise.all(
-    files.map(async (file): Promise<SourceFile> => ({ file, content: await readFile(join(cwd, file), 'utf8') })),
+  const sorted = [...files].sort(compareCodeUnit)
+  return Promise.all(
+    sorted.map(async (file): Promise<SourceFile> => ({
+      file,
+      content: await readFile(join(cwd, file), 'utf8'),
+    })),
   )
-  return sources
 }

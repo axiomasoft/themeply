@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { defineTheme } from './define'
 import { resolveTheme } from './resolve'
-import { validateTenantTextValue, validateTenantValue } from './patch-grammar'
+import { DIMENSION_PATTERN, validateTenantTextValue, validateTenantValue } from './patch-grammar'
 import { applyThemePatch } from './patch'
 import { tenantThemeSchema } from './schema'
 import type { JsonSchema, JsonSchemaNode } from './schema'
@@ -143,9 +143,11 @@ describe('tenantThemeSchema — anti-drift: pattern↔validateTenantValue сог
   // потребителя: числовая ветка `anyOf` схемы (structural min/max/multipleOf) И
   // `validateTenantValue` (patch-grammar.ts:235, коэрсия `String(n)`).
   test.each([
-    ['fontWeight — легальное число 600 → accept обеими сторонами', 600, true],
-    ['fontWeight — число 650 (не кратно 100) → reject обеими сторонами', 650, false],
-    ['fontWeight — число 50 (вне диапазона 100..900) → reject обеими сторонами', 50, false],
+    ['fontWeight — legal 600 accepted by both', 600, true],
+    ['fontWeight — intermediate variable weight 450 accepted by both', 450, true],
+    ['fontWeight — upper bound 1000 accepted by both', 1000, true],
+    ['fontWeight — 0 (below 1..1000) rejected by both', 0, false],
+    ['fontWeight — 1001 (above 1..1000) rejected by both', 1001, false],
   ] as const)('%s', (_label, value, expected) => {
     const inRange =
       typeof value === 'number' &&
@@ -172,9 +174,7 @@ describe('tenantThemeSchema — anti-drift: pattern↔validateTenantValue сог
   })
 
   test('pattern строится ИЗ patch-grammar.ts констант, не дублируется вторым литералом', () => {
-    expect(dimensionSchema[4]!.pattern).toBe(
-      '^-?\\d{1,4}(\\.\\d{1,4})?(px|rem|em|%|vh|vw|vmin|vmax|ch|ex)(?![\\s\\S])',
-    )
+    expect(dimensionSchema[4]!.pattern).toBe(DIMENSION_PATTERN)
   })
 })
 
@@ -339,6 +339,42 @@ describe('tenantThemeSchema — runtime parity (P0.3)', () => {
       expect(schemaAccepts(schema, patch)).toBe(false)
       expect(ok(() => applyThemePatch(base, patch as TokenTreeInput, { policy: 'branding' }))).toBe(false)
     }
+  })
+
+  test('Phase 5 schema hardening: toString paths, allow/deny policies, conditional text lineHeight', () => {
+    const def = defineTheme({
+      base: {
+        toString: { color: '#111111' },
+        color: { bg: { toString: '#ffffff', page: '#fafafa' } },
+        text: {
+          noLh: { size: '1rem' },
+          withLh: { size: '1.25rem', lineHeight: 1.5 },
+        },
+        space: { 4: '1rem' },
+      },
+    })
+    const resolved = resolveTheme(def)
+
+    const schema = tenantThemeSchema(resolved, {
+      policy: {
+        trust: 'branding',
+        allowPaths: ['space.*', 'toString.*'],
+        denyPaths: ['color.bg.page'],
+      },
+    })
+    expect(Object.hasOwn(schema.properties, 'toString')).toBe(true)
+    const bgProps = (
+      (schema.properties.color as { properties: Record<string, { properties: Record<string, unknown> }> })
+        .properties.bg!
+    ).properties
+    expect(Object.hasOwn(bgProps, 'toString')).toBe(true)
+    expect(Object.hasOwn(bgProps, 'page')).toBe(false)
+    expect('space' in schema.properties).toBe(true)
+
+    const textProps = (schema.properties.text as { properties: Record<string, { properties: Record<string, unknown> }> })
+      .properties
+    expect('lineHeight' in textProps.noLh!.properties).toBe(false)
+    expect('lineHeight' in textProps.withLh!.properties).toBe(true)
   })
 })
 

@@ -16,6 +16,7 @@
  */
 
 import { ThemeonError } from './errors'
+import { frozenSet } from './internal/collections'
 import { COLOR_FN_SPACE_NAMES, NAMED_COLOR_NAMES, formatColor, parseColor } from './dtcg/color'
 import type { TokenType } from './types'
 
@@ -32,7 +33,7 @@ export interface TextStyleTenantValue {
  * operator-controlled; `applyThemePatch` бросает `UNSUPPORTED_TENANT_TYPE`, не молча
  * пропускает (tenant не должен думать, что кастомизация применилась).
  */
-export const ALLOWED_TENANT_TYPES: ReadonlySet<TokenType> = new Set([
+export const ALLOWED_TENANT_TYPES: ReadonlySet<TokenType> = frozenSet([
   'color',
   'dimension',
   'number',
@@ -53,11 +54,13 @@ export const ALLOWED_TENANT_TYPES: ReadonlySet<TokenType> = new Set([
 const END = '(?![\\s\\S])'
 
 // ── Паттерны как строки (SSOT для P6.2 JSON Schema) ──
-export const DIMENSION_PATTERN = `^-?\\d{1,4}(\\.\\d{1,4})?(px|rem|em|%|vh|vw|vmin|vmax|ch|ex)${END}`
+export const DIMENSION_PATTERN =
+  `^-?\\d{1,4}(\\.\\d{1,4})?(px|rem|em|%|vh|vw|vmin|vmax|dvh|svh|lvh|dvw|svw|lvw|cqw|cqh|cqi|cqb|cqmin|cqmax|lh|rlh|ch|ex)${END}`
 export const NUMBER_PATTERN = `^-?\\d{1,4}(\\.\\d{1,4})?${END}`
 export const DURATION_PATTERN = `^\\d{1,5}(\\.\\d{1,4})?(ms|s)${END}`
-export const FONT_WEIGHT_PATTERN = `^([1-9]00|normal|bold|bolder|lighter)${END}`
-export const FONT_FAMILY_PATTERN = `^[A-Za-z][A-Za-z0-9 _-]{0,63}(, ?[A-Za-z][A-Za-z0-9 _-]{0,63}){0,7}${END}`
+export const FONT_WEIGHT_PATTERN = `^(?:1000|[1-9]\\d{0,2}|normal|bold|bolder|lighter)${END}`
+export const FONT_FAMILY_PATTERN =
+  `^-?[A-Za-z][A-Za-z0-9 _-]{0,63}(, ?-?[A-Za-z][A-Za-z0-9 _-]{0,63}){0,7}${END}`
 export const TEXT_LINE_HEIGHT_PATTERN = `^\\d{1,2}(\\.\\d{1,3})?${END}`
 
 /**

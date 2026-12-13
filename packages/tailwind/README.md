@@ -1,17 +1,16 @@
 # @themeon/tailwind
 
-Tailwind v4 CSS-first bridge for ThemeOn: `tailwindBridge(resolved)` generates a
-`@theme reference { … }` block (literal values) from a resolved ThemeOn theme, so
-Tailwind generates utilities under the same class names (`bg-action-primary`, `p-md`, …)
+Tailwind v4 CSS-first bridge for ThemeOn: `tailwindBridge(resolved)` automatically emits
+`@theme reference { … }` for unprefixed themes (or `@theme inline { … }` when `resolve.prefix` is set), so
+Tailwind generates utilities under the configured class names (`bg-action-primary`, `p-md`, …)
 without ever declaring ThemeOn's own CSS custom properties itself — runtime `[data-theme]`
 swaps from `tokens.css` reach the generated utilities through their `var(--x, <literal>)`
 fallback slot.
 
-## Why `@theme reference`, not `@theme inline`
+## Why `@theme reference` by default (and `@theme inline` when prefixed)
 
-Earlier versions of this bridge used a self-referential `@theme inline { --x: var(--x) }`
-mapping. That form breaks under Tailwind 4.3.2 in two ways, both reproduced by real
-compilation + Chromium (`findings/P8-tailwind-bridge-form.md`):
+Earlier single-mode bridges used self-referential `@theme inline { --x: var(--x) }` everywhere,
+which breaks unprefixed Tailwind builds in two ways:
 
 - **Cycle.** Whenever `tokens.css` (which declares the real `--x` value) is parsed before
   Tailwind's own `@theme` block — any import order other than

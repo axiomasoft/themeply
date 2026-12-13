@@ -11,10 +11,17 @@
 import { ThemeonError } from './errors'
 import {
   assertSafeAttributeValue,
+  assertSafeBanner,
+  assertSafeBreakpointName,
   assertSafeColorScheme,
+  assertSafeCustomMediaPrefix,
   assertSafeCustomPropertyName,
   assertSafeDeclarationValue,
+  assertSafeLayerName,
+  assertSafeSelector,
+  assertSafeThemeAttribute,
 } from './css-safety'
+import { compareCodeUnit } from './internal/collections'
 import type { ResolvedTheme } from './types'
 
 /** Опции сериализатора. Все значения по умолчанию воспроизводят канон D6/D8/D14. */
@@ -122,13 +129,17 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
     banner = DEFAULT_BANNER,
   } = opts
 
-  assertSafeCssToken(selector, 'selector')
-  assertSafeCssToken(themeAttribute, 'themeAttribute')
-  assertSafeCssToken(customMediaPrefix, 'customMediaPrefix')
-  if (layer !== false) assertSafeCssToken(layer, 'layer')
-  if (banner !== false) assertSafeCssToken(banner, 'banner', { statementContext: false })
-  for (const themeName of Object.keys(resolved.themes)) assertSafeAttributeValue(themeName, 'theme name')
-  for (const name of Object.keys(resolved.breakpoints)) assertSafeCssToken(name, 'breakpoint name')
+  assertSafeSelector(selector, 'selector')
+  assertSafeThemeAttribute(themeAttribute, 'themeAttribute')
+  assertSafeCustomMediaPrefix(customMediaPrefix, 'customMediaPrefix')
+  if (layer !== false) assertSafeLayerName(layer, 'layer')
+  if (banner !== false) assertSafeBanner(banner, 'banner')
+  for (const themeName of Object.getOwnPropertyNames(resolved.themes).sort(compareCodeUnit)) {
+    assertSafeAttributeValue(themeName, 'theme name')
+  }
+  for (const name of Object.getOwnPropertyNames(resolved.breakpoints).sort(compareCodeUnit)) {
+    assertSafeBreakpointName(name, 'breakpoint name')
+  }
   // ResolvedTheme is a public structural type, and compiler transforms can replace its data.
   // Validate at the output boundary as well as in the resolver.
   const checkedNames = new Set<string>()
@@ -143,11 +154,20 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
     assertSafeDeclarationValue(value, label)
     checkedValues.add(value)
   }
-  for (const token of [...resolved.tokens, ...Object.values(resolved.themes).flat()]) {
+  for (const token of resolved.tokens) {
     checkName(token.varName)
     checkValue(token.value, `Value of '${token.varName}'`)
   }
-  for (const [name, value] of Object.entries(resolved.vars)) {
+  for (const themeName of Object.getOwnPropertyNames(resolved.themes).sort(compareCodeUnit)) {
+    const themeTokens = resolved.themes[themeName]
+    if (!themeTokens) continue
+    for (const token of themeTokens) {
+      checkName(token.varName)
+      checkValue(token.value, `Value of '${token.varName}'`)
+    }
+  }
+  for (const name of Object.getOwnPropertyNames(resolved.vars).sort(compareCodeUnit)) {
+    const value = resolved.vars[name]!
     checkName(name)
     checkValue(value, `Value of '${name}'`)
   }
@@ -155,11 +175,12 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
     checkName(alias)
     checkName(target)
   }
-  for (const [name, breakpoint] of Object.entries(resolved.breakpoints)) {
+  for (const name of Object.getOwnPropertyNames(resolved.breakpoints).sort(compareCodeUnit)) {
+    const breakpoint = resolved.breakpoints[name]!
     checkValue(breakpoint.value, `Breakpoint '${name}'`)
   }
-  for (const [name, scheme] of Object.entries(resolved.schemes)) {
-    assertSafeColorScheme(scheme, `Color scheme of '${name}'`)
+  for (const name of Object.getOwnPropertyNames(resolved.schemes).sort(compareCodeUnit)) {
+    assertSafeColorScheme(resolved.schemes[name], `Color scheme of '${name}'`)
   }
 
   const useLayer = layer !== false
@@ -169,16 +190,25 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
 
   const blocks: string[] = []
 
-  // ── База (:root): color-scheme → токены (порядок resolved.tokens) → легаси-алиасы ──
+  // ── База (:root): color-scheme → токены (порядок resolved.tokens) → доп. vars трансформов → легаси-алиасы ──
   const rootLines: string[] = []
   if (emitColorScheme) {
     // Схема базы — зарезервированный ключ 'base'; по умолчанию 'light' (P-D16, P1.2).
-    const rootScheme = resolved.schemes['base'] ?? 'light'
+    const rootScheme = Object.hasOwn(resolved.schemes, 'base') ? resolved.schemes['base']! : 'light'
     rootLines.push(`${varIndent}color-scheme: ${rootScheme};`)
   }
+  const tokenVarSet = new Set<string>()
   for (const token of resolved.tokens) {
-    const value = resolved.vars[token.varName] ?? token.value
+    tokenVarSet.add(token.varName)
+    const value = Object.hasOwn(resolved.vars, token.varName) ? resolved.vars[token.varName]! : token.value
     rootLines.push(`${varIndent}${token.varName}: ${value};`)
+  }
+  const aliasVarSet = new Set<string>(resolved.aliases.map((a) => a.alias))
+  const extraBaseVars = Object.getOwnPropertyNames(resolved.vars)
+    .filter((name) => !tokenVarSet.has(name) && !aliasVarSet.has(name))
+    .sort(compareCodeUnit)
+  for (const name of extraBaseVars) {
+    rootLines.push(`${varIndent}${name}: ${resolved.vars[name]!};`)
   }
   if (resolved.aliases.length > 0) {
     rootLines.push(`${varIndent}/* aliases: legacy-v0 (remove after migration) */`)
@@ -189,10 +219,11 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
   blocks.push(selectorBlock(selIndent, selector, rootLines))
 
   // ── Блоки тем: только патченные переменные (финальные значения) + color-scheme темы ──
-  for (const [themeName, tokens] of Object.entries(resolved.themes)) {
+  for (const themeName of Object.getOwnPropertyNames(resolved.themes)) {
+    const tokens = resolved.themes[themeName]!
     const lines: string[] = []
     if (emitColorScheme) {
-      const scheme = resolved.schemes[themeName]
+      const scheme = Object.hasOwn(resolved.schemes, themeName) ? resolved.schemes[themeName] : undefined
       if (scheme !== undefined) lines.push(`${varIndent}color-scheme: ${scheme};`)
     }
     for (const token of tokens) {
@@ -223,7 +254,8 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
 
   // ── Top-level @custom-media (вне @layer): один канал breakpoints (R-11 §4) ──
   if (emitCustomMedia) {
-    for (const [name, bp] of Object.entries(resolved.breakpoints)) {
+    for (const name of Object.getOwnPropertyNames(resolved.breakpoints)) {
+      const bp = resolved.breakpoints[name]!
       out.push(`@custom-media --${customMediaPrefix}${name} (min-width: ${bp.value});`)
     }
   }
@@ -232,6 +264,8 @@ export function serializeThemeCss(resolved: ResolvedTheme, opts: SerializeCssOpt
   if (emitProperty === 'color') {
     for (const token of resolved.tokens) {
       if (token.type !== 'color') continue
+      const initial = token.value.trim()
+      if (/\b(?:var|light-dark)\s*\(/i.test(initial) || /^currentcolor$/i.test(initial)) continue
       // initial-value — финальное значение токена, НЕ var(): @property его не принимает.
       out.push(
         `@property ${token.varName} { syntax: "<color>"; inherits: true; initial-value: ${token.value}; }`,

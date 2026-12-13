@@ -1,30 +1,15 @@
-// gen-tokens.mjs — дефолт-тема пакета (P2.7): резолвит `defaultTheme` из
-// `src/theme/default.ts`, гоняет APCA-гейт (fail-closed) и пишет `dist/tokens.css`
-// байт-в-байт вывод `serializeThemeCss` core (БЕЗ lightningcss/minify — P-D22: детерминизм
-// сериализатора — фундамент «пустого diff» пилота P5).
-//
-// `genTokens(theme, root)` — чистая функция, theme передаётся параметром (а не берётся из
-// module-level импорта dist): позволяет вызывать её из vitest прямо на TS-источнике
-// (`src/theme/default.ts`), не требуя, чтобы tsdown уже собрал `dist/theme/default.js` —
-// та же self-sufficiency, что и у `buildCss()` в `build.mjs` (P2.3–P2.6). CLI-путь внизу
-// файла — единственное место, где тема берётся из скомпилированного `dist` (ей неоткуда
-// больше взяться при запуске голым `node`, без TS-strip-types — выбор `[VERIFY-ON-IMPL]`
-// P2.7 ТЗ: tsdown-entry вместо `node --experimental-strip-types`).
-import { resolveTheme, serializeThemeCss } from '@themeon/core/compiler'
+import { compileTheme } from '@themeon/core/compiler'
 import { checkThemeContrast } from '@themeon/colors'
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
-/**
- * Плоский словарь varName→литеральное значение ОДНОЙ темы: база (`themeName` undefined,
- * `resolvedInline.vars`) или именованная тема (база + патч темы поверх, fail loudly, если
- * `themeName` не патчит ни одной переменной — молчаливое сравнение светлых значений под видом
- * тёмных было бы хуже, чем явная ошибка).
- */
+const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url))
+
 function themeLookup(resolvedInline, themeName) {
   if (themeName === undefined) return resolvedInline.vars
   const patch = resolvedInline.themes[themeName]
   if (!patch || patch.length === 0) {
-    throw new Error(`[themeon] APCA-гейт: тема "${themeName}" не патчит ни одной переменной`)
+    throw new Error(`[themeon] Contrast gate: theme "${themeName}" defines no override variables`)
   }
   const lookup = { ...resolvedInline.vars }
   for (const { varName, value } of patch) lookup[varName] = value
@@ -32,62 +17,78 @@ function themeLookup(resolvedInline, themeName) {
 }
 
 /**
- * Резолвит `theme`, гоняет APCA-гейт (fail-closed: провал → файл НЕ пишется, `ok: false`),
- * при успехе пишет `${root}/dist/tokens.css` (атомарно — паттерн `build.mjs`).
- *
- * @param theme выход `defineTheme` (обычно `defaultTheme` из `src/theme/default.ts`)
- * @param root корень пакета (`.../packages/css`)
- * @returns `{ ok, reports, css }` — `css`/файл отсутствуют при `ok: false`
+ * Compiles `theme`, runs the normative WCAG 2.2 AA + advisory APCA contrast gates (fail-closed),
+ * and atomically writes `${root}/dist/tokens.css` when every check passes.
  */
-export function genTokens(theme, root = new URL('..', import.meta.url).pathname) {
-  // Два резолва одного и того же theme: `resolvedForCss` — дефолтный refLayer 'referenced'
-  // (var-chain, как ожидает потребитель CSS-пакета, P-D13); `resolvedInline` — 'inline',
-  // ТОЛЬКО для гейта: sys-переменные там несут финальные литеральные значения без var(),
-  // которые нужны APCA-движку (`contrastAPCA` парсит CSS-цвет, не умеет `var(--x)`).
-  const resolvedForCss = resolveTheme(theme)
-  const resolvedInline = resolveTheme(theme, { refLayer: 'inline' })
+export function genTokens(theme, root = DEFAULT_ROOT) {
+  const { resolved: resolvedForCss, css } = compileTheme(theme, {
+    serialize: { banner: false },
+  })
+  const { resolved: resolvedInline } = compileTheme(theme, {
+    resolve: { refLayer: 'inline' },
+    serialize: { banner: false },
+  })
 
-  // SSOT (P8.6/P8.7, findings/P8-css-layers-cli-checks.md §3.4): `SEMANTIC_CONTRAST_PAIRS`/
-  // `checkThemeContrast` из `@themeon/colors` — единственная таблица пар/порогов, потребляемая
-  // и здесь, и `themeon` CLI (`checks/contrast.ts`, P8.13). Локальная таблица `gatePairs()`
-  // удалена (Major #22 — раньше CLI и gen-tokens.mjs гоняли РАЗНЫЕ таблицы на один вопрос).
   const base = checkThemeContrast(themeLookup(resolvedInline, undefined))
   const dark = checkThemeContrast(themeLookup(resolvedInline, 'dark'))
-  // File write stays the package APCA gate. After P0.2, `pass` is WCAG 2.2 AA (D3);
-  // `apcaPass` is the historical fail-closed publisher this script documents.
-  const pass = base.apcaPass && dark.apcaPass
+
+  const wcagOk =
+    base.pass &&
+    dark.pass &&
+    base.skipped === 0 &&
+    dark.skipped === 0 &&
+    base.indeterminate === 0 &&
+    dark.indeterminate === 0
+  const apcaOk = base.apcaPass && dark.apcaPass
+  const pass = wcagOk && apcaOk
+
   const reports = [...base.reports, ...dark.reports]
+  const wcagReports = [...base.wcagReports, ...dark.wcagReports]
 
   if (!pass) {
-    return { ok: false, reports, css: undefined }
+    return { ok: false, reports, wcagReports, base, dark, css: undefined, resolved: resolvedForCss }
   }
-
-  // banner: false — тест/Validation требуют, чтобы dist/tokens.css НАЧИНАЛСЯ с
-  // `@layer themeon.tokens`; дефолтный баннер-комментарий serializeThemeCss иначе идёт первой строкой.
-  const css = serializeThemeCss(resolvedForCss, { banner: false })
 
   mkdirSync(`${root}/dist`, { recursive: true })
   const dest = `${root}/dist/tokens.css`
   const tmp = `${dest}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
-  writeFileSync(tmp, css)
-  renameSync(tmp, dest)
+  try {
+    writeFileSync(tmp, css)
+    renameSync(tmp, dest)
+  } catch (error) {
+    try {
+      unlinkSync(tmp)
+    } catch {}
+    throw error
+  }
 
-  return { ok: true, reports, css }
+  return { ok: true, reports, wcagReports, base, dark, css, resolved: resolvedForCss }
 }
 
-// CLI-запуск (node scripts/gen-tokens.mjs, после tsdown — dist/theme/default.js обязан существовать).
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+if (isMain) {
   const { defaultTheme } = await import('../dist/theme/default.js')
   const result = genTokens(defaultTheme)
   if (!result.ok) {
-    console.error('[themeon] APCA-гейт провален — dist/tokens.css НЕ записан:')
+    console.error('[themeon] Contrast gate failed — dist/tokens.css was NOT written:')
+    for (const report of result.wcagReports) {
+      if (report.result.status === 'indeterminate') {
+        console.error(`  WCAG indeterminate (${report.pair.label}): ${report.result.reason} - ${report.result.message}`)
+      } else if (!report.result.pass) {
+        console.error(
+          `  WCAG fail (${report.pair.label}): ${report.result.ratio.toFixed(2)}:1 < ${report.result.threshold}:1`,
+        )
+      }
+    }
     for (const report of result.reports.filter((r) => !r.pass)) {
       console.error(
-        `  ${report.pair.label}: |Lc|=${Math.abs(report.lc).toFixed(1)} < требуется ${report.required}`,
+        `  APCA fail (${report.pair.label}): |Lc|=${Math.abs(report.lc).toFixed(1)} < ${report.required}`,
       )
     }
     process.exitCode = 1
   } else {
-    console.log(`[themeon] dist/tokens.css записан (APCA-гейт пройден, ${result.reports.length} пар).`)
+    console.log(
+      `[themeon] dist/tokens.css written (WCAG 2.2 AA + APCA passed, ${result.wcagReports.length} pairs).`,
+    )
   }
 }

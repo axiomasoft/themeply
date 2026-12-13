@@ -4,7 +4,7 @@ import type { ExplainAliasStep, ExplainPayload } from './types'
 import { CLI_QUERY_SCHEMA_VERSION } from './types'
 import type { QueryContext } from './context'
 import { requireCompile } from './context'
-import { findIrToken, findResolvedByPath, parseTokenPath, pathLabel } from './token-lookup'
+import { findIrToken, findResolvedByPath, parseTokenPath, pathEquals, pathLabel } from './token-lookup'
 
 function walkAliasChain(token: IrToken, document: QueryContext['document']): ExplainAliasStep[] {
   const steps: ExplainAliasStep[] = [{ path: token.path }]
@@ -30,7 +30,7 @@ function themeOverrides(
 ): Readonly<Record<string, string | undefined>> {
   const out: Record<string, string | undefined> = {}
   for (const [themeName, tokens] of Object.entries(document.themes)) {
-    const hit = tokens.find((token) => pathLabel(token.path) === pathLabel(path))
+    const hit = tokens.find((token) => pathEquals(token.path, path))
     if (!hit) continue
     if (hit.value.kind === 'alias') out[themeName] = `→ ${pathLabel(hit.value.ref)}`
     else if (hit.value.kind === 'literal') out[themeName] = String(hit.value.value)

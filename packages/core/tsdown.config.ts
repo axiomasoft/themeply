@@ -8,6 +8,8 @@ export default defineConfig({
     'public/runtime': 'src/public/runtime.ts',
     'public/dtcg': 'src/public/dtcg.ts',
     'public/tenant': 'src/public/tenant.ts',
+    'public/anti-fouc': 'src/public/anti-fouc.ts',
+    'public/delivery': 'src/public/delivery.ts',
   },
   format: ['es'],
   dts: true,

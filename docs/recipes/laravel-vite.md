@@ -1,8 +1,6 @@
 # Laravel + Vite
 
-Laravel projects consume ThemeOn exactly like any other Vite project — `ThemeOn ships no
-framework glue for Laravel` (`@themeon/vite` README), Composer/Blade packages are out of scope
-(deferred to FlexCMS). There are **three distinct connection channels**. Pick the one that
+Laravel projects consume ThemeOn cleanly via `@themeon/vite`, `@themeon/css`, and `@themeon/core/anti-fouc` (plus optional `.themeon/manifest.json` / `.themeon/csp.json` delivery artifacts). There are **three distinct connection channels**. Pick the one that
 matches your setup — they are not interchangeable, and mixing their recipes is the single most
 common Laravel-integration mistake.
 
@@ -46,14 +44,13 @@ tags for the compiled assets.
 contains exactly the snippet above and asserts the compiled CSS contains `--color-bg-page` /
 `--radius-md`. The resolution depends on the package's `exports` map staying open on that
 subpath — if it were ever closed, this recipe would silently stop working even though the file
-still physically exists on disk (the same class of defect a prior audit found hiding behind a
-mocked resolver, `findings/P8-*.md` Blocker #1) — the test guards against exactly that.
+still physically exists on disk — the test guards against exactly that.
 
 ## B. Custom theme — `virtual:themeon.css` (JS import only)
 
 Use this to compile **your own** `theme.config.ts` tokens instead of the shipped default. This
 is the `@themeon/vite` plugin's canonical channel — full setup, HMR, and the anti-FOUC script
-are documented in [`packages/vite/README.md`](https://github.com/axioma-studio/themeon/blob/main/packages/vite/README.md#laravel--vite).
+are documented in [`packages/vite/README.md`](https://github.com/axiomasoft/themeon/blob/main/packages/vite/README.md#laravel--vite).
 
 ```js
 // vite.config.js
@@ -94,15 +91,14 @@ If your Laravel view has no JS/TS entry point at all (a CSS-only Blade layout), 
 plugin's `cssImport` option — it writes the compiled theme CSS to a real file on disk and
 aliases the virtual id to it, so the `@import 'virtual:themeon.css'` syntax works after all
 (because it now points at an ordinary file, not a virtual module). Full recipe:
-[`packages/vite/README.md` — "CSS-only projects"](https://github.com/axioma-studio/themeon/blob/main/packages/vite/README.md#css-only-projects-no-js-entry).
+[`packages/vite/README.md` — "CSS-only projects"](https://github.com/axiomasoft/themeon/blob/main/packages/vite/README.md#css-only-projects-no-js-entry).
 
 ## Anti-FOUC in a Blade layout
 
 Vite's `transformIndexHtml` hook (which `@themeon/vite`'s `injectFouc` option uses) never runs
 for classic Laravel setups — Laravel serves Blade templates, not `index.html`. Inline the same
 anti-FOUC script yourself, as early as possible in the `<head>` of your Blade layout, using the
-pure subpath `@themeon/vue/anti-fouc` (zero Vue imports — safe to use even in a project with no
-Vue in its dependency graph):
+pure subpath `@themeon/core/anti-fouc` (also re-exported by `@themeon/vue/anti-fouc`, zero Vue imports):
 
 ```php
 {{-- resources/views/layouts/app.blade.php --}}
@@ -114,7 +110,7 @@ Vue in its dependency graph):
 
 ```ts
 // wherever you render the layout (a service provider, a view composer, …)
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+import { themeInitScript } from '@themeon/core/anti-fouc'
 
 const script = themeInitScript({ storageKey: 'themeon-theme', attribute: 'data-theme' })
 // pass `script` to the Blade view as `$themeInitScript`
@@ -126,8 +122,7 @@ runtime composable are two channels of one piece of state, not two independent c
 
 ## What ThemeOn does not ship for Laravel
 
-No Composer package, no Blade component, no PHP helper — `ThemeOn ships no framework glue for
-Laravel` (deferred to FlexCMS, see the plan's Not-a-goal list for this phase). The three
-channels above are the complete Laravel-facing surface: two Vite-plugin channels already
-documented in [`packages/vite/README.md`](https://github.com/axioma-studio/themeon/blob/main/packages/vite/README.md), plus this page's channel
+No Composer package, no Blade component, or PHP runtime wrapper is shipped inside this JS monorepo — the three
+channels above (plus the CSP/SSR guide) are the complete Vite-facing surface: two Vite-plugin channels already
+documented in [`packages/vite/README.md`](https://github.com/axiomasoft/themeon/blob/main/packages/vite/README.md), plus this page's channel
 A for the common case of "just use the shipped default theme".

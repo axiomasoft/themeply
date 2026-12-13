@@ -25,7 +25,7 @@ describe('types matrix gate self-check', () => {
       const installSpec = themeonInstallSpec(
         packManifest.pack_destination,
         packManifest,
-        negativeCell.dependencies,
+        { ...negativeCell.dependencies, typescript: negativeCell.dependencies.typescript ?? '6.0.3' },
       )
       writeFileSync(
         join(tmp, 'package.json'),
@@ -48,12 +48,16 @@ describe('types matrix gate self-check', () => {
       })
       expect(install.status).toBe(0)
 
-      const typecheck = spawnSync('npx', ['tsc', '--noEmit', '-p', 'tsconfig.json'], {
+      const tscBin = join(tmp, 'node_modules', '.bin', 'tsc')
+      const typecheck = spawnSync(tscBin, ['--noEmit', '-p', 'tsconfig.json'], {
         cwd: tmp,
         encoding: 'utf8',
       })
       expect(typecheck.status).not.toBe(0)
-      expect(`${typecheck.stdout}${typecheck.stderr}`).toMatch(/forbidden\.ts/)
+      const diag = `${typecheck.stdout}${typecheck.stderr}`
+      expect(diag).toMatch(/forbidden\.ts/)
+      expect(diag).toMatch(/TS2307/)
+      expect(diag).toMatch(/@themeon\/core\/internal\/not-published/)
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

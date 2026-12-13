@@ -1,10 +1,30 @@
 import { defineTheme } from '@themeon/core'
 import { compileTheme } from '@themeon/core/compiler'
+import { resolveThemePreference, themeInitScript } from '@themeon/core/anti-fouc'
+import { buildCspArtifact, buildViteManifest } from '@themeon/core/delivery'
 
 const theme = defineTheme({
   base: { color: { bg: { page: 'oklch(1 0 0)' } } },
 })
-const css = compileTheme(theme).css
-if (!css.includes('--color-bg-page')) {
+const compiled = compileTheme(theme)
+if (!compiled.css.includes('--color-bg-page')) {
   throw new Error('expected resolved token in CSS output')
+}
+const script = themeInitScript({ themes: ['light', 'dark'] })
+const csp = buildCspArtifact({ script, storageKey: 'themeon-theme', attribute: 'data-theme' })
+const pref = resolveThemePreference({
+  stored: 'dark',
+  default: 'light',
+  themes: ['light', 'dark'],
+  systemDark: false,
+})
+const manifest = buildViteManifest({
+  fingerprint: compiled.fingerprint,
+  css: compiled.css,
+  resolved: compiled.resolved,
+  delivery: 'file',
+  cssRelativePath: 'tokens.css',
+})
+if (!csp.script.directive.startsWith("'sha256-") || pref.theme !== 'dark' || manifest.schemaVersion !== 1) {
+  throw new Error('invalid anti-fouc / delivery runtime output')
 }

@@ -33,8 +33,11 @@ DTCG is interchange only (D2). Tenant JSON patches use a separate security envel
 | Surface | Import | Use when |
 |:--|:--|:--|
 | Root | `@themeon/core` | App theme config, resolve, serialize |
-| Compiler | `@themeon/core/compiler` | `compileTheme`, manifest builders, staged extensions |
-| Runtime | `@themeon/core/runtime` | `applyTheme` in the browser |
+| Authoring | `@themeon/core/authoring` | `defineTheme`, `defineTokens`, naming helpers |
+| Compiler | `@themeon/core/compiler` | Browser-safe `compileTheme`, `buildGraph`, diagnostics |
+| Delivery | `@themeon/core/delivery` | Node artifact builders (`buildViteManifest`, `buildCspArtifact`) |
+| Runtime | `@themeon/core/runtime` | `applyTheme`, `clearTheme` in the browser |
+| Anti-FOUC | `@themeon/core/anti-fouc` | Pure zero-dep `themeInitScript` + `resolveThemePreference` |
 | DTCG | `@themeon/core/dtcg` | Import/export design-token files |
 | Tenant | `@themeon/core/tenant` | Untrusted patch JSON |
 
@@ -49,4 +52,4 @@ Subpaths re-export the same module instances as the root entry (`compiler-compat
 ## Out of scope (explicit)
 
 - Published `@themeon/testing` / `@themeon/stylelint-plugin` until external reuse proves a package (D8, D9, D4).
-- Composer/Blade, new UI adapters, preset registry — see repository [`ROADMAP.md`](https://github.com/axioma-studio/themeon/blob/main/ROADMAP.md).
+- Composer/Blade, new UI adapters, preset registry — see repository [`ROADMAP.md`](https://github.com/axiomasoft/themeon/blob/main/ROADMAP.md).

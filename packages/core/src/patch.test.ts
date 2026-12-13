@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { defineTheme } from './define'
 import { ThemeonError } from './errors'
 import { resolveTheme } from './resolve'
-import { applyThemePatch, serializeThemePatch } from './patch'
+import { applyTenantThemePatch, applyThemePatch, composeTenantTheme, serializeThemePatch } from './patch'
 import { TOKEN_BRAND } from './types'
 import type { ResolvedTheme } from './types'
 import type { TokenTreeInput } from './types'
@@ -389,6 +389,291 @@ describe('P0.3 — tenant patch security envelope', () => {
     expect(
       code(() => applyThemePatch(base, { color: { bg: { page: loopA as never } } }, { policy: 'trusted' })),
     ).toBe('PATCH_CYCLE')
+  })
+})
+
+describe('Phase 5 — alias propagation and multi-tenant composition', () => {
+  test('applyThemePatch propagates patched targets to legacy-v0 aliases', () => {
+    const theme = defineTheme({
+      base: { color: { bg: { page: '#ffffff' } } },
+    })
+    const resolved = resolveTheme(theme, { aliases: 'legacy-v0' })
+    const res = applyThemePatch(resolved, { color: { bg: { page: '#101014' } } })
+    expect(res.vars['--color-bg-page']).toBe('#101014')
+    expect(res.vars['--bg-page']).toBe('var(--color-bg-page)')
+    expect(Object.isFrozen(res)).toBe(true)
+    expect(Object.isFrozen(res.vars)).toBe(true)
+  })
+
+  test('composeTenantTheme / applyTenantThemePatch enforces Library base -> Tenant base -> Library theme -> Tenant theme precedence and omits empty scopes', () => {
+    const theme = defineTheme({
+      base: {
+        color: {
+          bg: { page: '#ffffff', surface: '#f8fafc' },
+          action: { primary: '#19724d' },
+        },
+      },
+      themes: {
+        dark: {
+          color: {
+            bg: { page: '#111111' },
+          },
+        },
+        sepia: {},
+      },
+    })
+    const resolved = resolveTheme(theme, { aliases: 'legacy-v0' })
+    const composed = composeTenantTheme(
+      resolved,
+      {
+        base: { color: { bg: { page: '#fdfbf7', surface: '#f5efe6' }, action: { primary: '#b45309' } } },
+        themes: {
+          dark: { color: { bg: { page: '#09090b' } } },
+          sepia: {},
+        },
+      },
+      { selector: '[data-tenant="acme"]' },
+    )
+
+    // Tenant base beats Library base
+    expect(composed.base['--color-bg-page']).toBe('#fdfbf7')
+    expect(composed.base['--color-bg-surface']).toBe('#f5efe6')
+    expect(composed.base['--color-action-primary']).toBe('#b45309')
+
+    // Tenant dark beats Library dark
+    expect(composed.resolvedThemes.dark?.['--color-bg-page']).toBe('#09090b')
+    // Tenant base flows into dark for unpatched tokens
+    expect(composed.resolvedThemes.dark?.['--color-action-primary']).toBe('#b45309')
+
+    // If Tenant dark does NOT override bg.page, Library dark (#111111) still beats Tenant base (#fdfbf7)!
+    const lightBrandOnly = applyTenantThemePatch(resolved, {
+      base: { color: { bg: { page: '#fdfbf7' } } },
+    })
+    expect(lightBrandOnly.resolvedThemes.dark?.['--color-bg-page']).toBe('#111111')
+    expect(lightBrandOnly.themes.dark?.['--color-bg-page']).toBe('#111111')
+
+    // Empty theme scopes (sepia: {}) are omitted
+    expect('sepia' in composed.themes).toBe(false)
+    expect(composed.css).not.toContain('data-theme="sepia"')
+    expect(composed.css).toContain('[data-tenant="acme"] {')
+    expect(composed.css).toContain('[data-tenant="acme"][data-theme="dark"] {')
+  })
+
+  test('rejects reserved/surrogate/unicode/oversized object keys, boolean/null leaves, and invalid text/theme targets', () => {
+    const base = fullBase()
+    const surrogateKey = `k${String.fromCharCode(0xd800)}`
+    expect(code(() => applyThemePatch(base, { [surrogateKey]: '#fff' } as TokenTreeInput))).toBe('PATCH_UNICODE')
+    expect(code(() => applyThemePatch(base, { ['k\u0000']: '#fff' } as TokenTreeInput))).toBe('PATCH_UNICODE')
+    expect(code(() => applyThemePatch(base, { ['k'.repeat(80)]: '#fff' } as TokenTreeInput))).toBe('PATCH_LIMIT')
+    expect(code(() => applyThemePatch(base, { color: { bg: { page: true as unknown as string } } }))).toBe('BAD_VALUE')
+    expect(code(() => applyThemePatch(base, { color: { bg: { page: null as unknown as string } } }))).toBe('BAD_VALUE')
+    expect(code(() => applyThemePatch(base, null as unknown as TokenTreeInput))).toBe('BAD_VALUE')
+
+    const textNoLh = resolveTheme(defineTheme({ base: { text: { body: { size: '1rem' } } } }))
+    expect(
+      code(() => applyThemePatch(textNoLh, { text: { body: { size: '1.1rem', lineHeight: 1.5 } } })),
+    ).toBe('UNKNOWN_PATH')
+
+    const badTheme = Object.create(null) as Record<string, TokenTreeInput>
+    Object.defineProperty(badTheme, 'prototype', { value: {}, enumerable: true })
+    expect(() => applyTenantThemePatch(base, { themes: badTheme })).toThrow(ThemeonError)
+    expect(() =>
+      applyTenantThemePatch(base, { themes: { unknownTheme: { color: { bg: { page: '#000' } } } } }),
+    ).toThrow(ThemeonError)
+  })
+})
+
+describe('Phase 11 mutation hardening for tenant patches', () => {
+  function catchThemeon(fn: () => unknown): ThemeonError {
+    try {
+      fn()
+    } catch (e) {
+      expect(e).toBeInstanceOf(ThemeonError)
+      return e as ThemeonError
+    }
+    throw new Error('Expected ThemeonError')
+  }
+
+  test('verifies exact error codes, messages, paths, and hints across rejection classes', () => {
+    const base = fullBase()
+
+    const valLimit = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: 'x'.repeat(200) } } }))
+    expect(valLimit.code).toBe('PATCH_LIMIT')
+    expect(valLimit.message).toBe('Tenant patch exceeds the selected trust bounds')
+    expect(valLimit.path).toEqual(['color', 'bg', 'page'])
+    expect(valLimit.hint).toContain('max 128 characters')
+
+    const keyLimit = catchThemeon(() => applyThemePatch(base, { ['k'.repeat(70)]: '#fff' } as TokenTreeInput))
+    expect(keyLimit.code).toBe('PATCH_LIMIT')
+    expect(keyLimit.path).toEqual([])
+    expect(keyLimit.hint).toContain('object key (max 64 characters)')
+
+    const depthLimit = catchThemeon(() => applyThemePatch(base, nestDepth(8, '#fff')))
+    expect(depthLimit.code).toBe('PATCH_LIMIT')
+    expect(depthLimit.hint).toContain('max depth')
+
+    const countLimit = catchThemeon(() => {
+      const many: Record<string, string> = {}
+      for (let i = 0; i < 150; i++) many[`k${i}`] = '#fff'
+      return applyThemePatch(base, { color: many })
+    })
+    expect(countLimit.code).toBe('PATCH_LIMIT')
+    expect(countLimit.hint).toContain('number of keys')
+
+    const valSurrogate = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: `a${String.fromCharCode(0xd800)}` } } }))
+    expect(valSurrogate.code).toBe('PATCH_UNICODE')
+    expect(valSurrogate.message).toBe('Tenant patch contains a disallowed Unicode sequence')
+    expect(valSurrogate.path).toEqual(['color', 'bg', 'page'])
+    expect(valSurrogate.hint).toContain('UTF-16 surrogates')
+
+    const valCtrl = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: 'a\u0007b' } } }))
+    expect(valCtrl.code).toBe('PATCH_UNICODE')
+    expect(valCtrl.hint).toContain('Unicode control')
+
+    const keySurrogate = catchThemeon(() =>
+      applyThemePatch(base, { [`k${String.fromCharCode(0xd800)}`]: '#fff' } as TokenTreeInput),
+    )
+    expect(keySurrogate.code).toBe('PATCH_UNICODE')
+    expect(keySurrogate.hint).toContain('UTF-16 surrogates in object keys')
+
+    const keyCtrl = catchThemeon(() => applyThemePatch(base, { 'k\u0007': '#fff' } as TokenTreeInput))
+    expect(keyCtrl.code).toBe('PATCH_UNICODE')
+    expect(keyCtrl.hint).toContain('Unicode control characters from object keys')
+
+    const badKey = catchThemeon(() => applyThemePatch(base, { 'bad key!': '#fff' } as TokenTreeInput))
+    expect(badKey.code).toBe('BAD_VALUE')
+    expect(badKey.path).toEqual(['bad key!'])
+    expect(badKey.hint).toContain('[A-Za-z0-9_-]')
+
+    const reservedKey = JSON.parse('{"__proto__": {"x": "1"}}') as TokenTreeInput
+    const unsafeKey = catchThemeon(() => applyThemePatch(base, reservedKey))
+    expect(unsafeKey.code).toBe('UNSAFE_PATH')
+    expect(unsafeKey.path).toEqual(['__proto__'])
+    expect(unsafeKey.hint).toContain('__proto__')
+
+    const nonObj = catchThemeon(() => applyThemePatch(base, ['bad'] as unknown as TokenTreeInput))
+    expect(nonObj.code).toBe('BAD_VALUE')
+    expect(nonObj.hint).toContain('plain object')
+
+    const boolVal = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: false as unknown as string } } }))
+    expect(boolVal.code).toBe('BAD_VALUE')
+    expect(boolVal.path).toEqual(['color', 'bg', 'page'])
+    expect(boolVal.hint).toContain('booleans')
+
+    const arrVal = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: [] as unknown as string } } }))
+    expect(arrVal.code).toBe('BAD_VALUE')
+    expect(arrVal.path).toEqual(['color', 'bg', 'page'])
+    expect(arrVal.hint).toContain('arrays, nulls')
+
+    const textLhSurrogate = catchThemeon(() =>
+      applyThemePatch(base, { text: { '2xl': { size: '1rem', lineHeight: `1${String.fromCharCode(0xd800)}` } } }, { policy: 'extended' }),
+    )
+    expect(textLhSurrogate.code).toBe('PATCH_UNICODE')
+
+    const shadowDenied = catchThemeon(() =>
+      applyThemePatch(base, { shadow: { card: '0 0 0 #000' } }, { policy: 'trusted' }),
+    )
+    expect(shadowDenied.code).toBe('UNSUPPORTED_TENANT_TYPE')
+    expect(shadowDenied.path).toEqual(['shadow', 'card'])
+    expect(shadowDenied.hint).toContain('Allowed types:')
+
+    const withInternalAndPrimitive = resolveTheme(
+      defineTheme({
+        base: {
+          color: { _priv: '#111', palette: { 500: '#222' }, bg: { page: '#fff', deny: '#333' } },
+          space: { 4: '1rem' },
+        },
+      }),
+    )
+    const polInternal = catchThemeon(() => applyThemePatch(withInternalAndPrimitive, { color: { _priv: '#000' } }))
+    expect(polInternal.code).toBe('PATCH_POLICY')
+    expect(polInternal.hint).toContain('Internal/private')
+
+    const polPrimitive = catchThemeon(() =>
+      applyThemePatch(withInternalAndPrimitive, { color: { palette: { 500: '#000' } } }),
+    )
+    expect(polPrimitive.code).toBe('PATCH_POLICY')
+    expect(polPrimitive.hint).toContain('Primitive/palette')
+
+    const polDenied = catchThemeon(() =>
+      applyThemePatch(withInternalAndPrimitive, { color: { bg: { deny: '#000' } } }, { policy: { trust: 'branding', denyPaths: ['color.bg.deny'] } }),
+    )
+    expect(polDenied.code).toBe('PATCH_POLICY')
+    expect(polDenied.hint).toContain('explicitly denied')
+
+    const polDefault = catchThemeon(() => applyThemePatch(withInternalAndPrimitive, { space: { 4: '2rem' } }))
+    expect(polDefault.code).toBe('PATCH_POLICY')
+    expect(polDefault.hint).toContain('extended')
+  })
+
+  test('verifies CSS layer indentation, aliases in composeTenantTheme, ordering, and resolved safety guards', () => {
+    const def = defineTheme({
+      base: {
+        color: { bg: { page: '#ffffff' } },
+      },
+      themes: {
+        z: { color: { bg: { page: '#111111' } } },
+        a: { color: { bg: { page: '#222222' } } },
+      },
+    })
+    const resolved = resolveTheme(def, { aliases: 'legacy-v0' })
+
+    const layered = applyThemePatch(
+      resolved,
+      { color: { bg: { page: '#123456' } } },
+      { selector: '.card', layer: 'tenant.overrides' },
+    )
+    expect(layered.css).toBe(
+      '@layer tenant.overrides {\n  .card {\n    --color-bg-page: #123456;\n    --bg-page: var(--color-bg-page);\n  }\n}\n',
+    )
+
+    const unwrapped = serializeThemePatch(resolved, { color: { bg: { page: '#123456' } } }, { layer: false })
+    expect(unwrapped).toBe(
+      ':root {\n  --color-bg-page: #123456;\n  --bg-page: var(--color-bg-page);\n}\n',
+    )
+
+    const composedLayered = composeTenantTheme(
+      resolved,
+      { base: { color: { bg: { page: '#abcdef' } } }, themes: { z: { color: { bg: { page: '#000000' } } } } },
+      { layer: 'tenant', selector: '.scope', themeAttribute: 'data-mode' },
+    )
+    expect(Object.keys(composedLayered.themes)).toEqual(['a', 'z'])
+    expect(composedLayered.themes.z?.['--bg-page']).toBe('var(--color-bg-page)')
+    expect(composedLayered.resolvedThemes.z?.['--bg-page']).toBe('var(--color-bg-page)')
+    expect(composedLayered.css).toContain(
+      '@layer tenant {\n  .scope {\n    --color-bg-page: #abcdef;\n    --bg-page: var(--color-bg-page);\n  }\n  .scope[data-mode="a"] {\n',
+    )
+    expect(composedLayered.css).toContain('.scope[data-mode="z"] {\n    --color-bg-page: #000000;\n    --bg-page: var(--color-bg-page);\n  }\n')
+
+    const emptyBase = resolveTheme(defineTheme({ base: { color: { bg: { page: '#ffffff' } } } }))
+    const emptyComposed = composeTenantTheme(emptyBase, {})
+    expect(emptyComposed.css).toBe('')
+
+    const unsafeBaseKey = Object.create(null) as Record<string, string>
+    Object.defineProperty(unsafeBaseKey, 'constructor', { value: '#fff', enumerable: true })
+    expect(
+      code(() => composeTenantTheme({ ...emptyBase, vars: unsafeBaseKey } as unknown as ResolvedTheme, {})),
+    ).toBe('UNSAFE_PATH')
+
+    expect(
+      code(() => composeTenantTheme({ ...emptyBase, vars: { '--bad': 'red; }' } } as unknown as ResolvedTheme, {})),
+    ).toBe('UNSAFE_CSS_TOKEN')
+
+    expect(
+      code(() =>
+        composeTenantTheme(
+          {
+            ...emptyBase,
+            themes: {
+              dark: [{ path: ['color', 'bg'], varName: '--color-bg', type: 'color', value: 'red; }' }],
+            },
+          } as unknown as ResolvedTheme,
+          {},
+        ),
+      ),
+    ).toBe('UNSAFE_CSS_TOKEN')
+
+    expect(code(() => composeTenantTheme(emptyBase, {}, { layer: 'bad;layer' }))).toBe('UNSAFE_CSS_TOKEN')
   })
 })
 

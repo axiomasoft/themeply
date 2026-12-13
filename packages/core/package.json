@@ -10,6 +10,12 @@
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",
@@ -47,6 +53,14 @@
     "./tenant": {
       "types": "./dist/public/tenant.d.ts",
       "import": "./dist/public/tenant.js"
+    },
+    "./anti-fouc": {
+      "types": "./dist/public/anti-fouc.d.ts",
+      "import": "./dist/public/anti-fouc.js"
+    },
+    "./delivery": {
+      "types": "./dist/public/delivery.d.ts",
+      "import": "./dist/public/delivery.js"
     }
   },
   "typesVersions": {
@@ -55,7 +69,9 @@
       "compiler": ["./dist/public/compiler.d.ts"],
       "runtime": ["./dist/public/runtime.d.ts"],
       "dtcg": ["./dist/public/dtcg.d.ts"],
-      "tenant": ["./dist/public/tenant.d.ts"]
+      "tenant": ["./dist/public/tenant.d.ts"],
+      "anti-fouc": ["./dist/public/anti-fouc.d.ts"],
+      "delivery": ["./dist/public/delivery.d.ts"]
     }
   },
   "scripts": {

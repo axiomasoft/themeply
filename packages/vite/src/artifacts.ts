@@ -1,15 +1,19 @@
-import { relative, resolve as resolvePath, sep } from 'node:path'
+import {
+  DEFAULT_ATTRIBUTE,
+  DEFAULT_STORAGE_KEY,
+  themeInitScript,
+  type ThemeInitScriptOptions,
+} from '@themeon/core/anti-fouc'
+import type { CompileResult } from '@themeon/core/compiler'
 import {
   buildCspArtifact,
   buildViteManifest,
   serializeCspArtifact,
   serializeViteManifest,
-  type CompileResult,
-} from '@themeon/core/compiler'
-import { themeInitScript } from '@themeon/vue/anti-fouc'
-import type { ThemeInitScriptOptions } from '@themeon/vue/anti-fouc'
+} from '@themeon/core/delivery'
+import { relative, resolve as resolvePath, sep } from 'node:path'
 import { atomicWriteText, removeIfOwned } from './fs'
-import type { ThemeonArtifactsOptions } from './types'
+import type { ThemeonArtifactsOptions, ViteFoucOptions } from './types'
 
 /** `path.relative` uses `\\` on Windows; manifests always carry `/`. */
 export function toPosixPath(path: string, separator: string = sep): string {
@@ -44,10 +48,46 @@ export interface WriteArtifactsInput {
   readonly paths: ArtifactPaths
   readonly compiled: CompileResult
   readonly virtualModuleId: string
-  readonly fouc?: boolean | ThemeInitScriptOptions | undefined
+  readonly fouc?: boolean | ViteFoucOptions | undefined
+  readonly csp?: boolean | ThemeInitScriptOptions | undefined
 }
 
+function resolveFoucCspOptions(
+  csp: boolean | ThemeInitScriptOptions | undefined,
+  fouc: boolean | ViteFoucOptions | undefined,
+): ThemeInitScriptOptions | undefined {
+  if (csp === false) return undefined
+  if (typeof csp === 'object') return csp
+  if (csp === true) {
+    return typeof fouc === 'object' ? fouc : {}
+  }
+  if (fouc !== undefined && fouc !== false) {
+    return fouc === true ? {} : fouc
+  }
+  return undefined
+}
+
+/**
+ * Writes disk artifacts in crash-safe order:
+ * 1. CSS file (already written before manifest)
+ * 2. CSP artifact (when `artifacts.csp` or `injectFouc` is enabled)
+ * 3. Manifest JSON LAST so readers never observe a manifest referencing unwritten CSS/CSP.
+ */
 export function writeDeliveryArtifacts(input: WriteArtifactsInput): void {
+  const cspOpts = resolveFoucCspOptions(input.csp, input.fouc)
+  if (cspOpts !== undefined) {
+    const script = themeInitScript(cspOpts)
+    const storageKey = cspOpts.storageKey === undefined ? DEFAULT_STORAGE_KEY : cspOpts.storageKey
+    const artifact = buildCspArtifact({
+      script,
+      storageKey,
+      attribute: cspOpts.attribute ?? DEFAULT_ATTRIBUTE,
+    })
+    atomicWriteText(input.paths.csp, serializeCspArtifact(artifact))
+  } else {
+    removeIfOwned(input.paths.csp)
+  }
+
   const common = {
     fingerprint: input.compiled.fingerprint,
     css: input.compiled.css,
@@ -56,22 +96,8 @@ export function writeDeliveryArtifacts(input: WriteArtifactsInput): void {
   }
   const manifest = buildViteManifest(
     input.paths.css !== undefined
-      ? // POSIX separators: the manifest is a cross-platform machine contract read by PHP.
-        { ...common, delivery: 'file', cssRelativePath: toPosixPath(relative(input.root, input.paths.css)) }
+      ? { ...common, delivery: 'file', cssRelativePath: toPosixPath(relative(input.root, input.paths.css)) }
       : { ...common, delivery: 'virtual', virtualModuleId: input.virtualModuleId },
   )
   atomicWriteText(input.paths.manifest, serializeViteManifest(manifest))
-
-  if (input.fouc !== undefined && input.fouc !== false) {
-    const foucOpts = input.fouc === true ? {} : input.fouc
-    const script = themeInitScript(foucOpts)
-    const csp = buildCspArtifact({
-      script,
-      storageKey: foucOpts.storageKey ?? 'themeon-theme',
-      attribute: foucOpts.attribute ?? 'data-theme',
-    })
-    atomicWriteText(input.paths.csp, serializeCspArtifact(csp))
-  } else {
-    removeIfOwned(input.paths.csp)
-  }
 }

@@ -60,6 +60,7 @@ function recipesSidebar() {
       text: 'Recipes',
       items: [
         { text: 'Laravel + Vite', link: '/recipes/laravel-vite' },
+        { text: 'Strict-CSP SSR Apps', link: '/recipes/strict-csp-ssr' },
         { text: 'Anti-FOUC', link: '/recipes/anti-fouc' },
       ],
     },
@@ -104,7 +105,7 @@ const bestPracticesPages = [
   '/best-practices/fail-loud', '/best-practices/tailwind-reference',
 ]
 const recipesPages = [
-  '/recipes/laravel-vite', '/recipes/anti-fouc',
+  '/recipes/laravel-vite', '/recipes/strict-csp-ssr', '/recipes/anti-fouc',
 ]
 const architecturePages = [
   '/architecture/', '/architecture/overview', '/architecture/package-graph',
@@ -127,7 +128,7 @@ export default defineConfig({
   lastUpdated: true,
 
   sitemap: {
-    hostname: 'https://axioma-studio.github.io/themeon/',
+    hostname: 'https://axiomasoft.github.io/themeon/',
   },
 
   head: [
@@ -143,7 +144,7 @@ export default defineConfig({
       { text: 'Best Practices', link: '/best-practices/fail-loud', activeMatch: '/best-practices/' },
       { text: 'Architecture', link: '/architecture/', activeMatch: '/architecture/' },
       { text: 'Advanced', link: '/recipes/laravel-vite', activeMatch: '/recipes/' },
-      { text: 'GitHub', link: 'https://github.com/axioma-studio/themeon' },
+      { text: 'GitHub', link: 'https://github.com/axiomasoft/themeon' },
     ],
 
     sidebar: {
@@ -155,12 +156,12 @@ export default defineConfig({
     },
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/axioma-studio/themeon' },
+      { icon: 'github', link: 'https://github.com/axiomasoft/themeon' },
     ],
 
     footer: {
       message: 'Released under the MIT License.',
-      copyright: 'Copyright © 2026-present Axioma Studio',
+      copyright: 'Copyright © 2026-present Axiomasoft',
     },
 
     search: {
@@ -168,7 +169,7 @@ export default defineConfig({
     },
 
     editLink: {
-      pattern: 'https://github.com/axioma-studio/themeon/edit/main/docs/:path',
+      pattern: 'https://github.com/axiomasoft/themeon/edit/main/docs/:path',
       text: 'Edit this page on GitHub',
     },
   },

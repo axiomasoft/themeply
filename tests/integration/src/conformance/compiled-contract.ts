@@ -42,10 +42,13 @@ export function canonicalThemeCssSha256(): string {
 /** Asserts adapter-emitted CSS carries the same resolved literals as the compiler contract. */
 export function expectCssMatchesContract(adapterCss: string): void {
   const resolved = resolvedConformanceContract()
+  let matched = 0
   for (const tok of resolved.tokens) {
     if (!adapterCss.includes(`${tok.varName}:`)) continue
+    matched++
     expect(adapterCss).toMatch(new RegExp(`${tok.varName}:\\s*${escapeRe(tok.value)}`))
   }
+  expect(matched).toBeGreaterThan(0)
 }
 
 function escapeRe(value: string): string {

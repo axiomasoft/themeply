@@ -1,9 +1,7 @@
 /*
- * Тело слоя utilities (P2.6) — ровно 6 намеренных утилит (минимализм — master §4.6, не
- * Tailwind-заменитель). Приватный partial (не entry, без собственного `@import
- * "./layers.css"`): подключается ИЗ `utilities.css` И из `index.css` — тот же паттерн, что
- * `_reset-body.css`/`_base-body.css` (P2.3), закрывающий lightningcss ≤1.32.0 dedup-баг
- * двойного транзитивного импорта `layers.css`.
+ * Utility layer (`themeon.utilities`): minimal intentional utility classes plus
+ * CSP-safe `[data-themeon-switching]` transition suppression (highest cascade layer,
+ * avoiding any inline `<style>` injection or `!important` rules).
  */
 @layer themeon.utilities {
   .visually-hidden {
@@ -31,5 +29,11 @@
   }
   .text-balance {
     text-wrap: balance;
+  }
+  [data-themeon-switching],
+  [data-themeon-switching] *,
+  [data-themeon-switching] *::before,
+  [data-themeon-switching] *::after {
+    transition: none;
   }
 }

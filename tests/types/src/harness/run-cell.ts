@@ -48,7 +48,8 @@ export function runTypesCell(options: RunTypesCellOptions): TypesCellRunResult {
       }
     }
 
-    const typecheck = runCommand(workDir, 'npx', ['tsc', '--noEmit', '-p', 'tsconfig.json'])
+    const tscBin = join(workDir, 'node_modules', '.bin', 'tsc')
+    const typecheck = runCommand(workDir, tscBin, ['--noEmit', '-p', 'tsconfig.json'])
     if (!typecheck.ok) {
       return {
         ok: false,

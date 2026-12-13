@@ -92,6 +92,13 @@ describe('vite delivery manifest (P3.3)', () => {
     })
     const deprecated = deprecatedCssVariablesFromIr(document, compiled.resolved)
     expect(deprecated).toEqual([{ name: '--color-bg-page', message: 'use color.bg.surface' }])
+    const notDeprecatedDoc = irDocument({
+      tokens: compiled.document.tokens.map((t) => withMetadata(t, { deprecated: false })),
+      sysIds: compiled.document.sysIds,
+      themes: compiled.document.themes,
+      schemes: compiled.document.schemes,
+    })
+    expect(deprecatedCssVariablesFromIr(notDeprecatedDoc, compiled.resolved)).toEqual([])
     const manifest = buildViteManifest({
       fingerprint: compiled.fingerprint,
       css: compiled.css,
@@ -104,15 +111,26 @@ describe('vite delivery manifest (P3.3)', () => {
 })
 
 describe('anti-FOUC CSP artifact (core builder)', () => {
-  test('CSP hash derives from exact script bytes', () => {
-    const script = "(function(){})()"
+  test('CSP hash and content derive from exact script bytes', () => {
+    const script = '(function(){})()'
     const artifact = buildCspArtifact({
       script,
       storageKey: 'themeon-theme',
       attribute: 'data-theme',
     })
+    expect(artifact.script.content).toBe(script)
     expect(artifact.script.cspSha256).toBe(cspSha256Base64(script))
+    expect(artifact.script.directive).toBe(`'sha256-${artifact.script.cspSha256}'`)
     expect(artifact.script.sha256).toBe(sha256Hex(script))
     expect(serializeCspArtifact(artifact)).toContain(artifact.script.cspSha256)
+  })
+
+  test('supports storageKey: null', () => {
+    const artifact = buildCspArtifact({
+      script: '(function(){})()',
+      storageKey: null,
+      attribute: 'data-theme',
+    })
+    expect(artifact.storageKey).toBeNull()
   })
 })

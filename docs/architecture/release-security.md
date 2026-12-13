@@ -9,9 +9,10 @@ in place and the owner-executed npm/GitHub settings that still wait on gate
 ## Pipeline
 
 `verify.yml` is the reusable workflow. It installs with a frozen lockfile, then runs
-`pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, Playwright Chromium plus
-`pnpm test:int`, and `pnpm check:pack` on Node 22 and Node 24. Later items may add
-named gates to this same reusable file; they are not required for P0.4.
+`pnpm build` once followed by `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`,
+`pnpm check:manifests -- --check-dist`, API/architecture doc checks, Stylelint rules,
+`tests-types`, `tests-consumers` (Node 24), Playwright Chromium plus integration tests,
+`pnpm check:pack`, and `pnpm docs:build`.
 
 `ci.yml` calls that workflow on `push` to `main` and on `pull_request`. It then runs
 three named extra jobs that are not hidden behind a generic green check:
@@ -26,7 +27,7 @@ three named extra jobs that are not hidden behind a generic green check:
 `pull_request` trigger. It calls the same `verify.yml` at the same commit, then:
 
 1. Packs every workspace package, diffs packed `name` / `license` / `type` /
-   `publishConfig` against the workspace manifests, and uploads the tarballs.
+   `publishConfig` / `engines` / `bugs` against workspace manifests, rejects leaked `workspace:`/`catalog:` specifiers, and uploads the tarballs.
 2. Generates an SPDX SBOM and uploads it as an artifact.
 3. Runs Changesets publish only when `github.ref == 'refs/heads/main'` and the event
    is not a pull request, inside the `release` environment, with

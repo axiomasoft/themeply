@@ -6,7 +6,7 @@ Every ThemeOn package that hits an unrecoverable input error throws a typed `The
 weeks later, far from the input that caused it.
 
 The canon is the `ThemeonErrorCode` union in
-[`packages/core/src/errors.ts`](https://github.com/axioma-studio/themeon/blob/main/packages/core/src/errors.ts):
+[`packages/core/src/errors.ts`](https://github.com/axiomasoft/themeon/blob/main/packages/core/src/errors.ts):
 `CYCLE` / `UNKNOWN_PATH` / `BAD_VALUE` / `NAME_COLLISION` / `DTCG_PARSE` / `UNSAFE_PATH` /
 `UNSAFE_CSS_TOKEN` / `BAD_COLOR` / `DTCG_NAME_COLLISION` / `UNSUPPORTED_TENANT_TYPE`.
 

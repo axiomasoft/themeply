@@ -1,133 +1,185 @@
 /**
- * Резолвер (P1.4): сердце ядра ThemeOn.
- *
- * `resolveTheme` схлопывает цепочки Token-ссылок, валидирует значения (единицы в
- * dimension-группах), применяет naming РОВНО ОДИН раз (P-D14) и отдаёт `ResolvedTheme` —
- * готовые пары «имя переменной → значение». Именно здесь паритет build/runtime обеспечен
- * ПО ПОСТРОЕНИЮ: сериализатор (P1.5) и applier (P1.6) получают уже разрешённые имена и
- * значения и не могут разойтись (D4). Naming/kebab/обход дерева резолвер не дублирует —
- * зовёт `formatVarName`/`walkTree`; второй копии этих функций в пакете нет (R-01 §1).
+ * IR-native token resolver (P1.4): collapses alias chains over validated graph analysis,
+ * enforces unit & collision invariants, applies naming once, and returns a deeply frozen
+ * {@link ResolvedTheme}. Both `resolveTheme()` and `compileTheme()` share this engine.
  */
 
-import { ThemeonError } from './errors'
+import { legacyV0Alias } from './aliases/legacy-v0'
 import {
   assertSafeAttributeValue,
+  assertSafeColorScheme,
   assertSafeCustomPropertyName,
   assertSafeDeclarationValue,
-  assertSafeColorScheme,
 } from './css-safety'
-import { GRAPH_MAX_DEPTH, buildGraph, comparePath } from './graph/build'
-import { walkTree } from './internal/walk'
+import { ThemeonError } from './errors'
+import {
+  GRAPH_MAX_DEPTH,
+  analyzeDocument,
+  compareCanonicalId,
+} from './graph/build'
+import type { DocumentAnalysis, GraphIssue, IrGraph } from './graph/build'
+import { compareCodeUnit } from './internal/collections'
 import { irFromDefinition } from './model/from-definition'
-import { formatVarName, formatTextVarNames } from './naming'
-import { legacyV0Alias } from './aliases/legacy-v0'
-import { isToken } from './types'
+import { canonicalId } from './model/ir'
+import type { IrDocument, IrPath, IrToken } from './model/ir'
+import { formatTextVarNames, formatVarName } from './naming'
 import type { NamingOptions } from './naming'
 import type { AliasesOption } from './aliases/legacy-v0'
 import type {
   CssVarName,
   ResolvedTheme,
   ResolvedToken,
-  SysPatch,
   SysTreeInput,
   TextStyleValue,
   ThemeDefinition,
-  Token,
   TokenType,
 } from './types'
 
-/** Опции резолвера: naming (prefix) + легаси-алиасы + транспорт ref-слоя. */
+/** Resolver options: naming prefix, legacy aliases, and ref-layer emission strategy. */
 export interface ResolveOptions extends NamingOptions {
-  /** Легаси-алиасы: `'legacy-v0'` | своя функция-правило | `undefined` (без алиасов). */
+  /** Legacy aliases: `'legacy-v0'` | custom rule function | `undefined` (none). */
   aliases?: AliasesOption | undefined
   /**
-   * Транспорт ref-слоя (P-D13):
-   *  - `'referenced'` (деф.) — эмитить только ref-переменные, на которые sys ссылается
-   *    НЕПОСРЕДСТВЕННО; sys-токен со ссылкой = var-chain на них, глубже цепочка схлопнута;
-   *  - `'all'` — эмитить ВСЕ ref-токены, достижимые из sys транзитивно (включая промежуточные
-   *    звенья цепочек); каждое звено — своя переменная, var-chain сохранён целиком;
-   *  - `'inline'` — ref-слой не эмитить, финальные значения инлайнить прямо в sys-переменные.
-   *
-   * У резолвера нет реестра всех палитр (Token'ы, созданные `defineTokens` вне sys-дерева) —
-   * он видит их только как цели ссылок. Поэтому `'all'` = «все достижимые из sys ref-токены»:
-   * палитра, на которую никто не ссылается, в CSS не попадает — это фича token-coverage, не бага.
+   * Ref-layer emission mode (P-D13):
+   *  - `'referenced'` (default) — emit only direct alias targets as CSS vars;
+   *  - `'all'` — emit every transitively reachable ref token;
+   *  - `'inline'` — inline final resolved values into sys tokens with no ref vars.
    */
   refLayer?: 'referenced' | 'all' | 'inline' | undefined
 }
 
-/** Ключ идентичности пути (сегменты могут содержать '.', поэтому не join('.') — JSON.stringify). */
-function pathKey(path: readonly string[]): string {
-  return JSON.stringify(path)
+const BARE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
+
+function isNonZeroBareNumber(raw: string): boolean {
+  const trimmed = raw.trim()
+  if (trimmed === '' || !BARE_NUMBER_RE.test(trimmed)) return false
+  return Number(trimmed) !== 0
 }
 
-/** Результат схлопывания цепочки ссылок одного токена. */
-interface ChainResult {
-  /** Финальное значение — цепочка Token-ссылок пройдена до не-Token листа. */
-  finalValue: string | number | TextStyleValue
-  /** Ref-токены после исходного (цели ссылок), в порядке следования по цепочке. */
-  chain: Token[]
+type ResolvedLeafValue = string | number | TextStyleValue
+
+function irLeafValue(token: IrToken): ResolvedLeafValue {
+  if (token.value.kind === 'composite') return token.value.value
+  if (token.value.kind === 'literal') return token.value.value
+  throw new ThemeonError('CYCLE', `Unresolved alias token ${token.path.join('.')}`, { path: token.path })
 }
 
-/**
- * Идёт по `token.value`, пока это Token (ссылка), до финального значения.
- * Повтор пути в цепочке → `ThemeonError('CYCLE', ...)` с печатью всей цепочки путей.
- */
-function resolveChain(start: Token): ChainResult {
-  const visited: string[] = [start.path.join('.')]
-  const seen = new Set<string>([pathKey(start.path)])
-  const chain: Token[] = []
+function resolveIrChain(
+  start: IrToken,
+  nodes: ReadonlyMap<string, IrToken>,
+): { finalValue: ResolvedLeafValue; chain: IrToken[] } {
+  const chain: IrToken[] = []
   let current = start
-  while (isToken(current.value)) {
-    const next: Token = current.value
-    const key = pathKey(next.path)
-    const display = next.path.join('.')
-    if (seen.has(key)) {
-      throw new ThemeonError(
-        'CYCLE',
-        `Circular token reference: ${[...visited, display].join(' → ')}`,
-      )
+  while (current.value.kind === 'alias') {
+    const next = nodes.get(canonicalId(current.value.ref))
+    if (!next) {
+      throw new ThemeonError('UNKNOWN_PATH', `Missing token reference: ${current.value.ref.join('.')}`, {
+        path: current.value.ref,
+      })
     }
-    seen.add(key)
-    visited.push(display)
     chain.push(next)
     current = next
   }
-  return { finalValue: current.value as string | number | TextStyleValue, chain }
+  return { finalValue: irLeafValue(current), chain }
+}
+
+function findGraphForIssue(analysis: DocumentAnalysis, issue: GraphIssue): IrGraph {
+  if (analysis.base.issues.includes(issue)) return analysis.base
+  for (const graph of analysis.themes.values()) {
+    if (graph.issues.includes(issue)) return graph
+  }
+  return analysis.base
+}
+
+function reconstructCycleMessage(analysis: DocumentAnalysis, issue: Extract<GraphIssue, { code: 'CYCLE' }>): string {
+  const scopeGraph = findGraphForIssue(analysis, issue)
+  const startId = issue.nodes[0]
+  if (startId === undefined || scopeGraph.nodes.get(startId)?.value.kind !== 'alias') {
+    return `Circular token reference: ${issue.paths.map((p) => p.join('.')).join(' → ')}`
+  }
+  const walk: IrPath[] = []
+  const seenAt = new Map<string, number>()
+  let currId: string | undefined = startId
+  while (currId !== undefined) {
+    const tok = scopeGraph.nodes.get(currId)
+    if (!tok) break
+    const repeatIdx = seenAt.get(currId)
+    walk.push(tok.path)
+    if (repeatIdx !== undefined) {
+      return `Circular token reference: ${walk.slice(repeatIdx).map((p) => p.join('.')).join(' → ')}`
+    }
+    seenAt.set(currId, walk.length - 1)
+    if (tok.value.kind !== 'alias') break
+    currId = canonicalId(tok.value.ref)
+  }
+  return `Circular token reference: ${issue.paths.map((p) => p.join('.')).join(' → ')}`
+}
+
+/** Throw deterministic public `ThemeonError` for the highest-priority blocking graph issue. */
+export function throwGraphFailure(analysis: DocumentAnalysis): void {
+  const issues = analysis.issues
+  const depth = issues.find((issue) => issue.code === 'DEPTH')
+  if (depth) {
+    throw new ThemeonError(
+      'CYCLE',
+      `Token reference chain exceeds GRAPH_MAX_DEPTH (${GRAPH_MAX_DEPTH}) at ${depth.from}`,
+    )
+  }
+  const missing = issues.find((issue) => issue.code === 'MISSING_REF')
+  if (missing) {
+    throw new ThemeonError(
+      'UNKNOWN_PATH',
+      `Missing token reference: ${missing.ref.join('.')}`,
+      { path: missing.ref },
+    )
+  }
+  const cycle = issues.find((issue) => issue.code === 'CYCLE')
+  if (cycle) {
+    throw new ThemeonError(
+      'CYCLE',
+      reconstructCycleMessage(analysis, cycle),
+      cycle.paths[0] !== undefined ? { path: cycle.paths[0] } : {},
+    )
+  }
+}
+
+function sameResolvedValue(a: ResolvedLeafValue, b: ResolvedLeafValue): boolean {
+  if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null) {
+    const aLh = a.lineHeight === undefined ? undefined : String(a.lineHeight)
+    const bLh = b.lineHeight === undefined ? undefined : String(b.lineHeight)
+    return a.size === b.size && aLh === bLh
+  }
+  if ((typeof a === 'object' && a !== null) || (typeof b === 'object' && b !== null)) return false
+  return String(a) === String(b)
+}
+
+function defineOwnProp<T>(target: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(target, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  })
 }
 
 /**
- * Collapses all Token reference chains of a theme definition, validates values, applies the
- * naming engine exactly once (P-D14) and returns a {@link ResolvedTheme} of ready
- * `varName → value` pairs. The serializer (P1.5) and the runtime applier (P1.6) consume this
- * output verbatim, which makes build/runtime output identical by construction (D4).
- *
- * Errors (all {@link ThemeonError}): `CYCLE` (circular reference), `BAD_VALUE` (a dimension
- * token — group `space`/`radius`/`breakpoint` or `text.size` — carries a unitless number),
- * `NAME_COLLISION` (two token paths produce the same CSS variable name).
- *
- * @param def theme definition produced by `defineTheme`
- * @param opts prefix, legacy aliases and ref-layer transport
- * @example
- * ```ts
- * const resolved = resolveTheme(theme, { refLayer: 'referenced', aliases: 'legacy-v0' })
- * resolved.vars['--color-bg-page'] // 'oklch(0.99 0 0)'
- * ```
+ * Resolves a validated {@link IrDocument} + {@link DocumentAnalysis} directly into a deeply
+ * frozen {@link ResolvedTheme}. Shared by both `resolveTheme()` and `compileTheme()`.
  */
-export function resolveTheme<TTheme extends string = string>(
-  def: ThemeDefinition<SysTreeInput, TTheme>,
+export function resolveDocument<TTheme extends string = string>(
+  doc: IrDocument,
+  analysis: DocumentAnalysis,
   opts: ResolveOptions = {},
 ): ResolvedTheme<TTheme> {
-  for (const [name, scheme] of Object.entries(def.schemes)) {
+  const schemes: Record<string, 'light' | 'dark'> = {}
+  for (const name of Object.getOwnPropertyNames(doc.schemes).sort(compareCodeUnit)) {
+    const scheme = doc.schemes[name]!
     assertSafeColorScheme(scheme, `Color scheme of '${name}'`)
+    defineOwnProp(schemes, name, scheme)
   }
-  const graph = buildGraph(irFromDefinition(def, { kind: 'dsl' }))
-  const depthIssue = graph.issues.find((issue) => issue.code === 'DEPTH')
-  if (depthIssue) {
-    throw new ThemeonError(
-      'CYCLE',
-      `Token reference chain exceeds GRAPH_MAX_DEPTH (${GRAPH_MAX_DEPTH}) at ${depthIssue.from}`,
-    )
-  }
+  Object.freeze(schemes)
+
+  throwGraphFailure(analysis)
 
   const refLayer = opts.refLayer ?? 'referenced'
   const aliasRule = opts.aliases === 'legacy-v0' ? legacyV0Alias : opts.aliases
@@ -136,182 +188,231 @@ export function resolveTheme<TTheme extends string = string>(
   const aliases: { alias: CssVarName; target: CssVarName }[] = []
   const breakpoints: Record<string, { value: string; px: number | null }> = {}
 
-  // varName → идентичность пути-владельца: повтор с другим путём = NAME_COLLISION.
   const nameOwners = new Map<string, string>()
-  function claim(varName: string, path: readonly string[]): void {
-    assertSafeCustomPropertyName(varName, `CSS variable name of token '${path.join('.')}'`)
-    const pk = pathKey(path)
+  function claim(varName: string, path: readonly string[], tokenId: string): void {
     const prev = nameOwners.get(varName)
-    if (prev !== undefined && prev !== pk) {
+    if (prev === undefined) {
+      assertSafeCustomPropertyName(varName, `CSS variable name of token '${path.join('.')}'`)
+      nameOwners.set(varName, tokenId)
+      return
+    }
+    if (prev !== tokenId) {
+      const prevDisplay = prev.startsWith('[')
+        ? (JSON.parse(prev) as string[]).join('.')
+        : prev
       throw new ThemeonError(
         'NAME_COLLISION',
-        `CSS variable "${varName}" is produced by two token paths: ` +
-          `"${(JSON.parse(prev) as string[]).join('.')}" and "${path.join('.')}"`,
+        `CSS variable "${varName}" is produced by conflicting tokens/aliases: ` +
+          `"${prevDisplay}" and "${path.join('.')}"`,
+        { path },
       )
     }
-    nameOwners.set(varName, pk)
   }
 
-  /**
-   * Превращает финальное значение в 1..2 `ResolvedToken` (text-композит даёт пару size +
-   * companion), проверяет единицы, клеймит имена. Для базы (`emitVars=true`) заполняет `vars`
-   * (var-chain при `directRef`) и `breakpoints`; для тем — только массив `into`.
-   */
   function materialize(
+    tokenId: string,
     path: readonly string[],
     type: TokenType,
-    finalValue: string | number | TextStyleValue,
-    directRef: CssVarName | undefined,
+    finalValue: ResolvedLeafValue,
+    directTarget: IrToken | undefined,
+    directTargetValue: ResolvedLeafValue | undefined,
     into: ResolvedToken[],
     emitVars: boolean,
   ): void {
     const group = path[0] ?? ''
+    const frozenPath = Object.freeze([...path])
 
-    // TextStyleValue → две переменные (size + double-dash companion line-height).
     if (typeof finalValue === 'object' && finalValue !== null) {
-      if (typeof finalValue.size !== 'string') {
+      if (typeof finalValue.size !== 'string' || isNonZeroBareNumber(finalValue.size)) {
         throw new ThemeonError(
           'BAD_VALUE',
           `Text token '${path.join('.')}' size must be a string with units`,
+          { path },
         )
       }
       const names = formatTextVarNames(path, opts)
       assertSafeDeclarationValue(finalValue.size, `Value of token '${path.join('.')}'`)
-      claim(names.size, path)
-      into.push({ path, varName: names.size, type, value: finalValue.size })
-      if (emitVars) vars[names.size] = finalValue.size
+      claim(names.size, path, tokenId)
+
+      const targetTextNames = directTarget !== undefined ? formatTextVarNames(directTarget.path, opts) : undefined
+      into.push(
+        Object.freeze(
+          targetTextNames !== undefined
+            ? { path: frozenPath, varName: names.size, type, value: finalValue.size, ref: targetTextNames.size }
+            : { path: frozenPath, varName: names.size, type, value: finalValue.size },
+        ),
+      )
+      if (emitVars) {
+        defineOwnProp(
+          vars,
+          names.size,
+          targetTextNames !== undefined ? `var(${targetTextNames.size})` : finalValue.size,
+        )
+      }
+
       if (finalValue.lineHeight !== undefined) {
         const lh = String(finalValue.lineHeight)
         assertSafeDeclarationValue(lh, `Line height of token '${path.join('.')}'`)
-        claim(names.lineHeight, path)
-        into.push({ path, varName: names.lineHeight, type, value: lh })
-        if (emitVars) vars[names.lineHeight] = lh
+        claim(names.lineHeight, path, tokenId)
+        const targetHasLineHeight =
+          typeof directTargetValue === 'object' &&
+          directTargetValue !== null &&
+          directTargetValue.lineHeight !== undefined
+        const lhRef = targetTextNames !== undefined && targetHasLineHeight ? targetTextNames.lineHeight : undefined
+        into.push(
+          Object.freeze(
+            lhRef !== undefined
+              ? { path: frozenPath, varName: names.lineHeight, type, value: lh, ref: lhRef }
+              : { path: frozenPath, varName: names.lineHeight, type, value: lh },
+          ),
+        )
+        if (emitVars) {
+          defineOwnProp(vars, names.lineHeight, lhRef !== undefined ? `var(${lhRef})` : lh)
+        }
       }
       return
     }
 
-    // Единицы: space/radius/breakpoint (dimension) не принимают голое число.
     if (
-      (group === 'space' || group === 'radius' || group === 'breakpoint') &&
-      typeof finalValue === 'number'
+      type === 'dimension' &&
+      (typeof finalValue === 'number' || (typeof finalValue === 'string' && isNonZeroBareNumber(finalValue)))
     ) {
       throw new ThemeonError(
         'BAD_VALUE',
-        `Dimension token '${path.join('.')}' must be a string with units, got number ${finalValue}`,
+        `Dimension token '${path.join('.')}' must be a string with units, got ${JSON.stringify(finalValue)}`,
+        { path },
       )
     }
 
     const valueStr = typeof finalValue === 'number' ? String(finalValue) : finalValue
     assertSafeDeclarationValue(valueStr, `Value of token '${path.join('.')}'`)
     const varName = formatVarName(path, opts)
-    claim(varName, path)
+    claim(varName, path, tokenId)
+    const directRef = directTarget !== undefined ? formatVarName(directTarget.path, opts) : undefined
     into.push(
-      directRef !== undefined
-        ? { path, varName, type, value: valueStr, ref: directRef }
-        : { path, varName, type, value: valueStr },
+      Object.freeze(
+        directRef !== undefined
+          ? { path: frozenPath, varName, type, value: valueStr, ref: directRef }
+          : { path: frozenPath, varName, type, value: valueStr },
+      ),
     )
 
     if (emitVars) {
-      vars[varName] = directRef !== undefined ? `var(${directRef})` : valueStr
+      defineOwnProp(vars, varName, directRef !== undefined ? `var(${directRef})` : valueStr)
       if (group === 'breakpoint') {
         const name = path.slice(1).join('-')
         const m = /^(\d+(?:\.\d+)?)px$/.exec(valueStr)
-        breakpoints[name] = { value: valueStr, px: m ? Number(m[1]) : null }
+        defineOwnProp(breakpoints, name, Object.freeze({ value: valueStr, px: m ? Number(m[1]) : null }))
       }
     }
   }
 
-  // ── 1. Сбор sys-токенов; порядок — канонический id, не Object.entries (P1.3) ──
-  const sysTokens: Token[] = []
-  const baseTypeByPath = new Map<string, TokenType>()
-  for (const { value } of walkTree(def.sys)) {
-    if (isToken(value)) {
-      sysTokens.push(value)
-      baseTypeByPath.set(pathKey(value.path), value.type)
-    }
-  }
-  sysTokens.sort((a, b) => comparePath(a.path, b.path))
+  const baseNodes = analysis.base.nodes
+  const sysIdSet = new Set(doc.sysIds)
+  const sysTokens: IrToken[] = [...sysIdSet]
+    .sort(compareCanonicalId)
+    .map((id) => baseNodes.get(id))
+    .filter((tok): tok is IrToken => tok !== undefined)
 
-  // ── 2. Реестр эмитируемых ref-токенов (заодно ранняя проверка циклов на всех цепочках) ──
-  const emittedRefPaths = new Set<string>()
-  const refTokens: Token[] = []
-  const refSeen = new Map<string, Token>()
+  const refTokensMap = new Map<string, IrToken>()
+  const baseChains = new Map<string, { finalValue: ResolvedLeafValue; chain: IrToken[] }>()
+
   for (const token of sysTokens) {
-    const { chain } = resolveChain(token)
+    const resolvedChain = resolveIrChain(token, baseNodes)
+    baseChains.set(token.id, resolvedChain)
     if (refLayer === 'inline') continue
-    // 'referenced' — только непосредственная цель; 'all' — вся цепочка.
-    const links = refLayer === 'all' ? chain : chain.slice(0, 1)
+    const links = refLayer === 'all' ? resolvedChain.chain : resolvedChain.chain.slice(0, 1)
     for (const ref of links) {
-      const pk = pathKey(ref.path)
-      emittedRefPaths.add(pk)
-      const seenRef = refSeen.get(pk)
-      if (seenRef === undefined) {
-        refSeen.set(pk, ref)
-        refTokens.push(ref)
-      } else if (seenRef !== ref) {
-        // Разные Token'ы с совпадающим путём (напр. два defineTokens с одинаковой
-        // структурой) дали бы одну и ту же CSS-переменную с разным значением —
-        // тот же класс ошибки, что и NAME_COLLISION в sys-слое (claim()).
-        throw new ThemeonError(
-          'NAME_COLLISION',
-          `CSS variable "${formatVarName(ref.path, opts)}" is produced by two different ` +
-            `ref tokens sharing the path "${ref.path.join('.')}"`,
-        )
-      }
+      if (sysIdSet.has(ref.id)) continue
+      refTokensMap.set(ref.id, ref)
     }
   }
-  refTokens.sort((a, b) => comparePath(a.path, b.path))
 
-  /** Var-chain-цель токена: непосредственная ссылка, если эта цель реально эмитится. */
-  function directRefOf(token: Token): CssVarName | undefined {
-    if (isToken(token.value) && emittedRefPaths.has(pathKey(token.value.path))) {
-      return formatVarName(token.value.path, opts)
-    }
-    return undefined
+  const refTokens = [...refTokensMap.values()].sort((a, b) => compareCanonicalId(a.id, b.id))
+  const emittedBaseIds = new Set<string>([...sysIdSet, ...refTokensMap.keys()])
+
+  function directTargetOf(
+    token: IrToken,
+    scopeNodes: ReadonlyMap<string, IrToken>,
+  ): { target: IrToken; targetValue: ResolvedLeafValue } | undefined {
+    if (refLayer === 'inline' || token.value.kind !== 'alias') return undefined
+    const targetId = canonicalId(token.value.ref)
+    if (!emittedBaseIds.has(targetId)) return undefined
+    const target = scopeNodes.get(targetId)
+    if (!target) return undefined
+    const targetValue = resolveIrChain(target, scopeNodes).finalValue
+    return { target, targetValue }
   }
 
-  // ── 3. Эмит ref-слоя (сначала) и sys-слоя (следом) в единый список базы ──
   const refResolved: ResolvedToken[] = []
   for (const token of refTokens) {
-    const { finalValue } = resolveChain(token)
-    materialize(token.path, token.type, finalValue, directRefOf(token), refResolved, true)
+    const { finalValue } = resolveIrChain(token, baseNodes)
+    const direct = directTargetOf(token, baseNodes)
+    materialize(token.id, token.path, token.type, finalValue, direct?.target, direct?.targetValue, refResolved, true)
   }
+
   const sysResolved: ResolvedToken[] = []
   for (const token of sysTokens) {
-    const { finalValue } = resolveChain(token)
-    materialize(token.path, token.type, finalValue, directRefOf(token), sysResolved, true)
+    const { finalValue } = baseChains.get(token.id)!
+    const direct = directTargetOf(token, baseNodes)
+    materialize(token.id, token.path, token.type, finalValue, direct?.target, direct?.targetValue, sysResolved, true)
   }
 
-  // ── 4. Темы: патчи резолвятся тем же кодом; значения инлайнятся (без var-chain в блоке темы) ──
   const themesOut: Record<string, readonly ResolvedToken[]> = {}
-  for (const [themeName, patch] of Object.entries<SysPatch<SysTreeInput>>(def.themes)) {
-    // Theme names end up in `[data-theme="…"]` selectors and in the runtime attribute.
+  for (const themeName of Object.getOwnPropertyNames(doc.themes).sort(compareCodeUnit)) {
     assertSafeAttributeValue(themeName, 'Theme name')
-    const list: ResolvedToken[] = []
-    const patchLeaves = [...walkTree(patch)].sort((a, b) =>
-      comparePath(a.path, b.path),
-    )
-    for (const { path, value } of patchLeaves) {
-      const type = baseTypeByPath.get(pathKey(path)) ?? 'dimension'
-      const finalValue = isToken(value)
-        ? resolveChain(value).finalValue
-        : (value as string | number | TextStyleValue)
-      materialize(path, type, finalValue, undefined, list, false)
+    const overlayGraph = analysis.themes.get(themeName)
+    if (!overlayGraph) continue
+    const overlayNodes = overlayGraph.nodes
+    const rawPatchTokens = doc.themes[themeName]!
+    const explicitPatchIds = new Set(rawPatchTokens.map((t) => t.id))
+
+    const emitThemeTokens = new Map<string, { token: IrToken; finalValue: ResolvedLeafValue }>()
+
+    for (const patchToken of rawPatchTokens) {
+      const overlayTok = overlayNodes.get(patchToken.id) ?? patchToken
+      const { finalValue } = resolveIrChain(overlayTok, overlayNodes)
+      emitThemeTokens.set(overlayTok.id, { token: overlayTok, finalValue })
     }
-    themesOut[themeName] = Object.freeze(list)
+
+    // N03: propagate sys changes to dependent sys tokens across all refLayer modes so
+    // subtree-scoped `[data-theme]` selectors and runtime `themeVars(resolved, theme)` always
+    // observe the effective overridden values without inheriting stale :root substitutions.
+    for (const sysTok of sysTokens) {
+      if (sysTok.value.kind !== 'alias' || explicitPatchIds.has(sysTok.id)) continue
+      const overlayTok = overlayNodes.get(sysTok.id)
+      if (!overlayTok) continue
+      const overlayFinal = resolveIrChain(overlayTok, overlayNodes).finalValue
+      const baseFinal = baseChains.get(sysTok.id)!.finalValue
+      if (sameResolvedValue(baseFinal, overlayFinal)) continue
+      emitThemeTokens.set(overlayTok.id, { token: overlayTok, finalValue: overlayFinal })
+    }
+
+    const list: ResolvedToken[] = []
+    const sortedThemeEntries = [...emitThemeTokens.values()].sort((a, b) =>
+      compareCanonicalId(a.token.id, b.token.id),
+    )
+    for (const { token, finalValue } of sortedThemeEntries) {
+      materialize(token.id, token.path, token.type, finalValue, undefined, undefined, list, false)
+    }
+    defineOwnProp(themesOut, themeName, Object.freeze(list))
   }
 
-  // ── 5. Легаси-алиасы (только базовые sys-токены; ref-палитры не алиасятся) ──
   if (aliasRule) {
     for (const token of sysTokens) {
       const alias = aliasRule(token.path)
       if (alias !== null) {
         const target = formatVarName(token.path, opts)
-        // Алиас пишется в тот же `vars`, что и реальные токены — обязан пройти через
-        // claim(), иначе тихо перезаписывает существующее значение (last-write-wins).
-        claim(alias, token.path)
-        aliases.push({ alias, target })
-        vars[alias] = `var(${target})`
+        if (alias === target) {
+          throw new ThemeonError(
+            'NAME_COLLISION',
+            `CSS alias "${alias}" for "${token.path.join('.')}" cannot target itself`,
+            { path: token.path },
+          )
+        }
+        claim(alias, token.path, `alias:${token.id}`)
+        aliases.push(Object.freeze({ alias, target }))
+        defineOwnProp(vars, alias, `var(${target})`)
       }
     }
   }
@@ -322,6 +423,19 @@ export function resolveTheme<TTheme extends string = string>(
     aliases: Object.freeze(aliases),
     breakpoints: Object.freeze(breakpoints),
     vars: Object.freeze(vars),
-    schemes: def.schemes,
+    schemes,
   }) as ResolvedTheme<TTheme>
+}
+
+/**
+ * Collapses all Token reference chains of a theme definition, validates values, applies the
+ * naming engine once, and returns a deeply frozen {@link ResolvedTheme}.
+ */
+export function resolveTheme<TTheme extends string = string>(
+  def: ThemeDefinition<SysTreeInput, TTheme>,
+  opts: ResolveOptions = {},
+): ResolvedTheme<TTheme> {
+  const doc = irFromDefinition(def, { kind: 'dsl' })
+  const analysis = analyzeDocument(doc)
+  return resolveDocument(doc, analysis, opts)
 }

@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vitest'
 
 import * as root from '../index'
+import * as antiFouc from './anti-fouc'
 import * as authoring from './authoring'
 import * as compiler from './compiler'
-import * as runtime from './runtime'
+import * as delivery from './delivery'
 import * as dtcg from './dtcg'
+import * as runtime from './runtime'
 import * as tenant from './tenant'
 import pkg from '../../package.json'
 
@@ -46,6 +50,14 @@ const SUBPATH_EXPORTS = {
     types: './dist/public/tenant.d.ts',
     import: './dist/public/tenant.js',
   },
+  './anti-fouc': {
+    types: './dist/public/anti-fouc.d.ts',
+    import: './dist/public/anti-fouc.js',
+  },
+  './delivery': {
+    types: './dist/public/delivery.d.ts',
+    import: './dist/public/delivery.js',
+  },
 } as const
 
 test('additive subpath export map is explicit (ESM + types, no wildcard)', () => {
@@ -67,6 +79,7 @@ test('authoring runtime surface', async () => {
       "formatVarName",
       "isToken",
       "kebabSegment",
+      "themeNames",
     ]
   `)
 })
@@ -79,24 +92,17 @@ test('compiler runtime surface', async () => {
       "DIAGNOSTIC_CODES",
       "DIAGNOSTIC_SCHEMA_VERSION",
       "GRAPH_MAX_DEPTH",
-      "THEMEON_CSP_ARTIFACT_SCHEMA_VERSION",
       "THEMEON_ERROR_CODES",
-      "THEMEON_VITE_ARTIFACT_OWNER",
-      "THEMEON_VITE_MANIFEST_SCHEMA_VERSION",
       "ThemeonError",
       "aggregateDiagnostics",
-      "buildCspArtifact",
       "buildFingerprint",
       "buildGraph",
-      "buildViteManifest",
       "builtinExtensions",
       "canonicalId",
       "compareCanonicalId",
       "comparePath",
       "compileTheme",
       "createCompiler",
-      "cspSha256Base64",
-      "deprecatedCssVariablesFromIr",
       "diagnosticFromDtcg",
       "diagnosticFromGraphIssue",
       "diagnosticFromThemeonError",
@@ -107,8 +113,41 @@ test('compiler runtime surface', async () => {
       "legacyV0Alias",
       "normalizeDsl",
       "resolveTheme",
-      "serializeCspArtifact",
       "serializeThemeCss",
+    ]
+  `)
+})
+
+test('anti-fouc runtime surface', async () => {
+  expect(Object.keys(antiFouc).sort()).toMatchInlineSnapshot(`
+    [
+      "DEFAULT_ATTRIBUTE",
+      "DEFAULT_DARK_THEME",
+      "DEFAULT_LIGHT_THEME",
+      "DEFAULT_STORAGE_KEY",
+      "SYSTEM_PREFERENCE",
+      "THEMEON_ERROR_CODES",
+      "ThemeonError",
+      "asThemeName",
+      "resolveThemePreference",
+      "themeInitScript",
+    ]
+  `)
+})
+
+test('delivery runtime surface', async () => {
+  expect(Object.keys(delivery).sort()).toMatchInlineSnapshot(`
+    [
+      "THEMEON_CSP_ARTIFACT_SCHEMA_VERSION",
+      "THEMEON_ERROR_CODES",
+      "THEMEON_VITE_ARTIFACT_OWNER",
+      "THEMEON_VITE_MANIFEST_SCHEMA_VERSION",
+      "ThemeonError",
+      "buildCspArtifact",
+      "buildViteManifest",
+      "cspSha256Base64",
+      "deprecatedCssVariablesFromIr",
+      "serializeCspArtifact",
       "serializeViteManifest",
       "sha256Hex",
       "sha256Integrity",
@@ -125,6 +164,7 @@ test('runtime runtime surface', async () => {
       "ThemeonError",
       "applyTheme",
       "clearTheme",
+      "createStyleApplier",
       "themeVars",
     ]
   `)
@@ -151,7 +191,9 @@ test('tenant runtime surface', async () => {
       "TENANT_PATCH_POLICIES",
       "THEMEON_ERROR_CODES",
       "ThemeonError",
+      "applyTenantThemePatch",
       "applyThemePatch",
+      "composeTenantTheme",
       "resolveTenantPatchPolicy",
       "serializeThemePatch",
       "tenantThemeSchema",
@@ -181,10 +223,12 @@ test('old and new imports resolve to the same implementation', () => {
   expect(tenant.serializeThemePatch).toBe(root.serializeThemePatch)
   expect(tenant.tenantThemeSchema).toBe(root.tenantThemeSchema)
   expect(tenant.ALLOWED_TENANT_TYPES).toBe(root.ALLOWED_TENANT_TYPES)
+  expect(antiFouc.ThemeonError).toBe(root.ThemeonError)
+  expect(delivery.ThemeonError).toBe(root.ThemeonError)
 })
 
 test('subpaths do not publish internals', () => {
-  const surfaces = [authoring, compiler, runtime, dtcg, tenant, root]
+  const surfaces = [authoring, compiler, runtime, dtcg, tenant, antiFouc, delivery, root]
   for (const surface of surfaces) {
     for (const name of HIDDEN) {
       expect(name in surface).toBe(false)
@@ -193,15 +237,18 @@ test('subpaths do not publish internals', () => {
   expect('compileTheme' in root).toBe(false)
   expect('createCompiler' in root).toBe(false)
   expect(typeof compiler.compileTheme).toBe('function')
+  expect('buildViteManifest' in compiler).toBe(false)
 })
 
-test('packed dist entries share the root implementation', async () => {
+test('packed dist entries share the root implementation and browser subpaths have zero node: imports', async () => {
   const distRoot = new URL('../../dist/index.js', import.meta.url)
   const distAuthoring = new URL('../../dist/public/authoring.js', import.meta.url)
   const distCompiler = new URL('../../dist/public/compiler.js', import.meta.url)
   const distRuntime = new URL('../../dist/public/runtime.js', import.meta.url)
   const distDtcg = new URL('../../dist/public/dtcg.js', import.meta.url)
   const distTenant = new URL('../../dist/public/tenant.js', import.meta.url)
+  const distAntiFouc = new URL('../../dist/public/anti-fouc.js', import.meta.url)
+  const distDelivery = new URL('../../dist/public/delivery.js', import.meta.url)
   let packedRoot
   try {
     packedRoot = await import(distRoot.href)
@@ -213,6 +260,8 @@ test('packed dist entries share the root implementation', async () => {
   const packedRuntime = await import(distRuntime.href)
   const packedDtcg = await import(distDtcg.href)
   const packedTenant = await import(distTenant.href)
+  const packedAntiFouc = await import(distAntiFouc.href)
+  const packedDelivery = await import(distDelivery.href)
   expect(packedAuthoring.defineTheme).toBe(packedRoot.defineTheme)
   expect(packedCompiler.resolveTheme).toBe(packedRoot.resolveTheme)
   expect(packedRuntime.applyTheme).toBe(packedRoot.applyTheme)
@@ -221,4 +270,9 @@ test('packed dist entries share the root implementation', async () => {
   expect(packedAuthoring.ThemeonError).toBe(packedRoot.ThemeonError)
   expect(typeof packedCompiler.compileTheme).toBe('function')
   expect('compileTheme' in packedRoot).toBe(false)
+  expect(typeof packedAntiFouc.themeInitScript).toBe('function')
+  expect(typeof packedDelivery.buildViteManifest).toBe('function')
+
+  expect(readFileSync(fileURLToPath(distCompiler), 'utf8')).not.toMatch(/['"]node:/)
+  expect(readFileSync(fileURLToPath(distAntiFouc), 'utf8')).not.toMatch(/['"]node:/)
 })

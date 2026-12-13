@@ -1,7 +1,6 @@
 # CLI (`themeon`)
 
-`init` / `build` / `check` — scaffold a theme, compile it to `tokens.css`, lint token
-coverage, contrast and hardcoded values.
+`init` / `build` / `check` / `schema` / `inspect` / `explain` / `graph` / `diff` / `doctor` / `migrate` — scaffold themes, compile CSS, and run AST checks & semantic diffs.
 
 ## Main exports
 
@@ -9,8 +8,8 @@ coverage, contrast and hardcoded values.
 |:--|:--|
 | `themeon init` | Scaffolds `theme/theme.config.ts` (minimal neutral+accent theme via `defineTheme`); `--tailwind` also scaffolds a bridge stub. |
 | `themeon build` | Compiles `theme.config.ts` → `tokens.css` (`resolveTheme`/`serializeThemeCss`); `--tailwind <path>` also emits the Tailwind bridge. |
-| `themeon check` | Three linters against config + source files: token coverage, APCA contrast, hardcoded values. |
-| `runInit` / `runBuild` / `runCheck` / `runSchema` (`.` JS entry) | Programmatic API behind the three subcommands — for embedding/testing outside the CLI binary. |
+| `themeon check` | AST-backed coverage, WCAG 2.2 AA + APCA contrast, and hardcoded-literal linters (CSS & `.vue`). |
+| `runInit` / `runBuild` / `runCheck` / `runSchema` (`.` JS entry) | Programmatic API behind CLI subcommands — for embedding/testing outside the CLI binary. |
 
 ## Example
 
@@ -24,4 +23,4 @@ themeon check                # token coverage / APCA contrast / hardcode lint
 Exit code is `1` only when at least one `error`-level `check` finding was reported — warnings
 never affect the exit code.
 
-Full API & options → [`packages/cli/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/cli#readme).
+Full API & options → [`packages/cli/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/cli#readme).

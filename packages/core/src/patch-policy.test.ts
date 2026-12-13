@@ -52,6 +52,16 @@ describe('tenant patch policy SSOT', () => {
     expect(inspectPatchPath(['space', '4'], TENANT_PATCH_POLICIES.extended).ok).toBe(true)
     expect(inspectPatchPath(['color', 'forest', '600'], TENANT_PATCH_POLICIES.extended).ok).toBe(false)
     expect(inspectPatchPath(['color', 'forest', '600'], TENANT_PATCH_POLICIES.trusted).ok).toBe(true)
+    expect(isPrimitiveTokenPath(['color', 'slate', '5'])).toBe(true)
+    expect(() => resolveTenantPatchPolicy('toString' as never)).toThrow(/Unknown tenant trust policy/)
+
+    const custom = resolveTenantPatchPolicy({
+      trust: 'branding',
+      allowPaths: ['space.*'],
+      denyPaths: ['color.bg.page'],
+    })
+    expect(inspectPatchPath(['space', '4'], custom).ok).toBe(true)
+    expect(inspectPatchPath(['color', 'bg', 'page'], custom)).toEqual({ ok: false, reason: 'denied' })
   })
 
   test('value envelope: length, controls, lone surrogates', () => {

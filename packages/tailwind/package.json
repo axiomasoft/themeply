@@ -1,7 +1,7 @@
 {
   "name": "@themeon/tailwind",
   "version": "0.0.0",
-  "description": "Tailwind v4 CSS-first bridge: generates a self-referential `@theme inline` block from a resolved ThemeOn theme, so runtime `[data-theme]` swaps reach generated Tailwind utilities.",
+  "description": "Tailwind v4 CSS-first bridge for ThemeOn: generates @theme reference (unprefixed) or @theme inline (prefixed) CSS blocks so runtime theme swaps reach Tailwind utilities.",
   "keywords": [
     "design-tokens",
     "tailwindcss",
@@ -9,6 +9,12 @@
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",

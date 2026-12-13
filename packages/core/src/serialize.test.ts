@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { defineTheme, defineTokens } from './define'
 import { ThemeonError } from './errors'
 import { resolveTheme } from './resolve'
-import { serializeThemeCss } from './serialize'
+import { assertSafeCssToken, serializeThemeCss } from './serialize'
 
 /**
  * Расширенный образец из эталона P1.5 Code Guidance: палитра forest.600, sys с ref-ссылкой,
@@ -228,5 +228,45 @@ describe('serializeThemeCss — CSS-injection guard (code-review P1.5, MED)', ()
   test('дефолтный баннер (легитимно оканчивается на "*/") не ломается новой проверкой', () => {
     const r = resolveTheme(fullTheme())
     expect(() => serializeThemeCss(r)).not.toThrow()
+  })
+
+  test('Phase 2 CSS safety & prototype locks: banner/themeAttribute/customMediaPrefix/toString (F16)', () => {
+    const r = resolveTheme(fullTheme())
+    expect(() =>
+      serializeThemeCss(r, { banner: '/* ok */ @import url(https://evil.example/x.css); /*' }),
+    ).toThrow(ThemeonError)
+    expect(() => serializeThemeCss(r, { themeAttribute: 'data-theme="x"], body [x' })).toThrow(ThemeonError)
+    expect(() => serializeThemeCss(r, { customMediaPrefix: 'bp-) (all' })).toThrow(ThemeonError)
+    expect(() => serializeThemeCss(r, { selector: ':root\nbody' })).toThrow(ThemeonError)
+    expect(() => serializeThemeCss(r, { layer: 'a/*b*/' })).toThrow(ThemeonError)
+
+    const toStringTheme = defineTheme({
+      base: { color: { bg: { page: '#fff' } } },
+      themes: { toString: { color: { bg: { page: '#111' } } } },
+    })
+    const css = serializeThemeCss(resolveTheme(toStringTheme))
+    expect(css).not.toContain('function toString')
+    expect(() => assertSafeCssToken('/* <script> */', 'banner', { statementContext: false })).toThrow(ThemeonError)
+    expect(() => assertSafeCssToken('a;b', 'selector')).toThrow(ThemeonError)
+    expect(() => assertSafeCssToken('ok', 'selector')).not.toThrow()
+
+    const partial = {
+      tokens: [
+        { path: ['color', 'link'], varName: '--color-link', type: 'color', value: 'var(--color-primary)' },
+        { path: ['color', 'icon'], varName: '--color-icon', type: 'color', value: 'currentColor' },
+        { path: ['color', 'solid'], varName: '--color-solid', type: 'color', value: '#112233' },
+      ],
+      themes: { empty: [] },
+      aliases: [],
+      breakpoints: {},
+      vars: { '--color-solid': '#112233' },
+      schemes: {},
+    } as unknown as ReturnType<typeof resolveTheme>
+    const out = serializeThemeCss(partial, { emitColorScheme: false, emitProperty: 'color' })
+    expect(out).not.toContain('[data-theme="empty"]')
+    expect(out).toContain('--color-link: var(--color-primary);')
+    expect(out).toContain('@property --color-solid')
+    expect(out).not.toContain('@property --color-link')
+    expect(out).not.toContain('@property --color-icon')
   })
 })

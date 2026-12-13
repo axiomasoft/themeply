@@ -1,6 +1,6 @@
 # @themeon/naive
 
-Naive UI adapter for ThemeOn: `toNative(resolved)` builds a Naive UI `GlobalThemeOverrides`
+Naive UI adapter for ThemeOn: `toNaive(resolved)` (with deprecated `toNative` alias) builds a Naive UI `GlobalThemeOverrides`
 object from a resolved ThemeOn theme — feed it straight into `<NConfigProvider
 :theme-overrides>`.
 
@@ -8,7 +8,7 @@ object from a resolved ThemeOn theme — feed it straight into `<NConfigProvider
 
 Naive UI does not read CSS custom properties for its theming (a CSS-var input was rejected
 upstream, naive-ui#4515) — the only supported channel is a JS `GlobalThemeOverrides` object
-passed to `<NConfigProvider>`. `toNative` builds that object from the same resolved theme
+passed to `<NConfigProvider>`. `toNaive` builds that object from the same resolved theme
 `@themeon/tailwind` and `serializeThemeCss` consume, so all three stay in sync with a single
 source of truth.
 
@@ -33,11 +33,11 @@ same lightness band ThemeOn's solid accent already occupies, so no shift is need
 
 ## Literals, not `var()` — and fail-loud on the rest
 
-`toNative` reads colours from `resolved.tokens[].value` (the resolver's final, reference-
+`toNaive` reads colours from `resolved.tokens[].value` (the resolver's final, reference-
 collapsed literal), never from `resolved.vars` — the latter is CSS-emit transport and carries
 `var(--ref)` chains at the default `refLayer`. A colour role that still resolves to something
 `colorjs.io`/seemly cannot parse (`var()`, `color-mix()`, `light-dark()`, relative-color syntax,
-`currentColor`, `calc()`, …) makes `toNative()` throw `ThemeonError('BAD_COLOR')` listing every
+`currentColor`, `calc()`, …) makes `toNaive()` throw `ThemeonError('BAD_COLOR')` listing every
 offending role, unless you pass `{ onInvalidColor: 'skip' }` — then the role is simply omitted
 and Naive keeps its own stock value (same tolerance as a partial theme).
 
@@ -58,7 +58,7 @@ primary` reads poorly there in a dark theme.
 
 A handful of ink targets (`Radio.buttonTextColorActive`, `FloatButton.textColorPrimary`,
 `Switch.iconColor`) only apply in dark — Naive's own light-mode stock values for these are
-already correct. `toNative` picks the branch from `opts.appearance`, falling back to
+already correct. `toNaive` picks the branch from `opts.appearance`, falling back to
 `resolved.schemes[opts.theme]`, falling back to `'light'`. The `schemes` fallback only resolves
 to `'dark'` when the theme key is literally named `'dark'` (ThemeOn's naming convention) — if
 your dark theme has a different key (e.g. `'night'`), pass `{ appearance: 'dark' }` explicitly,
@@ -70,12 +70,12 @@ or those three overrides silently stay on their (wrong) light-mode ink.
 <script setup lang="ts">
 import { computed } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { toNative } from '@themeon/naive'
+import { toNaive } from '@themeon/naive'
 import { useTheme } from '@themeon/vue'
 import { resolved } from './theme' // resolveTheme(defineTheme(...)) at build/import time
 
 const { theme, isDark } = useTheme()
-const overrides = computed(() => toNative(resolved, { theme: theme.value }))
+const overrides = computed(() => toNaive(resolved, { theme: theme.value }))
 </script>
 
 <template>
@@ -105,10 +105,13 @@ export interface ToNativeOptions {
   overrides?: GlobalThemeOverrides
 }
 
-export function toNative(resolved: ResolvedTheme, opts?: ToNativeOptions): GlobalThemeOverrides
+export type ToNaiveOptions = ToNativeOptions
+export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides
+/** @deprecated Use `toNaive`. */
+export const toNative = toNaive
 ```
 
-`toNative` fills Naive's `common` overrides from a fixed ThemeOn-role → Naive-key map (primary
+`toNaive` fills Naive's `common` overrides from a fixed ThemeOn-role → Naive-key map (primary
 action colour, backgrounds, text, borders, radii, shadows, font family/sizes — see the mapping
 table below), converts every colour through `toHex`, and derives any missing
 `*Hover`/`*Pressed`/`*Suppl` suffix. Pass `opts.overrides` for anything this package does not
@@ -135,7 +138,7 @@ intentionally **not** hardcoded here; it is your theme's concern, deep-merged on
 | `--text-xs/sm/base/lg` | `fontSizeMini`/`fontSizeSmall`/`fontSizeMedium`/`fontSizeLarge` |
 
 `common.baseColor` is intentionally **not** mapped — see "Ink is per-component" above.
-Roles absent from your theme are simply skipped — `toNative` does not error on a partial theme
+Roles absent from your theme are simply skipped — `toNaive` does not error on a partial theme
 (unless a role it *does* find is an unparsable colour, see "fail-loud" above).
 
 ## Merging overrides — `mergeOverrides`
@@ -149,7 +152,7 @@ A small (~20 LOC) recursive deep-merge for `GlobalThemeOverrides` layers: nested
 wholesale by the right-most layer, `undefined` layers are skipped, and `__proto__` /
 `constructor` / `prototype` keys are dropped (prototype-pollution guard). Plain
 `Object.assign`/spread would silently wipe out `peers` and other nested per-component objects
-instead of merging them — this is why `toNative` and `resolveResponsiveOverrides` both use
+instead of merging them — this is why `toNaive` and `resolveResponsiveOverrides` both use
 `mergeOverrides` internally, and why you should too when layering your own overrides.
 
 ## Responsive overrides — `resolveResponsiveOverrides`
@@ -170,12 +173,12 @@ consulted. Wrap the call in `computed()` for reactivity:
 
 ```ts
 const overrides = computed(() =>
-  resolveResponsiveOverrides(toNative(resolved), breakpointPatches, activeBreakpoints.value),
+  resolveResponsiveOverrides(toNaive(resolved), breakpointPatches, activeBreakpoints.value),
 )
 ```
 
 ## Naming
 
-`toNative` does not name anything — every ThemeOn var it reads comes straight out of
+`toNaive` does not name anything — every ThemeOn var it reads comes straight out of
 `ResolvedTheme` (ThemeOn's single naming engine, applied once in the resolver). This package
 only maps and converts; there is no second kebab/namespace transform here.

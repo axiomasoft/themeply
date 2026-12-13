@@ -7,6 +7,9 @@
  * (`trusted` is opt-in owner configuration, never implicit).
  */
 
+import { ThemeonError } from './errors'
+import { frozenSet } from './internal/collections'
+
 export const TENANT_TRUST_LEVELS = ['branding', 'extended', 'trusted'] as const
 export type TenantTrustLevel = (typeof TENANT_TRUST_LEVELS)[number]
 
@@ -31,6 +34,16 @@ export interface TenantPatchPolicy {
   readonly allowInternalPaths: boolean
   /** Token-object references in a patch (JS API only). JSON tenants cannot send these. */
   readonly allowTokenReferences: boolean
+  /** Optional allowlist of dotted token paths or prefixes overriding trust/primitive gates (internal paths stay guarded). */
+  readonly allowPaths?: readonly string[] | undefined
+  /** Optional denylist of dotted token paths or prefixes taking precedence over allowPaths and trust gates. */
+  readonly denyPaths?: readonly string[] | undefined
+}
+
+export interface TenantPatchPolicyOptions {
+  readonly trust?: TenantTrustLevel | undefined
+  readonly allowPaths?: readonly string[] | undefined
+  readonly denyPaths?: readonly string[] | undefined
 }
 
 function freezePolicy(policy: TenantPatchPolicy): TenantPatchPolicy {
@@ -40,6 +53,8 @@ function freezePolicy(policy: TenantPatchPolicy): TenantPatchPolicy {
     allowPrimitivePaths: policy.allowPrimitivePaths,
     allowInternalPaths: policy.allowInternalPaths,
     allowTokenReferences: policy.allowTokenReferences,
+    ...(policy.allowPaths !== undefined ? { allowPaths: Object.freeze([...policy.allowPaths]) } : {}),
+    ...(policy.denyPaths !== undefined ? { denyPaths: Object.freeze([...policy.denyPaths]) } : {}),
   })
 }
 
@@ -69,7 +84,7 @@ export const TENANT_PATCH_POLICIES: Readonly<Record<TenantTrustLevel, TenantPatc
 
 /** Prototype-pollution keys. Own JSON properties with these names are rejected at every depth. */
 export const RESERVED_PATCH_KEYS = Object.freeze(['__proto__', 'constructor', 'prototype'] as const)
-export const RESERVED_PATCH_KEY_SET: ReadonlySet<string> = Object.freeze(new Set(RESERVED_PATCH_KEYS))
+export const RESERVED_PATCH_KEY_SET: ReadonlySet<string> = frozenSet(RESERVED_PATCH_KEYS)
 
 /**
  * Safe object-key alphabet for tenant JSON. Anchored with `(?![\\s\\S])` so JSON Schema
@@ -88,7 +103,7 @@ export const UNICODE_CONTROL_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202
  * Semantic color roles tenants may brand. Palette shades (`color.forest.600`) are primitive
  * and stay owner-controlled until `trusted`.
  */
-export const BRANDING_COLOR_ROLES: ReadonlySet<string> = new Set([
+export const BRANDING_COLOR_ROLES: ReadonlySet<string> = frozenSet([
   'bg',
   'fg',
   'text',
@@ -114,12 +129,30 @@ export const BRANDING_COLOR_ROLES: ReadonlySet<string> = new Set([
 ])
 
 /** Groups branding may touch (semantic colors, fonts, radii, logos). */
-export const BRANDING_GROUPS: ReadonlySet<string> = new Set(['color', 'font', 'fontWeight', 'radius', 'text'])
+export const BRANDING_GROUPS: ReadonlySet<string> = frozenSet(['color', 'font', 'fontWeight', 'radius', 'text'])
 
-export const PRIMITIVE_GROUPS: ReadonlySet<string> = new Set(['ref', 'primitive', 'palette', 'internal'])
+export const PRIMITIVE_GROUPS: ReadonlySet<string> = frozenSet(['ref', 'primitive', 'palette', 'internal'])
 
-export function resolveTenantPatchPolicy(trust: TenantTrustLevel = DEFAULT_TENANT_TRUST): TenantPatchPolicy {
-  return TENANT_PATCH_POLICIES[trust]
+export function resolveTenantPatchPolicy(
+  trustOrOptions: TenantTrustLevel | TenantPatchPolicyOptions = DEFAULT_TENANT_TRUST,
+): TenantPatchPolicy {
+  const trust =
+    typeof trustOrOptions === 'string'
+      ? trustOrOptions
+      : (trustOrOptions.trust ?? DEFAULT_TENANT_TRUST)
+  if (typeof trust !== 'string' || !Object.hasOwn(TENANT_PATCH_POLICIES, trust)) {
+    throw new ThemeonError('BAD_VALUE', `Unknown tenant trust policy "${String(trust)}"`)
+  }
+  const basePolicy = TENANT_PATCH_POLICIES[trust]
+  if (typeof trustOrOptions === 'string') return basePolicy
+  if (trustOrOptions.allowPaths === undefined && trustOrOptions.denyPaths === undefined) {
+    return basePolicy
+  }
+  return freezePolicy({
+    ...basePolicy,
+    ...(trustOrOptions.allowPaths !== undefined ? { allowPaths: trustOrOptions.allowPaths } : {}),
+    ...(trustOrOptions.denyPaths !== undefined ? { denyPaths: trustOrOptions.denyPaths } : {}),
+  })
 }
 
 export function isReservedPatchKey(key: string): boolean {
@@ -163,7 +196,7 @@ export function isInternalTokenPath(path: readonly string[]): boolean {
   return path.some((segment) => segment.startsWith('_') || segment === 'internal' || segment === 'private')
 }
 
-const SHADE_RE = /^\d{2,4}$/
+const SHADE_RE = /^\d{1,4}$/
 
 function isColorRole(segment: string): boolean {
   return BRANDING_COLOR_ROLES.has(segment) || /^on[A-Z][A-Za-z0-9]*$/.test(segment)
@@ -190,16 +223,45 @@ export function isBrandingPath(path: readonly string[]): boolean {
   return true
 }
 
-export type PatchPathDenial = 'internal' | 'primitive' | 'branding'
+export type PatchPathDenial = 'internal' | 'primitive' | 'branding' | 'denied'
+
+function matchesPathRuleList(dottedPath: string, rules: readonly string[] | undefined): boolean {
+  if (rules === undefined || rules.length === 0) return false
+  for (const rule of rules) {
+    if (rule === '*') return true
+    if (rule.endsWith('.*')) {
+      const prefix = rule.slice(0, -2)
+      if (dottedPath === prefix || dottedPath.startsWith(`${prefix}.`)) return true
+    } else if (dottedPath === rule || dottedPath.startsWith(`${rule}.`)) {
+      return true
+    }
+  }
+  return false
+}
+
+/** Single canonical patchability predicate shared by both `applyThemePatch` and `tenantThemeSchema`. */
+export function isPathPatchable(
+  path: readonly string[],
+  policy: TenantPatchPolicy,
+): { ok: true } | { ok: false; reason: PatchPathDenial } {
+  if (!policy.allowInternalPaths && isInternalTokenPath(path)) return { ok: false, reason: 'internal' }
+  const dotted = path.join('.')
+  if (matchesPathRuleList(dotted, policy.denyPaths)) return { ok: false, reason: 'denied' }
+  const explicitlyAllowed = matchesPathRuleList(dotted, policy.allowPaths)
+  if (!explicitlyAllowed && !policy.allowPrimitivePaths && isPrimitiveTokenPath(path)) {
+    return { ok: false, reason: 'primitive' }
+  }
+  if (!explicitlyAllowed && policy.trust === 'branding' && !isBrandingPath(path)) {
+    return { ok: false, reason: 'branding' }
+  }
+  return { ok: true }
+}
 
 export function inspectPatchPath(
   path: readonly string[],
   policy: TenantPatchPolicy,
 ): { ok: true } | { ok: false; reason: PatchPathDenial } {
-  if (!policy.allowInternalPaths && isInternalTokenPath(path)) return { ok: false, reason: 'internal' }
-  if (!policy.allowPrimitivePaths && isPrimitiveTokenPath(path)) return { ok: false, reason: 'primitive' }
-  if (policy.trust === 'branding' && !isBrandingPath(path)) return { ok: false, reason: 'branding' }
-  return { ok: true }
+  return isPathPatchable(path, policy)
 }
 
 /** JSON Schema `propertyNames` shared by every object node the tenant schema emits. */

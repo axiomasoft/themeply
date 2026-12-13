@@ -1,13 +1,14 @@
 import { relative, resolve } from 'node:path'
 import {
   buildGraph,
-  createCompiler,
+  compileTheme,
   diagnosticFromThemeonError,
   diagnosticFromUnknown,
   normalizeDsl,
   ThemeonError,
 } from '@themeon/core/compiler'
 import type { AliasesOption, CompileResult, Diagnostic, IrDocument, IrGraph } from '@themeon/core/compiler'
+import { KNOWN_ALIASES } from '../cli-flags'
 import { loadThemeConfig } from '../load-theme'
 
 export interface QueryContextOptions {
@@ -15,6 +16,7 @@ export interface QueryContextOptions {
   readonly config: string
   readonly refLayer?: 'referenced' | 'all' | 'inline' | undefined
   readonly aliases?: AliasesOption | undefined
+  readonly prefix?: string | undefined
 }
 
 export interface QueryContext {
@@ -25,8 +27,6 @@ export interface QueryContext {
   readonly compileError?: Diagnostic
 }
 
-const KNOWN_ALIASES = ['legacy-v0'] as const
-
 export function parseAliasesFlag(value: string | undefined): AliasesOption | undefined {
   if (value === undefined) return undefined
   if (!KNOWN_ALIASES.includes(value as (typeof KNOWN_ALIASES)[number])) {
@@ -35,7 +35,7 @@ export function parseAliasesFlag(value: string | undefined): AliasesOption | und
   return value as AliasesOption
 }
 
-/** Load theme config and compiler evidence without duplicating resolver logic in the CLI. */
+/** Load theme config and compiler evidence via `compileTheme` (single compiler source of truth). */
 export async function loadQueryContext(opts: QueryContextOptions): Promise<QueryContext> {
   const absConfig = resolve(opts.cwd, opts.config)
   const configRel = relative(opts.cwd, absConfig)
@@ -43,15 +43,14 @@ export async function loadQueryContext(opts: QueryContextOptions): Promise<Query
   const document = normalizeDsl(theme, configRel)
   const graph = buildGraph(document)
 
-  const compiler = createCompiler({
-    resolve: {
-      refLayer: opts.refLayer ?? 'referenced',
-      aliases: opts.aliases,
-    },
-  })
-
   try {
-    const compile = compiler.compile(theme)
+    const compile = compileTheme(theme, {
+      resolve: {
+        refLayer: opts.refLayer ?? 'referenced',
+        aliases: opts.aliases,
+        prefix: opts.prefix,
+      },
+    })
     return { configRel, document, graph, compile }
   } catch (error) {
     const compileError =

@@ -17,7 +17,7 @@ package also bridges to the [DTCG](https://www.designtokens.org/) interchange fo
 pnpm add @themeon/core
 ```
 
-ESM-only, Node `>= 22.18`.
+ESM-only, Node `>= 22.12`.
 
 ## Quickstart
 

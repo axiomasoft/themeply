@@ -5,6 +5,9 @@
   "includes": [
     "packages/core/src/resolve.ts",
     "packages/core/src/naming.ts",
+    "packages/core/src/define.ts",
+    "packages/core/src/css-safety.ts",
+    "packages/core/src/pipeline/compile.ts",
     "packages/core/src/patch.ts",
     "packages/core/src/patch-grammar.ts",
     "packages/core/src/patch-policy.ts",
@@ -50,6 +53,18 @@
     "packages/core/src/naming.ts": {
       "lines": 100,
       "branches": 100
+    },
+    "packages/core/src/define.ts": {
+      "lines": 96,
+      "branches": 89
+    },
+    "packages/core/src/css-safety.ts": {
+      "lines": 92,
+      "branches": 93
+    },
+    "packages/core/src/pipeline/compile.ts": {
+      "lines": 95,
+      "branches": 90
     },
     "packages/core/src/patch.ts": {
       "lines": 88.97,

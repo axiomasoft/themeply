@@ -73,19 +73,19 @@ interface SemanticModule {
     cwd: string
     oldConfig: string
     newConfig: string
-    format: 'json'
+    format: 'json' | 'github' | 'pretty'
   }) => Promise<{ exitCode: number; output: string }>
   runDoctor: (opts: {
     cwd: string
     config: string
     baseline?: string
-    format: 'json'
+    format: 'json' | 'github' | 'pretty'
   }) => Promise<{ exitCode: number; output: string }>
   runMigrate: (opts: {
     cwd: string
     fromConfig: string
     toConfig: string
-    format: 'json'
+    format: 'json' | 'github' | 'pretty'
   }) => Promise<{ exitCode: number; output: string }>
   CLI_SEMANTIC_SCHEMA_VERSION: number
 }
@@ -214,5 +214,66 @@ export default defineTheme({
     await mod.runDiff({ cwd, oldConfig: oldPath, newConfig: newPath, format: 'json' })
     await mod.runMigrate({ cwd, fromConfig: oldPath, toConfig: newPath, format: 'json' })
     expect(readFileSync(oldFull, 'utf8')).toBe(before)
+  })
+
+  it('handles composite text line-height diff cleanly without false double-counting', async () => {
+    const oldComposite = `import { defineTheme } from '@themeon/core'
+export default defineTheme({
+  base: {
+    color: { text: '#111111', bg: { page: '#ffffff' } },
+    text: { body: { size: '1rem', lineHeight: 1.5 } },
+  },
+})
+`
+    const newComposite = oldComposite.replace('lineHeight: 1.5', 'lineHeight: 1.75')
+    const { oldPath, newPath } = writePair(oldComposite, newComposite)
+    const { exitCode, output } = await mod.runDiff({ cwd, oldConfig: oldPath, newConfig: newPath, format: 'json' })
+    expect(exitCode).toBe(0)
+    const parsed = JSON.parse(output) as {
+      changes: { id: string; class: string; path?: string[]; before?: unknown; after?: unknown; evidence: { kind: string }[] }[]
+    }
+    const changed = parsed.changes.filter((c) => c.class === 'value.changed')
+    expect(changed.some((c) => c.id.includes('|lineHeight') && c.before === '1.5' && c.after === '1.75')).toBe(true)
+    expect(changed.filter((c) => c.evidence[0]?.kind === 'authored-ir')).toHaveLength(1)
+  })
+
+  it('produces deterministic change IDs invariant to metadata key order and object insertion order', async () => {
+    const oldOrderA = `import { defineTheme } from '@themeon/core'
+export default defineTheme({
+  base: {
+    color: { text: { value: '#111111', metadata: { b: 2, a: 1 } }, bg: { page: '#ffffff' } },
+    space: { md: '1rem', sm: '0.5rem' },
+  },
+})
+`
+    const newOrderB = `import { defineTheme } from '@themeon/core'
+export default defineTheme({
+  base: {
+    space: { sm: '0.5rem', md: '1rem' },
+    color: { bg: { page: '#ffffff' }, text: { value: '#111111', metadata: { a: 1, b: 2 } } },
+  },
+})
+`
+    const { oldPath, newPath } = writePair(oldOrderA, newOrderB)
+    const { exitCode, output } = await mod.runDiff({ cwd, oldConfig: oldPath, newConfig: newPath, format: 'json' })
+    expect(exitCode).toBe(0)
+    const parsed = JSON.parse(output) as { summary: { total: number }; changes: unknown[] }
+    expect(parsed.summary.total).toBe(0)
+    expect(parsed.changes).toHaveLength(0)
+
+    const changedA = oldOrderA
+    const changedB = newOrderB.replace("md: '1rem'", "md: '1.25rem'").replace("text: { value: '#111111'", "text: { value: '#222222'")
+    const pair1 = writePair(changedA, changedB)
+    const run1 = await mod.runDiff({ cwd, oldConfig: pair1.oldPath, newConfig: pair1.newPath, format: 'json' })
+    const run2 = await mod.runDiff({ cwd, oldConfig: pair1.oldPath, newConfig: pair1.newPath, format: 'json' })
+    expect(run1.output).toBe(run2.output)
+  })
+
+  it('emits GitHub workflow annotations in --format github on breaking changes', async () => {
+    const { oldPath, newPath } = writePair(BASE_CONFIG, REMOVED_TOKEN_CONFIG)
+    const { exitCode, output } = await mod.runDiff({ cwd, oldConfig: oldPath, newConfig: newPath, format: 'github' })
+    expect(exitCode).toBe(1)
+    expect(output).toContain('::error ')
+    expect(output).toContain('token.removed')
   })
 })

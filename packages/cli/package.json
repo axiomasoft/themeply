@@ -1,7 +1,7 @@
 {
   "name": "@themeon/cli",
   "version": "0.0.0",
-  "description": "ThemeOn design-token CLI: init/build/check — scaffold theme.config.ts, compile it to tokens.css (+ optional Tailwind bridge), lint token coverage/contrast/hardcoded values.",
+  "description": "ThemeOn design-token CLI: init, build, AST-based check, JSON schema emission, and inspect/explain/graph/diff/doctor/migrate commands.",
   "keywords": [
     "design-tokens",
     "cli",
@@ -9,6 +9,12 @@
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",
@@ -40,9 +46,12 @@
     "@themeon/core": "workspace:*",
     "@themeon/tailwind": "workspace:*",
     "@themeon/colors": "workspace:*",
+    "@vue/compiler-sfc": "catalog:",
     "citty": "catalog:",
     "consola": "catalog:",
     "jiti": "catalog:",
+    "postcss": "catalog:",
+    "postcss-value-parser": "catalog:",
     "tinyglobby": "catalog:"
   },
   "devDependencies": {

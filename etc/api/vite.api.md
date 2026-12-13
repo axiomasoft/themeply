@@ -6,14 +6,16 @@
 
 <!-- types: ./dist/index.d.ts -->
 
+### File `dist/index.d.ts`
+
 ```dts
-import { Plugin } from "vite";
+import { ThemeInitScriptOptions } from "@themeon/core/anti-fouc";
 import { ResolveOptions, SerializeCssOptions } from "@themeon/core/compiler";
-import { ThemeInitScriptOptions } from "@themeon/vue/anti-fouc";
+import { Plugin } from "vite";
 import { ThemeDefinition } from "@themeon/core/authoring";
 
 //#region src/types.d.ts
-/** Disk artifacts for PHP/Laravel consumers (P3.3). */
+/** Disk artifacts for server/CSP consumers (manifest, CSS file, CSP hashes). */
 interface ThemeonArtifactsOptions {
   /** Output directory relative to Vite root. Default `.themeon`. */
   dir?: string | undefined;
@@ -23,70 +25,93 @@ interface ThemeonArtifactsOptions {
   cspFile?: string | undefined;
   /** Trailing debounce for watch/HMR artifact writes. Default `50` ms. */
   debounceMs?: number | undefined;
+  /**
+   * Emit `csp.json` even when HTML `<script>` injection (`injectFouc`) is disabled,
+   * e.g. for server-rendered layouts that embed `script.content` and CSP hashes directly.
+   */
+  csp?: boolean | ThemeInitScriptOptions | undefined;
+}
+interface ViteFoucOptions extends ThemeInitScriptOptions {
+  /** Optional CSP `nonce` attribute added to the injected anti-FOUC `<script>` tag. */
+  readonly nonce?: string | undefined;
 }
 interface ThemeonViteOptions {
   /**
-   * Тема (обязательна) — либо готовое определение, либо (async-)фабрика, вызываемая на каждый
-   * `load()` виртуального модуля (перечитывает актуальное состояние при HMR).
+   * Theme definition or (async) factory invoked on initial load and HMR updates.
    */
   theme: ThemeDefinition | (() => ThemeDefinition | Promise<ThemeDefinition>);
   /**
-   * Абсолютные/нормализуемые пути файлов, изменение которых триггерит HMR виртуального модуля.
-   * Без этой опции HMR не активен — тема живёт целиком в конфиге и меняется через рестарт Vite.
+   * Files whose updates trigger HMR invalidation for the virtual theme module.
    */
   tokensFiles?: string[] | undefined;
-  /** Опции резолвера ядра (`resolveTheme`), проброс как есть. */
+  /** Resolver options forwarded to `compileTheme`. */
   resolve?: ResolveOptions | undefined;
-  /** Опции сериализатора ядра (`serializeThemeCss`), проброс как есть. */
+  /** CSS serializer options forwarded to `compileTheme`. */
   serialize?: SerializeCssOptions | undefined;
-  /** Id виртуального модуля. Default `'virtual:themeon.css'`. */
+  /** Optional cache key forwarded to `compileTheme` when custom alias rules are passed. */
+  aliasesCacheKey?: string | undefined;
+  /** Virtual module ID. Default `'virtual:themeon.css'`. */
   virtualId?: string | undefined;
   /**
-   * CSS-first канал для проектов без JS-энтри (напр. Laravel Blade): плагин пишет CSS темы в
-   * реальный файл на диске и алиасит `virtualId` на него (`resolve.alias`) — документированный
-   * `@import 'virtual:themeon.css'` в CSS остаётся рабочим, потому что резолвится как обычный
-   * файл, а не virtual-модуль (virtual-модули в CSS `@import` не резолвятся — Blocker #1,
-   * `findings/P8-vite-channel-hmr.md`). ДОПОЛНИТЕЛЬНАЯ опция, канон — `import` из JS (см. выше).
-   * `true` — дефолтный путь `<root>/.themeon/theme.css`; объект — кастомный относительный путь.
+   * Writes CSS to disk and aliases `virtualId` to it for CSS `@import` compatibility.
+   * `true` writes to `<root>/.themeon/theme.css`; object customizes the relative path.
    */
   cssImport?: boolean | {
     file?: string;
   } | undefined;
   /**
-   * Вставить анти-FOUC скрипт (`themeInitScript`, единый генератор P3.2) в `index.html` через
-   * `transformIndexHtml`. `true` — с дефолтными опциями скрипта, объект — проброс опций.
+   * Inject anti-FOUC inline `<script>` into HTML via `transformIndexHtml`.
+   * `true` uses default script options; an object customizes options and optional `nonce`.
    */
-  injectFouc?: boolean | ThemeInitScriptOptions | undefined;
+  injectFouc?: boolean | ViteFoucOptions | undefined;
   /**
-   * Emit PHP-readable `manifest.json` (+ optional `csp.json` when `injectFouc` is set) under
-   * `.themeon/`. Defaults to `true` when `cssImport` is enabled; otherwise `false`.
+   * Emit machine-readable `manifest.json` (and optional `csp.json`) under `.themeon/`.
+   * Defaults to `true` when `cssImport` is enabled; otherwise `false`.
    */
   artifacts?: boolean | ThemeonArtifactsOptions | undefined;
 }
 //#endregion
 //#region src/index.d.ts
-/** Создаёт Vite-плагин ThemeOn: виртуальный CSS темы + HMR + опц. анти-FOUC. */
+/** Creates the ThemeOn Vite plugin with single-flight HMR, virtual CSS module, and CSP artifacts. */
 declare function themeon(options: ThemeonViteOptions): Plugin;
 //#endregion
-export { type ThemeonArtifactsOptions, type ThemeonViteOptions, themeon };
+export { type ThemeonArtifactsOptions, type ThemeonViteOptions, type ViteFoucOptions, themeon };
 ```
 
 ## Export `./client`
 
 <!-- types: ./client.d.ts -->
 
+### File `client.d.ts`
+
 ```dts
 /**
- * Ambient types for ThemeOn Vite virtual modules (P3.3).
+ * Ambient types for ThemeOn Vite virtual CSS modules.
  *
  * @example
  * ```ts
  * /// <reference types="@themeon/vite/client" />
  * import themeCss from 'virtual:themeon.css'
+ * import inlineCss from 'virtual:themeon.css?inline'
  * ```
  */
 declare module 'virtual:themeon.css' {
   const css: string
   export default css
+}
+
+declare module 'virtual:themeon.css?inline' {
+  const css: string
+  export default css
+}
+
+declare module 'virtual:themeon.css?raw' {
+  const css: string
+  export default css
+}
+
+declare module 'virtual:themeon.css?url' {
+  const url: string
+  export default url
 }
 ```

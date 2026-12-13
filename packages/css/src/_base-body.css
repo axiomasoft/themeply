@@ -1,12 +1,5 @@
 /*
- * Типографика тегов строго на контракт-переменных (`contract.ts`) с литеральным
- * fallback на каждом `var()` (P-D19). Имена companion-переменных line-height —
- * double-dash, обязаны совпадать с выводом `formatTextVarNames` core (P1.3):
- * см. `packages/core/src/naming.ts` — базовое имя размера БЕЗ суффикса `-size`
- * (`--text-2xl`, не `--text-2xl-size`), companion `--text-2xl--line-height`.
- *
- * Приватный partial (не entry, без собственного @import "./layers.css") — см. пояснение
- * в `_reset-body.css` про причину разделения на body-partial + тонкий entry.
+ * Base element typography driven strictly by `CSS_CONTRACT` variables and literal fallbacks.
  */
 @layer themeon.base {
   body {
@@ -17,18 +10,14 @@
     background-color: var(--color-bg-page, oklch(0.99 0.002 260));
   }
 
-  /*
-   * font-weight объявлен явно (P8.7, findings §1.4 п.3): Tailwind Preflight несёт
-   * `h1..h6 { font-weight: inherit }` в author-origin, которое бьёт UA-дефолт (700)
-   * НЕЗАВИСИМО от порядка слоёв — слои переупорядочивают только правила одного origin,
-   * а не author-vs-UA. Без этой строки заголовки остаются 400 даже при рабочем рецепте
-   * соседства (`layers-tailwind.css`), потому что снаружи нечему их перебить.
-   */
-  h1, h2, h3, h4 { text-wrap: balance; font-weight: 700; }
+  /* Explicit font-weight protects headings when Tailwind Preflight resets UA defaults. */
+  h1, h2, h3, h4, h5, h6 { text-wrap: balance; font-weight: 700; }
   h1 { font-size: var(--text-4xl, 2.5rem); line-height: var(--text-4xl--line-height, 1.15); }
   h2 { font-size: var(--text-3xl, 1.875rem); line-height: var(--text-3xl--line-height, 1.2); }
   h3 { font-size: var(--text-2xl, 1.5rem); line-height: var(--text-2xl--line-height, 1.25); }
   h4 { font-size: var(--text-xl, 1.25rem); line-height: var(--text-xl--line-height, 1.3); }
+  h5 { font-size: var(--text-lg, 1.125rem); line-height: var(--text-lg--line-height, 1.5); }
+  h6 { font-size: var(--text-base, 1rem); line-height: var(--text-base--line-height, 1.6); }
 
   p { text-wrap: pretty; }
 

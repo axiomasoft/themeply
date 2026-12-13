@@ -65,11 +65,27 @@ function renderMigratePretty(payload: MigratePayload): string {
   return `${lines.join('\n')}\n`
 }
 
+function renderGithubChanges(payload: SemanticPayload): string[] {
+  if (payload.command === 'doctor') return []
+  const lines: string[] = []
+  for (const change of payload.changes) {
+    if (change.safety !== 'breaking') continue
+    const where = change.path ? pathLabel(change.path) : 'theme'
+    const theme = change.theme ? ` [${change.theme}]` : ''
+    lines.push(`::error title=${change.class}::Breaking ${change.class} at ${where}${theme}`)
+  }
+  return lines
+}
+
 export function formatSemanticPayload(payload: SemanticPayload, format: CliOutputFormat): string {
   if (format === 'json') return stableStringify(payload)
   if (format === 'github') {
-    if (payload.diagnostics.length === 0) return ''
-    return `${formatDiagnostics(payload.diagnostics, 'github')}\n`
+    const parts: string[] = []
+    if (payload.diagnostics.length > 0) {
+      parts.push(formatDiagnostics(payload.diagnostics, 'github'))
+    }
+    parts.push(...renderGithubChanges(payload))
+    return parts.length > 0 ? `${parts.join('\n')}\n` : ''
   }
   if (payload.command === 'diff') return renderDiffPretty(payload)
   if (payload.command === 'doctor') return renderDoctorPretty(payload)

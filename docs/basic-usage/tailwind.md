@@ -1,7 +1,6 @@
 # @themeon/tailwind
 
-Tailwind v4 bridge: `@theme reference` block so `[data-theme]` swaps reach generated
-utilities.
+Tailwind v4 bridge: `@theme reference` (unprefixed) or `@theme inline` (prefixed) block so `[data-theme]` swaps reach generated utilities.
 
 ## Main exports
 
@@ -34,4 +33,4 @@ const bridgeCss = tailwindBridge(resolved)
 `@theme reference` never emits the referenced variables into `:root, :host`, so import order
 between `bridge.css`, `tokens.css` and `tailwindcss` doesn't matter.
 
-Full API & options → [`packages/tailwind/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/tailwind#readme).
+Full API & options → [`packages/tailwind/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/tailwind#readme).

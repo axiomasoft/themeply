@@ -4,7 +4,7 @@
  * Same implementations as the root entry. Does not re-export IR normalizers
  * (`normalizeDsl` / `normalizeDtcg`) or `TOKEN_BRAND`.
  */
-export { defineTokens, defineTheme } from '../define'
+export { defineTokens, defineTheme, themeNames } from '../define'
 export type { ThemeConfig } from '../define'
 export { isToken } from '../types'
 export type {

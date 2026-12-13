@@ -48,4 +48,65 @@ describe('checkHardcode', () => {
 
     expect(findings.filter((f) => f.rule === 'hardcode')).toHaveLength(2)
   })
+
+  it('ignores CSS comments, @media width queries, and url(#clip) fragments', () => {
+    const findings = checkHardcode([
+      src([
+        '/* .commented { color: #ff0000; padding: 24px; } */',
+        '@media (min-width: 768px) { .a { clip-path: url(#clip); margin: 0px; } }',
+      ].join('\n')),
+    ])
+
+    expect(findings).toHaveLength(0)
+  })
+
+  it('detects 4/8-digit hex, fractional px, hwb/lab/color-mix', () => {
+    const findings = checkHardcode([
+      src('.x{color:#cafe;outline-color:#11223344;border-width:0.5px;background:hwb(120 10% 20%);fill:lab(50% 40 20);stroke:color-mix(in oklch, red, blue)}'),
+    ])
+
+    expect(findings.some((f) => f.message === 'hardcoded hex #cafe')).toBe(true)
+    expect(findings.some((f) => f.message === 'hardcoded hex #11223344')).toBe(true)
+    expect(findings.some((f) => f.message === 'hardcoded px value 0.5px')).toBe(true)
+    expect(findings.filter((f) => f.message.startsWith('hardcoded color literal')).length).toBe(3)
+  })
+
+  it('suppresses next declaration only with reasoned /* themeon-ignore: <reason> */', () => {
+    const findings = checkHardcode([
+      src([
+        '.a {',
+        '  /* themeon-ignore: legacy hairline separator */',
+        '  color: #123456;',
+        '  border-color: #abcdef; /* themeon-ignore: inline exception */',
+        '}',
+        '.b {',
+        '  /* themeon-ignore */',
+        '  color: #654321;',
+        '}',
+      ].join('\n')),
+    ])
+
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toMatchObject({ message: 'hardcoded hex #654321', line: 8 })
+  })
+
+  it('extracts .vue <style> hardcode with accurate line numbers', () => {
+    const vue = [
+      '<template><div class="a" /></template>',
+      '<style>',
+      '.a { padding: 12px; }',
+      '</style>',
+    ].join('\n')
+    const findings = checkHardcode([src(vue, 'src/Panel.vue')])
+
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        level: 'warning',
+        rule: 'hardcode',
+        message: 'hardcoded px value 12px',
+        file: 'src/Panel.vue',
+        line: 3,
+      }),
+    )
+  })
 })

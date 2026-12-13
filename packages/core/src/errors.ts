@@ -1,3 +1,5 @@
+import type { Diagnostic } from './diagnostics/types'
+
 /** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
 export const THEMEON_ERROR_CODES = [
   'CYCLE', // циклическая ссылка токенов
@@ -18,13 +20,16 @@ export const THEMEON_ERROR_CODES = [
   'EXTENSION_COLLISION', // two instance-scoped extensions share stage+capability+name
   'EXTENSION_CACHE', // extension or custom alias rule missing cache contribution
   'EXTENSION_ASYNC', // async extension hook rejected by the sync-first compiler
+  'VALIDATION_FAILED', // compiler validate or validate-output extension emitted blocking error diagnostics
 ] as const
 
 export type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number]
 
 export interface ThemeonErrorOptions {
-  readonly path?: readonly string[]
-  readonly hint?: string
+  readonly path?: readonly string[] | undefined
+  readonly hint?: string | undefined
+  readonly cause?: unknown | undefined
+  readonly diagnostics?: readonly Diagnostic[] | undefined
 }
 
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
@@ -32,12 +37,16 @@ export class ThemeonError extends Error {
   readonly code: ThemeonErrorCode
   readonly path?: readonly string[]
   readonly hint?: string
+  readonly diagnostics?: readonly Diagnostic[]
 
   constructor(code: ThemeonErrorCode, message: string, options: ThemeonErrorOptions = {}) {
-    super(message)
+    super(message, options.cause !== undefined ? { cause: options.cause } : undefined)
     this.name = 'ThemeonError'
     this.code = code
     if (options.path !== undefined) this.path = Object.freeze([...options.path])
     if (options.hint !== undefined) this.hint = options.hint
+    if (options.diagnostics !== undefined) {
+      this.diagnostics = Object.freeze([...options.diagnostics])
+    }
   }
 }

@@ -24,6 +24,7 @@ import type { CheckOptions } from './commands/check'
  */
 const jiti = createJiti(import.meta.url, {
   nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  sourceMaps: true,
 })
 
 interface BuildModule {

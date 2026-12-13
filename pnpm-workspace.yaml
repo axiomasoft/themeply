@@ -7,6 +7,9 @@ allowBuilds:
   esbuild: true
 catalog:
   vue: 3.5.39
+  "@vue/compiler-sfc": 3.5.39
+  postcss: 8.5.35
+  "postcss-value-parser": 4.2.0
   tailwindcss: 4.3.2
   "@tailwindcss/vite": 4.3.2
   "@tailwindcss/node": 4.3.2
@@ -29,6 +32,8 @@ catalog:
   typescript: 6.0.3
   tsdown: 0.22.3
   vitest: 4.1.10
+  jsdom: 29.1.1
+  unbuild: 3.6.1
   fast-check: 4.10.2
   "@stryker-mutator/core": 10.0.0
   "@stryker-mutator/vitest-runner": 10.0.0
@@ -62,3 +67,5 @@ minimumReleaseAgeExclude:
   - oxlint@1.73.0
   - colorjs.io@0.7.0
   - fast-check@4.10.2
+overrides:
+  postcss: '>=8.5.35'

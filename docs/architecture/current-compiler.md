@@ -21,7 +21,8 @@ compatibility adapter used inside the pipeline and by legacy call sites.
 | Diagnostics | `diagnostics/` | Structured codes + format adapters |
 | DTCG | `dtcg/` | Import/export + DTCG diagnostics |
 | Tenant | `patch*.ts`, `patch-policy.ts`, `schema.ts` | Untrusted JSON envelope |
-| Delivery formats | `formats/vite-delivery.ts` | Manifest + CSP artifact builders |
+| Delivery formats | `formats/vite-delivery.ts` | Manifest + CSP artifact builders (`@themeon/core/delivery`) |
+| Anti-FOUC | `anti-fouc/index.ts` | Zero-dep `themeInitScript` + `resolveThemePreference` (`@themeon/core/anti-fouc`) |
 | Public | `index.ts`, `public/*.ts` | Root + subpath exports |
 
 `TOKEN_BRAND` stays package-internal (not on root export).
@@ -36,11 +37,11 @@ build tooling (Vite, Nuxt, CLI) and `./runtime` in browser code.
 | Package | Typical imports |
 |:--|:--|
 | `cli` | `compiler`, `tenant`, diagnostics |
-| `vite` | `compiler`, manifest writers |
-| `nuxt` | `compiler`, serialize |
-| `vue` | `runtime` |
+| `vite` | `compiler`, `delivery`, `anti-fouc` |
+| `nuxt` | `compiler`, `serialize`, `anti-fouc` |
+| `vue` | `runtime`, `anti-fouc` |
 | `css`, `tailwind` | root define/resolve/serialize |
-| `naive` | `ResolvedTheme` types, errors |
+| `naive` | `ResolvedTheme` types, errors, `@themeon/colors` |
 
 Executable inventory: `packages/core/src/characterization.test.ts`.
 

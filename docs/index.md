@@ -12,7 +12,7 @@ hero:
       link: /introduction/why-themeon
     - theme: alt
       text: GitHub
-      link: https://github.com/axioma-studio/themeon
+      link: https://github.com/axiomasoft/themeon
 ---
 
 ## What's in the box
@@ -24,7 +24,7 @@ Author tokens in TypeScript (`@themeon/core`) — `ref`/`sys`/`comp` model, reso
 engine, CSS/DTCG serializers, runtime applier. Zero runtime deps.
 
 **🎨 OKLCH color scales**
-Seed → 12-step OKLCH scale (Radix-shaped) with an APCA contrast gate (`@themeon/colors`).
+Seed → 12-step OKLCH scale generator with WCAG 2.2 AA and advisory APCA contrast gate (`@themeon/colors`).
 
 **🏗️ CSS foundation**
 `@layer` cascade, reset, base typography, layout composition, component skeletons
@@ -35,7 +35,7 @@ Seed → 12-step OKLCH scale (Radix-shaped) with an APCA contrast gate (`@themeo
 (`@themeon/vue`, `@themeon/nuxt`, `@themeon/vite`).
 
 **🧩 Naive UI adapter**
-`toNative(resolved)` → `GlobalThemeOverrides`, so a component library actually respects your
+`toNaive(resolved)` → `GlobalThemeOverrides`, so component libraries actually respect your
 tokens (`@themeon/naive`).
 
 **🛠️ CLI**
@@ -95,9 +95,9 @@ onMounted(() => init())
 | Typed token authoring (TS, compile-time checked) | ✅ | ❌ | ❌ |
 | Runtime theme/tenant switching without rebuild | ✅ | ⚠️ manual | ⚠️ manual |
 | UI-library adapters (Naive UI) | ✅ | ❌ | ❌ |
-| APCA contrast-gated color scale generator | ✅ | ❌ | ❌ |
+| OKLCH contrast-gated color scale generator | ✅ | ❌ | ❌ |
 | CSS foundation (`@layer`, reset, layout primitives) | ✅ | ❌ | ⚠️ utilities only |
 
-No direct competitor covers the same ground (RAG pass 2026-07-07, [`R-01..R-07`](https://github.com/axioma-studio/themeon/tree/main/plans/archive/2026.07.12-BASE/20_research)) — the closest, TokiForge, stops at token compilation and ships no adapters to component libraries.
+No direct competitor covers the same ground (see [Architecture docs](/architecture/)) — the closest, TokiForge, stops at token compilation and ships no adapters to component libraries.
 
 → [Why ThemeOn →](/introduction/why-themeon)

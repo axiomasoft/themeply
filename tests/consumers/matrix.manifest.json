@@ -93,6 +93,31 @@
         "tailwindcss": "4.3.2"
       },
       "steps": ["install", "tailwind-compile"]
+    },
+    {
+      "id": "cli-packed",
+      "title": "Packed @themeon/cli binary smoke + exit codes",
+      "fixture": "cli-packed",
+      "resolver": "nodenext",
+      "dependencies": {
+        "@themeon/cli": "0.0.0",
+        "@themeon/core": "0.0.0"
+      },
+      "steps": ["install", "node-smoke"]
+    },
+    {
+      "id": "naive-adapter",
+      "title": "Naive UI adapter (@themeon/naive + naive-ui)",
+      "fixture": "naive-adapter",
+      "resolver": "bundler",
+      "dependencies": {
+        "@themeon/naive": "0.0.0",
+        "@themeon/core": "0.0.0",
+        "naive-ui": "2.44.1",
+        "vue": "3.5.39",
+        "typescript": "6.0.3"
+      },
+      "steps": ["install", "typecheck", "node-smoke"]
     }
   ]
 }

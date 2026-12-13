@@ -44,4 +44,27 @@ describe('ThemeonError', () => {
     expect(err.hint).toBe('Shorten the value')
     expect(Object.isFrozen(err.path)).toBe(true)
   })
+
+  test('omitted options do not define optional properties while cause and diagnostics are preserved when supplied', () => {
+    const plain = new ThemeonError('BAD_VALUE', 'bad')
+    expect('cause' in plain).toBe(false)
+    expect(plain.cause).toBeUndefined()
+    expect(plain.hint).toBeUndefined()
+    expect(plain.path).toBeUndefined()
+    expect(plain.diagnostics).toBeUndefined()
+
+    const rootCause = new Error('root failure')
+    const detailed = new ThemeonError('VALIDATION_FAILED', 'failed', {
+      cause: rootCause,
+      hint: 'fix it',
+      path: ['color', 'a'],
+      diagnostics: [{ code: 'THEMEON_X', severity: 'error', message: 'm' }],
+    })
+    expect(detailed.cause).toBe(rootCause)
+    expect(detailed.hint).toBe('fix it')
+    expect(detailed.path).toEqual(['color', 'a'])
+    expect(Object.isFrozen(detailed.path)).toBe(true)
+    expect(detailed.diagnostics).toHaveLength(1)
+    expect(Object.isFrozen(detailed.diagnostics)).toBe(true)
+  })
 })

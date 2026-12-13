@@ -1,8 +1,6 @@
 # Architecture documentation
 
-Durable descriptions of ThemeOn's compiler, packages, and machine contracts. These pages
-**outlive** execution plans under `plans/`; when behavior changes, update the doc named here
-and its owning tests in the same change.
+Durable descriptions of ThemeOn's compiler, packages, and machine contracts. When behavior changes, update the doc named here and its owning tests in the same change.
 
 ## Index
 
@@ -25,10 +23,9 @@ and its owning tests in the same change.
 
 Immutable design decisions for IR live under [ADR index](/adr/).
 
-## Plan decisions
+## Cross-cutting architecture notes
 
-Accepted cross-cutting decisions (D1–D9) are recorded in the
-[compiler-hardening plan decisions folder](https://github.com/axioma-studio/themeon/tree/main/plans/2026.09.19-%E2%84%961-THEMEON-COMPILER-HARDENING/decisions).
+Key architectural invariants (IR contracts, zero-runtime-dep core, internal-only testing/stylelint kits, and CI/release trust) are summarized across the table above and in [ADR index](/adr/).
 
 ## Drift check
 

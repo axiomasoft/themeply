@@ -214,6 +214,34 @@ describe('BAD_SEED — fail-closed', () => {
       expect((error as ColorsError).code).toBe('BAD_SEED')
     }
   })
+  test('rejects translucent seed (alpha < 1) with BAD_SEED', () => {
+    expect(() => generateScale('rgba(0, 128, 80, 0.5)')).toThrowError(ColorsError)
+    try {
+      generateScale('rgba(0, 128, 80, 0.5)')
+      expect.unreachable()
+    } catch (error) {
+      expect(error).toBeInstanceOf(ColorsError)
+      expect((error as ColorsError).code).toBe('BAD_SEED')
+    }
+  })
+
+  test('accepts CSS Color 4 seed formats (hsl, hwb, lab, lch, oklab)', () => {
+    for (const seed of [
+      'hsl(155 60% 45%)',
+      'hwb(155 15% 30%)',
+      'lab(60 -35 20)',
+      'lch(60 40 155)',
+      'oklab(0.6 -0.1 0.08)',
+    ]) {
+      const scale = generateScale(seed)
+      expect(scale).toHaveLength(12)
+      for (const step of scale) {
+        const match = /oklch\([^ ]+ ([^ ]+) /.exec(step.css)
+        expect(match).not.toBeNull()
+        expect(step.c).toBeCloseTo(Number(match![1]), 4)
+      }
+    }
+  })
 })
 
 describe.each(OUT_OF_BAND_SEEDS)('I9: seed вне полосы solid-роли — %s', (seed) => {

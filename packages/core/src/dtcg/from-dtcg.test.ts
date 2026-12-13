@@ -3,6 +3,8 @@ import { defineConfig, parse } from '@terrazzo/parser'
 import { fromDTCG } from './from-dtcg'
 import { toDTCG } from './to-dtcg'
 import { defineTheme, defineTokens } from '../define'
+import { ThemeonError } from '../errors'
+import { compileTheme } from '../pipeline/compile'
 import { resolveTheme } from '../resolve'
 import { isToken } from '../types'
 import type { DTCGDocument } from './types'
@@ -355,18 +357,10 @@ describe('round-trip ядра', () => {
     const back = fromDTCG(toDTCG(def).files)
     expect(back.warnings).toEqual([])
 
-    // P8.11: `text` эмитится примитивами (`fontSize`/`lineHeight`), не `typography` (модель
-    // ThemeOn не несёт 5 полей §9.8) — импорт видит два отдельных токена группы, а не композит,
-    // отсюда `--text-2xl-font-size`/`--text-2xl-line-height` вместо `--text-2xl`/`--text-2xl--line-height`
-    // (композитный round-trip `text` — предмет P8.12, здесь важна СТАБИЛЬНОСТЬ остальных типов).
     const original = resolveTheme(def, { refLayer: 'referenced' })
     const roundTripped = resolveTheme(back.definition, { refLayer: 'referenced' })
-    const { '--text-2xl': _origText, '--text-2xl--line-height': _origLh, ...restOriginal } = original.vars
-    const { '--text-2xl-font-size': roundFontSize, '--text-2xl-line-height': roundLh, ...restRoundTripped } =
-      roundTripped.vars
-    expect(restRoundTripped).toEqual(restOriginal)
-    expect(roundFontSize).toBe(_origText)
-    expect(String(roundLh)).toBe(String(_origLh))
+    expect(roundTripped.vars).toEqual(original.vars)
+    expect(roundTripped.themes).toEqual(original.themes)
   })
 
   test('round-trip сохраняет var-chain ссылки в базе', () => {
@@ -378,5 +372,126 @@ describe('round-trip ядра', () => {
     const vars = resolveTheme(back.definition).vars
     expect(vars['--color-link']).toBe('var(--color-brand-base)')
     expect(vars['--color-brand-base']).toBe('#3ab7bf')
+  })
+
+  test('Phase 4 locks: explicit $type (N07), scoped metadata (N08), dotted paths (N09), text/schemes lossless round-trip (N10, F05)', () => {
+    // N07: explicit $type preserved under custom group, top-level scalar token rejected with DTCG_PARSE
+    const customTyped = fromDTCG({
+      brand: { weight: { $type: 'fontWeight', $value: 700 } },
+    })
+    expect(customTyped.document.tokens[0]?.type).toBe('fontWeight')
+    expect(resolveTheme(customTyped.definition).tokens[0]?.type).toBe('fontWeight')
+    expect(() => fromDTCG({ primary: { $type: 'color', $value: '#f00' } })).toThrow(ThemeonError)
+    try {
+      fromDTCG({ primary: { $type: 'color', $value: '#f00' } })
+    } catch (e) {
+      expect((e as ThemeonError).code).toBe('DTCG_PARSE')
+    }
+
+    // N08 + F05: scoped metadata stays separate between base and dark theme and survives compileTheme/toDTCG
+    const imported = fromDTCG({
+      'base.tokens.json': {
+        color: {
+          bg: {
+            $type: 'color',
+            $value: '#ffffff',
+            $description: 'Base background',
+            $deprecated: 'Use color.surface',
+          },
+        },
+      },
+      'dark.tokens.json': {
+        color: {
+          bg: {
+            $type: 'color',
+            $value: '#111111',
+            $description: 'Dark background',
+          },
+        },
+      },
+    })
+    expect(imported.document.tokens[0]?.metadata.description).toBe('Base background')
+    expect(imported.document.tokens[0]?.metadata.deprecated).toBe('Use color.surface')
+    expect(imported.document.themes.dark?.[0]?.metadata.description).toBe('Dark background')
+
+    const compiled = compileTheme(imported.definition)
+    expect(compiled.document.tokens[0]?.metadata.description).toBe('Base background')
+    expect(compiled.document.themes.dark?.[0]?.metadata.description).toBe('Dark background')
+
+    const reExported = toDTCG(imported.definition, { resolverFile: false })
+    type ExportTokenShape = { $description?: string; $deprecated?: string }
+    const baseBg = (reExported.files['base.tokens.json'] as { color: { bg: ExportTokenShape } }).color.bg
+    const darkBg = (reExported.files['dark.tokens.json'] as { color: { bg: ExportTokenShape } }).color.bg
+    expect(baseBg.$description).toBe('Base background')
+    expect(baseBg.$deprecated).toBe('Use color.surface')
+    expect(darkBg.$description).toBe('Dark background')
+
+    // N09: ['space', '1.5'] and ['space', '1', '5'] never conflate in export/import
+    const dottedDef = defineTheme({
+      base: {
+        space: {
+          '1.5': '0.375rem',
+          '1': { '5': '0.5rem' },
+        },
+      },
+    })
+    const dottedOut = toDTCG(dottedDef)
+    const dottedImported = fromDTCG(dottedOut.files)
+    const importedPaths = dottedImported.document.tokens.map((t) => t.path)
+    expect(importedPaths).toContainEqual(['space', '1', '5'])
+    expect(importedPaths).toContainEqual(['space', '1.5'])
+    expect(() => resolveTheme(dottedImported.definition)).toThrow(/NAME_COLLISION|--spacing-1-5/)
+
+    // Intra-theme alias resolution (both base-overridden target and theme-local helper)
+    const intraTheme = fromDTCG(
+      {
+        'base.tokens.json': {
+          color: {
+            bg: { page: { $type: 'color', $value: '#ffffff' } },
+            surface: { $type: 'color', $value: '#fafafa' },
+            card: { $type: 'color', $value: '#f5f5f5' },
+          },
+        },
+        'dark.tokens.json': {
+          color: {
+            bg: { page: { $type: 'color', $value: '#111111' } },
+            surface: { $type: 'color', $value: '{color.bg.page}' },
+            localHelper: { $type: 'color', $value: '#222222' },
+            card: { $type: 'color', $value: '{color.localHelper}' },
+          },
+        },
+      },
+      { base: 'base.tokens.json', themes: { dark: 'dark.tokens.json' } },
+    )
+    const darkResolved = resolveTheme(intraTheme.definition).themes.dark
+    expect(darkResolved?.find((t) => t.varName === '--color-surface')?.value).toBe('#111111')
+    expect(darkResolved?.find((t) => t.varName === '--color-card')?.value).toBe('#222222')
+
+    // N10: full round-trip with text + shadow + gradient + custom schemes has zero DTCG_LOSSY_IMPORT errors
+    const rich = defineTheme({
+      base: {
+        text: { body: { size: '1rem', lineHeight: 1.5 } },
+        shadow: { sm: '0 1px 2px rgba(0, 0, 0, 0.1)' },
+        color: { bg: '#ffffff' },
+      },
+      themes: {
+        brand: { color: { bg: '#f8fafc' } },
+      },
+      schemes: { base: 'light', brand: 'light' },
+    })
+    const backRich = fromDTCG(toDTCG(rich).files)
+    expect(backRich.warnings).toEqual([])
+    expect(resolveTheme(backRich.definition).vars).toEqual(resolveTheme(rich).vars)
+    expect(resolveTheme(backRich.definition).schemes).toEqual({ base: 'light', brand: 'light' })
+
+    // Circular DTCG alias throws CYCLE
+    expect(() =>
+      fromDTCG({
+        color: {
+          a: { $type: 'color', $value: '{color.b}' },
+          b: { $type: 'color', $value: '{color.a}' },
+        },
+      }),
+    ).toThrow(ThemeonError)
   })
 })

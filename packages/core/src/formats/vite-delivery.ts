@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 import { ThemeonError } from '../errors'
+import { compareCodeUnit } from '../internal/collections'
 import type { IrDocument, IrToken } from '../model/ir'
 import { COMPILER_VERSION } from '../pipeline/types'
 import type { CssVarName, ResolvedTheme } from '../types'
 
-/** Machine contract version for PHP-readable Vite delivery manifests (P3.3). */
+/** Machine contract version for PHP-readable Vite delivery manifests. */
 export const THEMEON_VITE_MANIFEST_SCHEMA_VERSION = 1 as const
 
 /** Ownership marker written into every ThemeOn Vite artifact directory. */
@@ -27,18 +28,13 @@ export interface ThemeonViteManifestVirtualCssV1 extends ThemeonViteManifestCssB
   readonly virtualModuleId: string
 }
 
-/** CSS written to disk (`cssImport`), e.g. for Laravel/Blade `@vite` or a `<link>`. */
+/** CSS written to disk (`cssImport`), e.g. for server templates or a `<link>`. */
 export interface ThemeonViteManifestFileCssV1 extends ThemeonViteManifestCssBaseV1 {
   readonly delivery: 'file'
   /** Project-root-relative POSIX path. */
   readonly relativePath: string
 }
 
-/**
- * CSS block of the manifest — a discriminated union on `delivery`, so a reader that checks
- * `delivery === 'file'` is guaranteed a `relativePath` (it used to be optional on both modes, and
- * a file delivery without a path produced a manifest PHP consumers could not use).
- */
 export type ThemeonViteManifestCssV1 = ThemeonViteManifestVirtualCssV1 | ThemeonViteManifestFileCssV1
 
 export interface ThemeonViteManifestDeprecatedVarV1 {
@@ -62,13 +58,16 @@ export interface ThemeonViteManifestV1 {
 export interface ThemeonCspArtifactV1 {
   readonly schemaVersion: typeof THEMEON_CSP_ARTIFACT_SCHEMA_VERSION
   readonly owner: string
-  readonly storageKey: string
+  readonly storageKey: string | null
   readonly attribute: string
   readonly script: {
+    readonly content: string
     readonly bytes: number
     readonly sha256: string
     /** Base64 digest for CSP `script-src 'sha256-…'` (exact emitted script bytes). */
     readonly cspSha256: string
+    /** Ready-to-use CSP source expression (`'sha256-…'`). */
+    readonly directive: `'sha256-${string}'`
   }
 }
 
@@ -85,11 +84,11 @@ export function cspSha256Base64(script: string): string {
 }
 
 export function sortedThemeNames(resolved: ResolvedTheme): readonly string[] {
-  return Object.keys(resolved.themes).sort()
+  return Object.keys(resolved.themes).sort(compareCodeUnit)
 }
 
 export function sortedCssVariables(resolved: ResolvedTheme): readonly string[] {
-  return Object.keys(resolved.vars).sort()
+  return Object.keys(resolved.vars).sort(compareCodeUnit)
 }
 
 function pathKey(path: readonly string[]): string {
@@ -110,7 +109,7 @@ function varNamesForPath(resolved: ResolvedTheme, path: readonly string[]): read
   return names
 }
 
-/** Collect deprecated CSS variables from canonical IR + resolved var names (P3.5 manifest resolver). */
+/** Collects deprecated CSS variables from canonical IR + resolved var names (skips `$deprecated: false`). */
 export function deprecatedCssVariablesFromIr(
   document: IrDocument,
   resolved: ResolvedTheme,
@@ -120,7 +119,7 @@ export function deprecatedCssVariablesFromIr(
 
   function visit(token: IrToken): void {
     const flag = token.metadata.deprecated
-    if (flag === undefined) return
+    if (flag === undefined || flag === false) return
     const message = typeof flag === 'string' ? flag : undefined
     for (const name of varNamesForPath(resolved, token.path)) {
       if (seen.has(name)) continue
@@ -139,7 +138,7 @@ export function deprecatedCssVariablesFromIr(
     for (const token of themeTokens) visit(token)
   }
 
-  return Object.freeze(out.sort((a, b) => a.name.localeCompare(b.name)))
+  return Object.freeze(out.sort((a, b) => compareCodeUnit(a.name, b.name)))
 }
 
 interface BuildViteManifestCommonInput {
@@ -151,7 +150,6 @@ interface BuildViteManifestCommonInput {
   readonly document?: IrDocument
 }
 
-/** Input of {@link buildViteManifest}; the delivery mode decides which locator is required. */
 export type BuildViteManifestInput = BuildViteManifestCommonInput &
   (
     | { readonly delivery: 'virtual'; readonly virtualModuleId?: string }
@@ -174,7 +172,6 @@ export function buildViteManifest(input: BuildViteManifestInput): ThemeonViteMan
       ...integrityFields,
     })
   } else {
-    // Runtime guard for untyped (JS) callers: a file manifest without a path is unusable.
     if (typeof input.cssRelativePath !== 'string' || input.cssRelativePath === '') {
       throw new ThemeonError('BAD_VALUE', "buildViteManifest: delivery 'file' requires a non-empty cssRelativePath")
     }
@@ -209,21 +206,24 @@ export function serializeViteManifest(manifest: ThemeonViteManifestV1): string {
 export interface BuildCspArtifactInput {
   readonly owner?: string
   readonly script: string
-  readonly storageKey: string
+  readonly storageKey: string | null
   readonly attribute: string
 }
 
 export function buildCspArtifact(input: BuildCspArtifactInput): ThemeonCspArtifactV1 {
   const script = input.script
+  const cspSha256 = cspSha256Base64(script)
   return Object.freeze({
     schemaVersion: THEMEON_CSP_ARTIFACT_SCHEMA_VERSION,
     owner: input.owner ?? THEMEON_VITE_ARTIFACT_OWNER,
     storageKey: input.storageKey,
     attribute: input.attribute,
     script: Object.freeze({
+      content: script,
       bytes: Buffer.byteLength(script, 'utf8'),
       sha256: sha256Hex(script),
-      cspSha256: cspSha256Base64(script),
+      cspSha256,
+      directive: `'sha256-${cspSha256}'`,
     }),
   })
 }

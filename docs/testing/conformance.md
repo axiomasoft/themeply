@@ -39,8 +39,7 @@ without updating the compiler contract is detectable.
 
 ## `@themeon/testing` disposition (P3.4)
 
-See `plans/2026.09.19-№1-THEMEON-COMPILER-HARDENING/decisions/D8-testing-kit-internal.md` and
-`docs/testing/internal-kit.md`. Publication **deferred** — shared pack helpers live under
+See `docs/testing/internal-kit.md`. Publication **deferred** — shared pack helpers live under
 `tests/internal/pack-harness/`; conformance fixtures under `tests/integration/src/conformance/`.
 
 ## CI

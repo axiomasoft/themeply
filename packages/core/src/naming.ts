@@ -24,7 +24,7 @@ export interface NamingOptions {
  * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения ThemeOn (в Tailwind
  * отдельного namespace нет).
  */
-export const NAMESPACE_TABLE: Readonly<Record<string, string>> = {
+export const NAMESPACE_TABLE: Readonly<Record<string, string>> = Object.freeze({
   color: 'color',
   space: 'spacing',
   radius: 'radius',
@@ -39,7 +39,7 @@ export const NAMESPACE_TABLE: Readonly<Record<string, string>> = {
   ease: 'ease',
   duration: 'duration', // расширение ThemeOn
   breakpoint: 'breakpoint',
-}
+})
 
 /**
  * Канонический сегмент-трансформер. Правила (Code Guidance P1.3):

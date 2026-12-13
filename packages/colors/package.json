@@ -1,16 +1,23 @@
 {
   "name": "@themeon/colors",
   "version": "0.0.0",
-  "description": "Seed → 12-step OKLCH scale (Radix-shaped) and APCA contrast gate for ThemeOn",
+  "description": "Seed → 12-step OKLCH color scale generator and fail-closed WCAG 2.2 AA + advisory APCA contrast gate for ThemeOn.",
   "keywords": [
     "design-tokens",
     "oklch",
     "color-scale",
     "apca",
+    "wcag",
     "contrast",
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",

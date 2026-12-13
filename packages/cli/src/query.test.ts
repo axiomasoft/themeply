@@ -28,14 +28,15 @@ const jiti = createJiti(import.meta.url, {
 })
 
 interface QueryModule {
-  runInspect: (opts: { cwd: string; config: string; format: 'json' }) => Promise<{ exitCode: number; output: string }>
+  runInspect: (opts: { cwd: string; config: string; format: 'json'; prefix?: string }) => Promise<{ exitCode: number; output: string }>
   runExplain: (opts: {
     cwd: string
     config: string
     token: string
     format: 'json'
+    prefix?: string
   }) => Promise<{ exitCode: number; output: string }>
-  runGraph: (opts: { cwd: string; config: string; format: 'json' }) => Promise<{ exitCode: number; output: string }>
+  runGraph: (opts: { cwd: string; config: string; format: 'json'; prefix?: string }) => Promise<{ exitCode: number; output: string }>
   CLI_QUERY_SCHEMA_VERSION: number
 }
 
@@ -151,5 +152,18 @@ export default defineTheme({
     expect(parsed.nodes.length).toBe(4096)
     expect(parsed.order.length).toBe(4096)
     expect(parsed.diagnostics.some((d) => d.code === 'THEMEON_QUERY_GRAPH_TRUNCATED')).toBe(true)
+  })
+
+  it('explain honors --prefix for emitted CSS variable', async () => {
+    const { exitCode, output } = await mod.runExplain({
+      cwd,
+      config: 'theme.config.ts',
+      token: 'color.text',
+      format: 'json',
+      prefix: 'acme',
+    })
+    expect(exitCode).toBe(0)
+    const parsed = JSON.parse(output) as { cssVariable: string }
+    expect(parsed.cssVariable).toBe('--acme-color-text')
   })
 })

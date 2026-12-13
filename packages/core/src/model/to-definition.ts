@@ -2,11 +2,11 @@ import { walkTree } from '../internal/walk'
 import { defineTheme, defineTokens } from '../define'
 import { setByPath } from '../dtcg/to-dtcg'
 import { isToken } from '../types'
-import type { SysPatch, SysTreeInput, ThemeDefinition, Token, TokenTreeInput } from '../types'
+import type { SysPatch, SysTreeInput, TextStyleValue, ThemeDefinition, Token, TokenTreeInput } from '../types'
 import { canonicalId } from './ir'
 import type { IrDocument, IrToken } from './ir'
 
-function literalLeaf(token: IrToken): string | number | { size: string; lineHeight?: number | string } {
+function literalLeaf(token: IrToken): string | number | TextStyleValue {
   if (token.value.kind === 'composite') {
     return { ...token.value.value }
   }

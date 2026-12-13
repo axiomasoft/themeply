@@ -38,4 +38,4 @@ import '@themeon/css/index.css'
 The only supported connection is a JS/TS import — **not** a CSS `@import` (see the package
 README for why). For Nuxt use [`@themeon/nuxt`](/basic-usage/nuxt) instead.
 
-Full API & options → [`packages/vite/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/vite#readme).
+Full API & options → [`packages/vite/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/vite#readme).

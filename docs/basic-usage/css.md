@@ -33,4 +33,4 @@ or, with a bundler resolving package exports:
 `tokens.css` must be imported **before** `index.css` — it declares the `sys`-layer custom
 properties every other layer falls back to.
 
-Full API & options → [`packages/css/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/css#readme).
+Full API & options → [`packages/css/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/css#readme).

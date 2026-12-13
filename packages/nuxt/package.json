@@ -11,6 +11,12 @@
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",
@@ -58,7 +64,7 @@
     "@nuxt/schema": "catalog:",
     "nuxt": "catalog:",
     "typescript": "catalog:",
-    "unbuild": "^3.6.1",
+    "unbuild": "catalog:",
     "vitest": "catalog:"
   }
 }

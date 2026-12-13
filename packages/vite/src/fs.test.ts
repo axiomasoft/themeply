@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { THEMEON_VITE_ARTIFACT_OWNER } from '@themeon/core/compiler'
+import { THEMEON_VITE_ARTIFACT_OWNER } from '@themeon/core/delivery'
 import { atomicWriteText, readJsonOwner, removeIfOwned, themeonOwnsArtifact } from './fs'
 
 describe('atomicWriteText', () => {
@@ -36,5 +36,21 @@ describe('atomicWriteText', () => {
     expect(themeonOwnsArtifact(ours)).toBe(true)
     removeIfOwned(ours)
     expect(() => readFileSync(ours, 'utf8')).toThrow()
+  })
+
+  test('skips unchanged writes and removes temp files when destination fails', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'themeon-unchanged-'))
+    dirs.push(dir)
+    const dest = join(dir, 'out.txt')
+    const first = atomicWriteText(dest, 'hello')
+    expect(first.unchanged).toBe(false)
+    const second = atomicWriteText(dest, 'hello')
+    expect(second.unchanged).toBe(true)
+
+    const dirTarget = join(dir, 'existing-dir')
+    atomicWriteText(join(dirTarget, 'keep.txt'), 'keep')
+    expect(() => atomicWriteText(dirTarget, 'overwrite-fail')).toThrow()
+    const entries = readdirSync(dir)
+    expect(entries.some((name) => name.endsWith('.tmp'))).toBe(false)
   })
 })

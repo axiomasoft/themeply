@@ -3,12 +3,14 @@ import { aggregateDiagnostics } from '../diagnostics/aggregate'
 import { diagnosticsFromGraphIssues } from '../diagnostics/from-legacy'
 import type { Diagnostic } from '../diagnostics/types'
 import { ThemeonError } from '../errors'
-import { GRAPH_MAX_DEPTH, buildGraph } from '../graph/build'
-import { toThemeDefinition } from '../model/to-definition'
-import { resolveTheme } from '../resolve'
+import { analyzeDocument } from '../graph/build'
+import { compareCodeUnit, isUnsafeKey } from '../internal/collections'
+import { irDocument, isIrDocument } from '../model/build'
+import type { IrDocument } from '../model/ir'
+import { resolveDocument, throwGraphFailure } from '../resolve'
 import type { ResolveOptions } from '../resolve'
 import type { SerializeCssOptions } from '../serialize'
-import type { ResolvedTheme, ThemeDefinition } from '../types'
+import type { ResolvedTheme, SysTreeInput, ThemeDefinition } from '../types'
 import { declareExtensions } from './extensions'
 import { buildFingerprint } from './fingerprint'
 import type {
@@ -53,59 +55,125 @@ function aliasesContribution(
   return { aliases: 'custom', aliasesCacheKey: key }
 }
 
-function freezeResolved(resolved: ResolvedTheme): ResolvedTheme {
+function assertSyncResult<T>(value: T, extName: string, stage: CompilerStage): T {
+  if (
+    value !== null &&
+    (typeof value === 'object' || typeof value === 'function') &&
+    typeof (value as { then?: unknown }).then === 'function'
+  ) {
+    ;(value as unknown as PromiseLike<unknown>).then(undefined, () => {})
+    throw new ThemeonError(
+      'EXTENSION_ASYNC',
+      `Extension "${extName}" returned a Promise/thenable during sync stage "${stage}"`,
+    )
+  }
+  return value
+}
+
+function isPlainRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function validateTransformedResolved(resolved: unknown, extName: string): ResolvedTheme {
+  if (!isPlainRecord(resolved)) {
+    throw new ThemeonError('BAD_VALUE', `Transform "${extName}" must return a ResolvedTheme object`)
+  }
+  if (
+    !Array.isArray(resolved.tokens) ||
+    !Array.isArray(resolved.aliases) ||
+    !isPlainRecord(resolved.themes) ||
+    !isPlainRecord(resolved.breakpoints) ||
+    !isPlainRecord(resolved.vars) ||
+    !isPlainRecord(resolved.schemes)
+  ) {
+    throw new ThemeonError(
+      'BAD_VALUE',
+      `Transform "${extName}" returned a malformed ResolvedTheme missing required fields`,
+    )
+  }
+  for (const mapObj of [resolved.themes, resolved.breakpoints, resolved.vars, resolved.schemes]) {
+    for (const key of Object.getOwnPropertyNames(mapObj)) {
+      if (isUnsafeKey(key)) {
+        throw new ThemeonError('UNSAFE_PATH', `Transform "${extName}" emitted unsafe key "${key}"`)
+      }
+    }
+  }
+  return resolved as unknown as ResolvedTheme
+}
+
+function freezeResolved<TTheme extends string = string>(resolved: ResolvedTheme<TTheme>): ResolvedTheme<TTheme> {
+  const rawThemes = resolved.themes as Readonly<Record<string, ResolvedTheme['themes'][string]>>
   const themes: Record<string, ResolvedTheme['themes'][string]> = {}
-  for (const [name, tokens] of Object.entries(resolved.themes)) {
-    themes[name] = Object.freeze([...tokens])
+  for (const name of Object.getOwnPropertyNames(rawThemes).sort(compareCodeUnit)) {
+    const tokens = rawThemes[name]!
+    Object.defineProperty(themes, name, {
+      value: Object.freeze(tokens.map((t) => Object.freeze({ ...t, path: Object.freeze([...t.path]) }))),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  const breakpoints: Record<string, { value: string; px: number | null }> = {}
+  for (const name of Object.getOwnPropertyNames(resolved.breakpoints).sort(compareCodeUnit)) {
+    Object.defineProperty(breakpoints, name, {
+      value: Object.freeze({ ...resolved.breakpoints[name]! }),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  const vars: Record<string, string> = {}
+  for (const name of Object.getOwnPropertyNames(resolved.vars).sort(compareCodeUnit)) {
+    Object.defineProperty(vars, name, {
+      value: resolved.vars[name]!,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  const schemes: Record<string, 'light' | 'dark'> = {}
+  for (const name of Object.getOwnPropertyNames(resolved.schemes).sort(compareCodeUnit)) {
+    Object.defineProperty(schemes, name, {
+      value: resolved.schemes[name]!,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
   }
   return Object.freeze({
-    tokens: Object.freeze([...resolved.tokens]),
+    tokens: Object.freeze(resolved.tokens.map((t) => Object.freeze({ ...t, path: Object.freeze([...t.path]) }))),
     themes: Object.freeze(themes),
-    aliases: Object.freeze([...resolved.aliases]),
-    breakpoints: Object.freeze({ ...resolved.breakpoints }),
-    vars: Object.freeze({ ...resolved.vars }),
-    schemes: Object.freeze({ ...resolved.schemes }),
-  })
+    aliases: Object.freeze(resolved.aliases.map((a) => Object.freeze({ ...a }))),
+    breakpoints: Object.freeze(breakpoints),
+    vars: Object.freeze(vars),
+    schemes: Object.freeze(schemes),
+  }) as ResolvedTheme<TTheme>
 }
 
 function atStage(runtime: readonly CompilerExtension[], stage: CompilerStage): CompilerExtension[] {
   return runtime.filter((ext) => ext.stage === stage)
 }
 
-function throwGraphFailure(issues: ReturnType<typeof buildGraph>['issues']): void {
-  const depth = issues.find((issue) => issue.code === 'DEPTH')
-  if (depth) {
-    throw new ThemeonError(
-      'CYCLE',
-      `Token reference chain exceeds GRAPH_MAX_DEPTH (${GRAPH_MAX_DEPTH}) at ${depth.from}`,
-    )
-  }
-  const missing = issues.find((issue) => issue.code === 'MISSING_REF')
-  if (missing) {
-    throw new ThemeonError(
-      'UNKNOWN_PATH',
-      `Missing token reference: ${missing.ref.join('.')}`,
-      { path: missing.ref },
-    )
-  }
-  const cycle = issues.find((issue) => issue.code === 'CYCLE')
-  if (cycle) {
-    throw new ThemeonError(
-      'CYCLE',
-      `Circular token reference: ${cycle.paths.map((path) => path.join('.')).join(' → ')}`,
-      cycle.paths[0] !== undefined ? { path: cycle.paths[0] } : {},
-    )
-  }
+function throwIfErrorDiagnostics(diagnostics: readonly Diagnostic[]): void {
+  const aggregated = aggregateDiagnostics(diagnostics)
+  const errors = aggregated.filter((d) => d.severity === 'error')
+  if (errors.length === 0) return
+  const summary = errors.map((e) => e.message).join('; ')
+  throw new ThemeonError('VALIDATION_FAILED', `Validation failed: ${summary}`, {
+    diagnostics: aggregated,
+    ...(errors[0]?.path !== undefined ? { path: errors[0].path } : {}),
+  })
 }
 
 /**
- * Instance-scoped compiler. Extensions registered here never leak into another instance.
- * Stage hooks are explicit functions, not generic middleware.
+ * Instance-scoped compiler. Extensions and options are snapshotted at creation time and never
+ * leak into another instance. Stage hooks are sync-first explicit functions.
  */
 export function createCompiler(options: CompilerOptions = {}): Compiler {
-  const { declared, runtime } = declareExtensions(options.extensions ?? [])
+  const frozenExtensions = (options.extensions ?? []).map((ext) => Object.freeze({ ...ext }))
+  const { declared, runtime } = declareExtensions(frozenExtensions)
   const serialize = resolveSerializeOptions(options.serialize)
-  const resolveOpts = options.resolve ?? {}
+  const resolveOpts: ResolveOptions = Object.freeze({ ...options.resolve })
   const aliases = aliasesContribution(resolveOpts.aliases, options.aliasesCacheKey)
   const context: CompilerContext = Object.freeze({
     compilerVersion: COMPILER_VERSION,
@@ -122,42 +190,66 @@ export function createCompiler(options: CompilerOptions = {}): Compiler {
 
   return Object.freeze({
     context,
-    compile(theme: ThemeDefinition): CompileResult {
+    compile<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string>(
+      theme: ThemeDefinition<TSys, TTheme> | IrDocument,
+    ): CompileResult<TTheme> {
       const diagnostics: Diagnostic[] = []
 
       // 1. normalize
-      let document = normalizeDsl(theme)
+      let document: IrDocument = isIrDocument(theme)
+        ? irDocument(theme)
+        : normalizeDsl(theme as ThemeDefinition<SysTreeInput, string>)
       for (const ext of atStage(runtime, 'normalize')) {
-        document = Object.freeze(ext.normalize!(document))
+        const nextDoc = assertSyncResult(ext.normalize!(document), ext.name, 'normalize')
+        document = irDocument(nextDoc)
       }
 
-      // 2. validate
-      const graph = buildGraph(document)
-      diagnostics.push(...diagnosticsFromGraphIssues(graph.issues))
+      // 2. validate (graph + extension validators; any error blocks resolution & emit)
+      const analysis = analyzeDocument(document)
+      diagnostics.push(...diagnosticsFromGraphIssues(analysis.issues))
       for (const ext of atStage(runtime, 'validate')) {
-        diagnostics.push(...ext.validate!({ document }))
+        const list = assertSyncResult(ext.validate!({ document }), ext.name, 'validate')
+        diagnostics.push(...list)
       }
-      throwGraphFailure(graph.issues)
+      throwGraphFailure(analysis)
+      throwIfErrorDiagnostics(diagnostics)
 
-      // 3. resolve — round-trip IR so normalizer extensions affect evaluation
-      const resolved = freezeResolved(resolveTheme(toThemeDefinition(document), resolveOpts))
+      // 3. resolve directly on validated IR
+      const resolved = resolveDocument<TTheme>(document, analysis, resolveOpts)
 
       // 4. transform
-      let transformed = resolved
+      let transformed: ResolvedTheme<TTheme> = resolved
       for (const ext of atStage(runtime, 'transform')) {
-        transformed = freezeResolved(ext.transform!(transformed, document))
+        const nextResolved = assertSyncResult(
+          ext.transform!(transformed, document),
+          ext.name,
+          'transform',
+        )
+        transformed = freezeResolved<TTheme>(validateTransformedResolved(nextResolved, ext.name) as ResolvedTheme<TTheme>)
       }
 
-      // 5. validate-output
+      // 5. validate-output (errors abort BEFORE formatters run)
       for (const ext of atStage(runtime, 'validate-output')) {
-        diagnostics.push(...ext.validate!({ document, resolved: transformed }))
+        const list = assertSyncResult(
+          ext.validate!({ document, resolved: transformed }),
+          ext.name,
+          'validate-output',
+        )
+        diagnostics.push(...list)
       }
+      throwIfErrorDiagnostics(diagnostics)
 
       // 6. emit — formats never receive ThemeDefinition / IR
       const artifacts: Record<string, string> = {}
       const formatInput: FormatInput = Object.freeze({ resolved: transformed, options: serialize })
       for (const ext of atStage(runtime, 'emit')) {
-        artifacts[ext.name] = ext.format!(formatInput)
+        const output = assertSyncResult(ext.format!(formatInput), ext.name, 'emit')
+        Object.defineProperty(artifacts, ext.name, {
+          value: output,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        })
       }
 
       const css = artifacts.css
@@ -169,7 +261,7 @@ export function createCompiler(options: CompilerOptions = {}): Compiler {
         document,
         resolved: transformed,
         css,
-        artifacts: Object.freeze({ ...artifacts }),
+        artifacts: Object.freeze(artifacts),
         fingerprint: buildFingerprint(document, context),
         diagnostics: aggregateDiagnostics(diagnostics),
         context,
@@ -178,6 +270,9 @@ export function createCompiler(options: CompilerOptions = {}): Compiler {
   })
 }
 
-export function compileTheme(theme: ThemeDefinition, options?: CompilerOptions): CompileResult {
+export function compileTheme<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string>(
+  theme: ThemeDefinition<TSys, TTheme> | IrDocument,
+  options?: CompilerOptions,
+): CompileResult<TTheme> {
   return createCompiler(options).compile(theme)
 }

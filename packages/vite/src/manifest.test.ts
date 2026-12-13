@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineTheme } from '@themeon/core'
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+import { themeInitScript } from '@themeon/core/anti-fouc'
 import { themeon } from './index'
 import { toPosixPath } from './artifacts'
 
@@ -45,10 +45,37 @@ describe('delivery artifacts (P3.3)', () => {
     expect(manifest.fingerprint).toMatch(/^[0-9a-f]{16}$/)
 
     const csp = JSON.parse(readFileSync(join(root, '.themeon/csp.json'), 'utf8')) as {
-      script: { cspSha256: string }
+      script: { cspSha256: string; content: string; directive: string }
     }
     expect(csp.script.cspSha256).toBeTruthy()
+    expect(csp.script.content).toContain('document.documentElement')
+    expect(csp.script.directive).toBe(`'sha256-${csp.script.cspSha256}'`)
     expect(themeInitScript()).toContain('document.documentElement')
+  })
+
+  it('emits csp.json when artifacts.csp is enabled even with injectFouc: false', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'themeon-csp-no-inject-'))
+    dirs.push(root)
+    const plugin = themeon({
+      theme: makeTheme(),
+      injectFouc: false,
+      artifacts: { csp: { attribute: 'data-mode', storageKey: null } },
+    })
+    callWith(plugin.configResolved, undefined, { root })
+    await callWith(plugin.buildStart, { error: vi.fn() })
+
+    expect(plugin.transformIndexHtml).toBeTypeOf('function')
+    expect(callWith(plugin.transformIndexHtml, undefined)).toBeUndefined()
+
+    const csp = JSON.parse(readFileSync(join(root, '.themeon/csp.json'), 'utf8')) as {
+      storageKey: string | null
+      attribute: string
+      script: { content: string; directive: string }
+    }
+    expect(csp.storageKey).toBeNull()
+    expect(csp.attribute).toBe('data-mode')
+    expect(csp.script.content).not.toContain('localStorage')
+    expect(csp.script.directive).toMatch(/^'sha256-/)
   })
 
   it('HMR refresh updates manifest fingerprint after theme change', async () => {

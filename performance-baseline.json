@@ -13,9 +13,17 @@
     "note": "Absolute milliseconds are informational; the gate compares against this baseline with a coarse ratio budget."
   },
   "correctness": {
-    "small": {
-      "fingerprint": "6c5f23f45f918c89",
-      "cssSha256": "57c8c501624d132dde024cbb596ba95d82ec3dfa420f51bfce3c74b077015743"
+    "reference": {
+      "small": {
+        "fingerprint": "6c5f23f45f918c89",
+        "cssSha256": "57c8c501624d132dde024cbb596ba95d82ec3dfa420f51bfce3c74b077015743"
+      }
+    },
+    "candidate": {
+      "small": {
+        "fingerprint": "808378d743f25505",
+        "cssSha256": "57c8c501624d132dde024cbb596ba95d82ec3dfa420f51bfce3c74b077015743"
+      }
     }
   },
   "scenarios": {

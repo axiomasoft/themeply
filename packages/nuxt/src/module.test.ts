@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
-import { buildFoucScriptOptions, FOUNDATION_CSS, shouldPushCss, toPublicRuntimeConfig } from './internal/normalize'
+import { defineTheme } from '@themeon/core'
+import { compileTheme } from '@themeon/core/compiler'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  FOUNDATION_CSS,
+  buildFoucScriptOptions,
+  deriveThemeMeta,
+  effectiveThemeAttribute,
+  shouldPushCss,
+  toPublicRuntimeConfig,
+} from './internal/normalize'
+import { createWatchUpdater } from './internal/watch-updater'
 
 describe('shouldPushCss', () => {
   it('по умолчанию (опция не задана) — вставлять CSS', () => {
@@ -22,29 +32,51 @@ describe('FOUNDATION_CSS', () => {
 })
 
 describe('toPublicRuntimeConfig', () => {
-  it('пробрасывает storageKey/default/themes/attribute как есть', () => {
+  it('пробрасывает storageKey/default/themes/schemes/attribute как есть', () => {
     expect(
       toPublicRuntimeConfig({
         storageKey: 'my-theme',
         default: 'dark',
         themes: ['light', 'dark', 'contrast'],
+        schemes: { contrast: 'dark' },
         attribute: 'data-mode',
       }),
     ).toEqual({
       storageKey: 'my-theme',
       default: 'dark',
       themes: ['light', 'dark', 'contrast'],
+      schemes: { contrast: 'dark' },
       attribute: 'data-mode',
     })
   })
 
-  it("пустые опции → storageKey/themes/attribute падают на MODULE_DEFAULTS, default: '' (ключ присутствует ради env-override, P3.7)", () => {
+  it("пустые опции → fallback на MODULE_DEFAULTS, default: ''", () => {
     expect(toPublicRuntimeConfig({})).toEqual({
       storageKey: 'themeon-theme',
       default: '',
       themes: ['light', 'dark'],
+      schemes: {},
       attribute: 'data-theme',
     })
+  })
+
+  it('synchronizes attribute from serialize.themeAttribute and auto-derives themes/schemes', () => {
+    const compiled = compileTheme(
+      defineTheme({
+        base: { color: { bg: { page: '#fff' } } },
+        themes: {
+          dark: { color: { bg: { page: '#111' } } },
+          midnight: { color: { bg: { page: '#050510' } } },
+        },
+        schemes: { midnight: 'dark' },
+      }),
+    )
+    const derived = deriveThemeMeta(compiled.resolved)
+    const cfg = toPublicRuntimeConfig({ serialize: { themeAttribute: 'data-brand-theme' } }, derived)
+    expect(effectiveThemeAttribute({ serialize: { themeAttribute: 'data-brand-theme' } })).toBe('data-brand-theme')
+    expect(cfg.attribute).toBe('data-brand-theme')
+    expect(cfg.themes).toEqual(['light', 'dark', 'midnight'])
+    expect(cfg.schemes).toEqual({ dark: 'dark', midnight: 'dark' })
   })
 })
 
@@ -65,7 +97,7 @@ describe('buildFoucScriptOptions', () => {
     })
   })
 
-  it('пустые опции → storageKey/attribute/themes падают на MODULE_DEFAULTS (тот же источник, что useTheme/toPublicRuntimeConfig), default остаётся undefined', () => {
+  it('пустые опции → storageKey/attribute/themes падают на MODULE_DEFAULTS, default остаётся undefined', () => {
     expect(buildFoucScriptOptions({})).toEqual({
       storageKey: 'themeon-theme',
       attribute: 'data-theme',
@@ -74,8 +106,43 @@ describe('buildFoucScriptOptions', () => {
     })
   })
 
-  it('themes уходит в скрипт тем же набором, что и в runtimeConfig (скрипт и init() валидируют персист одинаково)', () => {
+  it('themes уходит в скрипт тем же набором, что и в runtimeConfig', () => {
     const options = { themes: ['light', 'dark', 'contrast'] }
     expect(buildFoucScriptOptions(options).themes).toEqual(toPublicRuntimeConfig(options).themes)
+  })
+})
+
+describe('createWatchUpdater (N17 error-safe HMR)', () => {
+  it('preserves last-good CSS on compile failure and updateTemplates failure', async () => {
+    let failCompile = true
+    let failTemplates = false
+    const updateTemplates = vi.fn(async () => {
+      if (failTemplates) throw new Error('template write failed')
+    })
+
+    const updater = createWatchUpdater({
+      initialCss: ':root { --a: 1; }',
+      buildCss: async () => {
+        if (failCompile) throw new Error('syntax error')
+        return ':root { --a: 2; }'
+      },
+      updateTemplates,
+    })
+
+    // Compile error keeps initialCss without calling updateTemplates
+    expect(await updater.refresh()).toBe(false)
+    expect(await updater.getCss()).toBe(':root { --a: 1; }')
+    expect(updateTemplates).not.toHaveBeenCalled()
+
+    // Template update error rolls back cachedCss
+    failCompile = false
+    failTemplates = true
+    await expect(updater.refresh()).rejects.toThrow('template write failed')
+    expect(await updater.getCss()).toBe(':root { --a: 1; }')
+
+    // Valid edit commits new CSS cleanly
+    failTemplates = false
+    expect(await updater.refresh()).toBe(true)
+    expect(await updater.getCss()).toBe(':root { --a: 2; }')
   })
 })

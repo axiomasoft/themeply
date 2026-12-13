@@ -117,4 +117,69 @@ describe('checkCoverage', () => {
 
     expect(findings[0]).toMatchObject({ file: 'src/app.css', line: 2 })
   })
+
+  it('CSS comments and url(#clip) do not trigger false dead var errors', () => {
+    const resolved = buildResolved([tok('--color-text', '#111')])
+    const findings = checkCoverage(resolved, [
+      src('/* color: var(--color-dead); */\n.icon{clip-path:url(#clip);color:var(--color-text)}'),
+    ])
+
+    expect(findings.filter((f) => f.level === 'error')).toHaveLength(0)
+    expect(findings.some((f) => f.message.includes('unused token'))).toBe(false)
+  })
+
+  it('local custom properties (--btn-bg) defined in source are not reported as dead refs', () => {
+    const resolved = buildResolved([tok('--color-text', '#111')])
+    const findings = checkCoverage(resolved, [
+      src('.btn{--btn-bg:red;background:var(--btn-bg);color:var(--color-text)}'),
+    ])
+
+    expect(findings.filter((f) => f.level === 'error')).toHaveLength(0)
+  })
+
+  it('extracts .vue <style> blocks with accurate SFC line numbers', () => {
+    const resolved = buildResolved([tok('--color-text', '#111')])
+    const vue = [
+      '<template><div class="a" /></template>',
+      '<script setup lang="ts">',
+      'const x = 1',
+      '</script>',
+      '<style scoped>',
+      '.a { color: var(--color-text); }',
+      '.b { color: var(--color-missing); }',
+      '</style>',
+    ].join('\n')
+    const findings = checkCoverage(resolved, [src(vue, 'src/Card.vue')])
+
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        rule: 'token-coverage',
+        message: 'dead var reference --color-missing',
+        file: 'src/Card.vue',
+        line: 7,
+      }),
+    )
+  })
+
+  it('tracks theme override variables as generated and reports CSS parse errors', () => {
+    const resolved = buildResolved(
+      [tok('--color-text', '#111')],
+      { dark: [tok('--color-accent', '#222')] },
+    )
+    const findings = checkCoverage(resolved, [
+      src('.a{color:var(--color-text);border-color:var(--color-accent)}', 'ok.css'),
+      src('.broken{color:', 'broken.css'),
+    ])
+
+    expect(findings.some((f) => f.message === 'unused token --color-accent')).toBe(false)
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        level: 'error',
+        rule: 'token-coverage',
+        file: 'broken.css',
+        message: expect.stringContaining('CSS parse error:'),
+      }),
+    )
+  })
 })

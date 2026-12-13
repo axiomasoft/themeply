@@ -1,6 +1,6 @@
 # @themeon/colors
 
-Seed → 12-step OKLCH scale (Radix-shaped) + APCA contrast gate.
+Seed → 12-step OKLCH scale generator + WCAG 2.2 AA and advisory APCA contrast gate.
 
 ## Main exports
 
@@ -8,9 +8,9 @@ Seed → 12-step OKLCH scale (Radix-shaped) + APCA contrast gate.
 |:--|:--|
 | `generateScale` / `generateScalePair` | Seed color → 12-step OKLCH scale (light, or light+dark pair), Radix-shaped step roles. |
 | `scaleToTokens` | Flatten a scale into a plain string dictionary — feeds `defineTokens('color', …)` from `@themeon/core`. |
-| `contrastAPCA` | Signed APCA Lc between two colors (fail-closed — throws on an unparsable color). |
-| `checkContrast` | Batch APCA check over `{ fg, bg, usage }` pairs. |
-| `checkThemeContrast` | Runs `SEMANTIC_CONTRAST_PAIRS` (the 14 role pairs gating `@themeon/css`'s default theme) against a flat `varName → literal` dictionary. |
+| `contrastAPCA` | Signed APCA Lc between two colors (fail-closed — throws on unparsable colors). |
+| `checkContrast` | Batch WCAG 2.2 AA + advisory APCA check over `{ fg, bg, usage }` pairs with coverage telemetry. |
+| `checkThemeContrast` | Runs semantic contrast checks against a flat `varName → literal` dictionary (supports optional prefix). |
 | `STEP_ROLES` / `LC_THRESHOLDS` | The 12 step roles table / the minimum `|Lc|` per usage (`body`/`text`/`large`/`non-text`). |
 
 ## Example
@@ -28,4 +28,4 @@ const result = checkContrast([
 result.pass // true | false
 ```
 
-Full API & options → [`packages/colors/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/colors#readme).
+Full API & options → [`packages/colors/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/colors#readme).

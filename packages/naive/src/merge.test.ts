@@ -51,4 +51,11 @@ describe('mergeOverrides', () => {
     ) as any
     expect(out.Cascader.menuBoxShadow).toEqual(['c'])
   })
+
+  test('deep-clones nested objects and arrays so post-merge mutation cannot alias inputs', () => {
+    const patch = { Button: { nested: { list: ['a'] } } } as unknown as GlobalThemeOverrides
+    const out = mergeOverrides({} as GlobalThemeOverrides, patch) as any
+    out.Button.nested.list.push('b')
+    expect((patch as any).Button.nested.list).toEqual(['a'])
+  })
 })

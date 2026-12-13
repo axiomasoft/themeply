@@ -10,9 +10,16 @@ import { apiReportPackages } from './api-report-packages.mjs'
 import { generateApiReports } from './generate-api-report.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const baselinesDir = join(root, 'etc', 'api')
+const defaultBaselinesDir = join(root, 'etc', 'api')
+
+function parseBaselinesDir(argv) {
+  const idx = argv.indexOf('--baselines-dir')
+  if (idx !== -1 && argv[idx + 1]) return resolve(argv[idx + 1])
+  return defaultBaselinesDir
+}
 
 function main() {
+  const baselinesDir = parseBaselinesDir(process.argv.slice(2))
   const fresh = generateApiReports({ write: false })
   let failed = false
 

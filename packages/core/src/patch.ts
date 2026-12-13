@@ -1,63 +1,69 @@
 /**
- * Tenant-патч (P6.1, H3 И1 — фикс подтверждённой дизайн-дыры класса stored-XSS,
- * `90_audit/FINAL_AUDIT_2026-07-12.md`): `applyThemePatch` валидирует sys-патч тенанта по
- * per-TokenType allowlist-грамматике (`patch-grammar.ts`, ЕДИНСТВЕННЫЙ источник) и отдаёт
- * И словарь переменных, И готовый CSS-текст из ОДНОГО прохода валидации — `serializeThemePatch`
- * лишь берёт `.css`. Ни одна функция здесь НЕ трогает `serializeThemeCss` (build-канал,
- * заморожен, P1.5) — tenant-путь инъекции статики в `<head>` отдельная функция намеренно
- * (Scope Excluded item'а).
- *
- * P0.3: hostile JSON is rejected against {@link TENANT_PATCH_POLICIES} *before* deep
- * recursion or expensive graph work. Default trust is `branding`; `trusted` is opt-in.
- *
- * `serializeThemePatch` возвращает ТОЛЬКО декларации внутри селектора, НИКОГДА не
- * `<style>`-тег: caller владеет элементом стиля и CSP-nonce (pre-mortem путь 4, Phase Context).
+ * Tenant-патч (P6.1) + multi-tenant composition (`composeTenantTheme` / `applyTenantThemePatch`).
+ * Single canonical path/value policy shared with `schema.ts`.
  */
 
+import {
+  assertSafeAttributeValue,
+  assertSafeCustomPropertyName,
+  assertSafeDeclarationValue,
+  assertSafeLayerName,
+  assertSafeSelector,
+  assertSafeThemeAttribute,
+} from './css-safety'
 import { ThemeonError } from './errors'
-import { isToken } from './types'
-import { assertSafeCssToken } from './serialize'
+import { canonicalPathKey, compareCodeUnit, isTextStyleObject, isUnsafeKey } from './internal/collections'
 import { ALLOWED_TENANT_TYPES, validateTenantTextValue, validateTenantValue } from './patch-grammar'
 import {
   DEFAULT_TENANT_TRUST,
-  inspectPatchPath,
+  isPathPatchable,
   inspectPatchValue,
   isReservedPatchKey,
   isSafePatchKey,
   resolveTenantPatchPolicy,
   type TenantPatchPolicy,
+  type TenantPatchPolicyOptions,
   type TenantTrustLevel,
 } from './patch-policy'
+import { isToken } from './types'
 import type { CssVarName, ResolvedTheme, ResolvedToken, Token, TokenTreeInput } from './types'
 
-const TEXT_STYLE_KEYS = new Set(['size', 'lineHeight'])
-
-/** Опции валидации+сериализации tenant-патча. */
+/** Options for {@link applyThemePatch} / {@link serializeThemePatch}. */
 export interface ApplyPatchOptions {
-  /** Селектор блока деклараций. Default `':root'`. Проходит через `assertSafeCssToken` (reuse). */
-  selector?: string
-  /**
-   * Cascade layer name; `false` (default) не оборачивает вывод. Tenant-патч инжектится сырым
-   * в `<head>` ПОСЛЕ базовой темы (`themeon.tokens`, D8) — оборачивание в тот же/более ранний
-   * layer заставило бы патч проиграть каскаду базового слоя по source-order layer-приоритета
-   * (Implementation Rules item'а P6.1). Опция — для caller'ов с собственной layer-стратегией;
-   * значение проходит через `assertSafeCssToken` (reuse), как в `serializeThemeCss`.
-   */
-  layer?: string | false
-  /**
-   * Trust policy. Default {@link DEFAULT_TENANT_TRUST} (`branding`). `trusted` is never implied.
-   */
-  policy?: TenantTrustLevel
+  /** Rule selector (default `':root'`). */
+  selector?: string | undefined
+  /** Cascade layer name, or `false` (default) to emit unwrapped rules. */
+  layer?: string | false | undefined
+  /** Trust policy level or scoped override options. Default `'branding'`. */
+  policy?: TenantTrustLevel | TenantPatchPolicyOptions | undefined
 }
 
-/** `serializeThemePatch` не добавляет опций поверх {@link ApplyPatchOptions} (алиас-тип, D15). */
+/** `serializeThemePatch` shares all options of {@link ApplyPatchOptions}. */
 export type SerializePatchOptions = ApplyPatchOptions
 
-/** Результат `applyThemePatch`: провалидированный словарь `varName → значение` + CSS-текст того же прохода. */
+/** Validated result of a flat single-scope {@link applyThemePatch}. */
 export interface ApplyPatchResult {
-  /** `varName → нормализованное значение`, порядок = `base.tokens` (детерминизм). */
   readonly vars: Readonly<Record<CssVarName, string>>
-  /** `<selector> { --var: value; … }\n` — только декларации, без `<style>`-тега (см. модульный docblock). */
+  readonly css: string
+}
+
+/** Layered multi-tenant patch covering base overrides and named theme overrides. */
+export interface TenantThemePatch {
+  readonly base?: TokenTreeInput | undefined
+  readonly themes?: Readonly<Record<string, TokenTreeInput>> | undefined
+}
+
+/** Options for {@link composeTenantTheme} / {@link applyTenantThemePatch}. */
+export interface ComposeTenantOptions extends ApplyPatchOptions {
+  /** Attribute name for `[attr="theme"]` blocks (default `'data-theme'`). */
+  themeAttribute?: string | undefined
+}
+
+/** Multi-tenant composition output preserving strict precedence and per-scope isolation. */
+export interface ComposeTenantResult {
+  readonly base: Readonly<Record<CssVarName, string>>
+  readonly themes: Readonly<Record<string, Readonly<Record<CssVarName, string>>>>
+  readonly resolvedThemes: Readonly<Record<string, Readonly<Record<CssVarName, string>>>>
   readonly css: string
 }
 
@@ -66,14 +72,10 @@ interface PatchLeaf {
   readonly value: unknown
 }
 
-function pathKey(path: readonly string[]): string {
-  return JSON.stringify(path)
-}
-
 function indexTokensByPath(base: ResolvedTheme): Map<string, ResolvedToken[]> {
   const index = new Map<string, ResolvedToken[]>()
   for (const token of base.tokens) {
-    const key = pathKey(token.path)
+    const key = canonicalPathKey(token.path)
     const bucket = index.get(key)
     if (bucket) bucket.push(token)
     else index.set(key, [token])
@@ -83,15 +85,9 @@ function indexTokensByPath(base: ResolvedTheme): Map<string, ResolvedToken[]> {
 
 function serializeVars(vars: Readonly<Record<string, string>>, selector: string, layer: string | false): string {
   const indent = layer !== false ? '  ' : ''
-  const lines = Object.entries(vars).map(([name, value]) => `${indent}  ${name}: ${value};`)
+  const lines = Object.getOwnPropertyNames(vars).map((name) => `${indent}  ${name}: ${vars[name]!};`)
   const block = `${indent}${selector} {\n${lines.join('\n')}\n${indent}}`
   return layer !== false ? `@layer ${layer} {\n${block}\n}\n` : `${block}\n`
-}
-
-function isTextComposite(value: unknown): value is { size: string; lineHeight?: unknown } {
-  if (typeof value !== 'object' || value === null || Array.isArray(value) || isToken(value)) return false
-  if (typeof (value as { size?: unknown }).size !== 'string') return false
-  return Object.keys(value).every((key) => TEXT_STYLE_KEYS.has(key))
 }
 
 function rejectLimit(path: readonly string[], hint: string): never {
@@ -141,10 +137,6 @@ function assertKeySafe(key: string, path: readonly string[], policy: TenantPatch
   }
 }
 
-/**
- * Iterative envelope: depth, key budget, reserved keys, Unicode and value length.
- * Aborts at the first violation so a hostile tree cannot blow the stack or the key counter.
- */
 function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLeaf[] {
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
     throw new ThemeonError('BAD_VALUE', 'Tenant patch must be a JSON object', {
@@ -183,7 +175,7 @@ function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLea
         continue
       }
 
-      if (isTextComposite(value)) {
+      if (isTextStyleObject(value)) {
         assertValueSafe(value.size, childPath, policy)
         if (value.lineHeight !== undefined) {
           const lineHeight = typeof value.lineHeight === 'number' ? String(value.lineHeight) : value.lineHeight
@@ -220,11 +212,11 @@ function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLea
 }
 
 function assertNoReferenceCycle(start: Token, path: readonly string[]): void {
-  const seen = new Set<string>([pathKey(start.path)])
+  const seen = new Set<string>([canonicalPathKey(start.path)])
   let current: Token = start
   while (isToken(current.value)) {
     const next: Token = current.value
-    const key = pathKey(next.path)
+    const key = canonicalPathKey(next.path)
     if (seen.has(key)) {
       throw new ThemeonError('PATCH_CYCLE', 'Tenant patch introduced a token reference cycle', {
         path,
@@ -236,57 +228,26 @@ function assertNoReferenceCycle(start: Token, path: readonly string[]): void {
   }
 }
 
-/**
- * Validates a tenant sys-patch against `base`'s resolved token grammar and turns it into a
- * variable dictionary plus ready-to-inject CSS declarations, in one validation pass (P6.3's
- * APCA gate consumes `.vars` directly — it never re-validates). Every patched path must exist
- * in `base.tokens` and resolve to a type in `ALLOWED_TENANT_TYPES` ({@link
- * ALLOWED_TENANT_TYPES}); every value must pass the type's positive allowlist grammar
- * (`patch-grammar.ts`) — anything else throws loudly rather than being silently dropped or
- * escaped. Output order always follows `base.tokens` (never the patch's own key order), so the
- * same `(base, patch)` pair always serializes byte-for-byte identically.
- *
- * @throws {ThemeonError}
- *   `PATCH_LIMIT` — depth, key count or value length exceeds the selected trust bounds;
- *   `PATCH_UNICODE` — a key or value contains controls or a lone surrogate;
- *   `PATCH_POLICY` — the path is outside the selected trust policy;
- *   `PATCH_CYCLE` — a trusted token reference formed a cycle;
- *   `UNSAFE_PATH` — a path segment is `__proto__`/`constructor`/`prototype`;
- *   `UNKNOWN_PATH` — a path is not present in `base`;
- *   `UNSUPPORTED_TENANT_TYPE` — the path's type is outside `ALLOWED_TENANT_TYPES`
- *   (`shadow`/`gradient`/`cubicBezier` — forbidden in v1 tenant patches, P-D70);
- *   `UNSAFE_CSS_TOKEN` — a value contains a rejected CSS metacharacter, comment marker or
- *   `url` substring (stored-XSS / CSS-injection guard, H3 И1);
- *   `BAD_VALUE` — a value does not match its type's grammar.
- * @example
- * ```ts
- * const { vars, css } = applyThemePatch(base, { color: { bg: { page: '#101014' } } })
- * css // ':root {\n  --color-bg-page: #101014;\n}\n'
- * ```
- */
-export function applyThemePatch(
+function resolveTouchedVars(
   base: ResolvedTheme,
   patch: TokenTreeInput,
-  opts: ApplyPatchOptions = {},
-): ApplyPatchResult {
-  const { selector = ':root', layer = false, policy: trust = DEFAULT_TENANT_TRUST } = opts
-  const policy = resolveTenantPatchPolicy(trust)
-  assertSafeCssToken(selector, 'selector')
-  if (layer !== false) assertSafeCssToken(layer, 'layer')
-
+  policy: TenantPatchPolicy,
+): Record<CssVarName, string> {
   const leaves = collectPatchLeaves(patch, policy)
   const tokensByPath = indexTokensByPath(base)
   const touched = new Map<CssVarName, string>()
 
   for (const { path, value } of leaves) {
-    const allowed = inspectPatchPath(path, policy)
+    const allowed = isPathPatchable(path, policy)
     if (!allowed.ok) {
       const hint =
         allowed.reason === 'internal'
           ? 'Internal/private token paths are not patchable at this trust level'
           : allowed.reason === 'primitive'
             ? 'Primitive/palette paths stay owner-controlled unless policy is trusted'
-            : 'branding allows semantic colors, fonts, radii and logos only; pass policy: "extended" or "trusted"'
+            : allowed.reason === 'denied'
+              ? 'This token path is explicitly denied by the active tenant policy'
+              : 'branding allows semantic colors, fonts, radii and logos only; pass policy: "extended" or "trusted"'
       throw new ThemeonError('PATCH_POLICY', 'Tenant patch path is outside the selected trust policy', { path, hint })
     }
 
@@ -298,7 +259,7 @@ export function applyThemePatch(
       leaf = current
     }
 
-    const matches = tokensByPath.get(pathKey(path))
+    const matches = tokensByPath.get(canonicalPathKey(path))
     if (matches === undefined || matches.length === 0) {
       throw new ThemeonError('UNKNOWN_PATH', 'Tenant patch references an unknown path', {
         path,
@@ -348,28 +309,259 @@ export function applyThemePatch(
 
   const vars: Record<string, string> = {}
   for (const token of base.tokens) {
-    if (touched.has(token.varName)) vars[token.varName] = touched.get(token.varName)!
+    if (touched.has(token.varName)) {
+      Object.defineProperty(vars, token.varName, {
+        value: touched.get(token.varName)!,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
+    }
   }
+  // Propagate touched targets into dependent legacy/custom aliases
+  for (const { alias, target } of base.aliases) {
+    if (touched.has(target) && !Object.hasOwn(vars, alias)) {
+      Object.defineProperty(vars, alias, {
+        value: `var(${target})`,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
+    }
+  }
+  return vars as Record<CssVarName, string>
+}
 
-  const varsFrozen = Object.freeze(vars) as Readonly<Record<CssVarName, string>>
-  return { vars: varsFrozen, css: serializeVars(varsFrozen, selector, layer) }
+function validateBaseVarsSafety(base: ResolvedTheme): void {
+  for (const name of Object.getOwnPropertyNames(base.vars)) {
+    if (isUnsafeKey(name)) {
+      throw new ThemeonError('UNSAFE_PATH', `Resolved base variable key "${name}" is unsafe`)
+    }
+    assertSafeCustomPropertyName(name, `Base CSS variable "${name}"`)
+    assertSafeDeclarationValue(base.vars[name]!, `Value of base CSS variable "${name}"`)
+  }
 }
 
 /**
- * `.css`-обёртка над {@link applyThemePatch} (contract name, D15) — тот же validation pass,
- * возвращает только `.css`. Прямая интеграция: caller инжектит результат в `<style nonce="…">`
- * элемент, который сам создаёт и владеет (nonce/CSP — забота caller'а, не этой функции).
- *
- * @example
- * ```ts
- * const css = serializeThemePatch(base, { color: { bg: { page: '#101014' } } })
- * // ':root {\n  --color-bg-page: #101014;\n}\n'
- * ```
+ * Validates a flat tenant sys-patch against `base`'s resolved token grammar and turns it into
+ * frozen `{ vars, css }`. Empty `{}` patch returns empty `vars` and `":root {\n\n}\n"`.
  */
+export function applyThemePatch(
+  base: ResolvedTheme,
+  patch: TokenTreeInput,
+  opts: ApplyPatchOptions = {},
+): ApplyPatchResult {
+  const { selector = ':root', layer = false, policy: trustOrOptions = DEFAULT_TENANT_TRUST } = opts
+  const policy = resolveTenantPatchPolicy(trustOrOptions)
+  assertSafeSelector(selector, 'selector')
+  if (layer !== false) assertSafeLayerName(layer, 'layer')
+
+  const vars = resolveTouchedVars(base, patch, policy)
+  const varsFrozen = Object.freeze(vars) as Readonly<Record<CssVarName, string>>
+  return Object.freeze({ vars: varsFrozen, css: serializeVars(varsFrozen, selector, layer) })
+}
+
+/** `.css` convenience wrapper over {@link applyThemePatch}. */
 export function serializeThemePatch(
   base: ResolvedTheme,
   patch: TokenTreeInput,
   opts: SerializePatchOptions = {},
 ): string {
   return applyThemePatch(base, patch, opts).css
+}
+
+function copyOrderedVars(source: Readonly<Record<string, string>>): Record<CssVarName, string> {
+  const out: Record<string, string> = {}
+  for (const name of Object.getOwnPropertyNames(source)) {
+    Object.defineProperty(out, name, {
+      value: source[name]!,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  return out as Record<CssVarName, string>
+}
+
+function freezeVars(vars: Readonly<Record<string, string>>): Readonly<Record<CssVarName, string>> {
+  return Object.freeze(copyOrderedVars(vars))
+}
+
+function buildThemeOverrides(
+  base: ResolvedTheme,
+  libTokens: readonly ResolvedToken[],
+  tenantDelta: Readonly<Record<CssVarName, string>>,
+): Record<CssVarName, string> {
+  const combined: Record<string, string> = {}
+  const touchedTargets = new Set<string>()
+  for (const token of libTokens) {
+    assertSafeCustomPropertyName(token.varName, `CSS variable "${token.varName}"`)
+    assertSafeDeclarationValue(token.value, `Value of "${token.varName}"`)
+    Object.defineProperty(combined, token.varName, {
+      value: token.value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+    touchedTargets.add(token.varName)
+  }
+  for (const name of Object.getOwnPropertyNames(tenantDelta)) {
+    const val = tenantDelta[name as CssVarName]!
+    Object.defineProperty(combined, name, {
+      value: val,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+    touchedTargets.add(name)
+  }
+  for (const { alias, target } of base.aliases) {
+    if (touchedTargets.has(target) && !Object.hasOwn(combined, alias)) {
+      Object.defineProperty(combined, alias, {
+        value: `var(${target})`,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
+    }
+  }
+  return combined as Record<CssVarName, string>
+}
+
+/**
+ * Multi-tenant theme composer enforcing strict precedence:
+ * **Library base → Tenant base → Library theme override → Tenant theme override**.
+ * Empty theme scopes are omitted cleanly from both maps and serialized CSS.
+ */
+export function composeTenantTheme(
+  base: ResolvedTheme,
+  tenant: TenantThemePatch = {},
+  opts: ComposeTenantOptions = {},
+): ComposeTenantResult {
+  const {
+    selector = ':root',
+    themeAttribute = 'data-theme',
+    layer = false,
+    policy: trustOrOptions = DEFAULT_TENANT_TRUST,
+  } = opts
+  const policy = resolveTenantPatchPolicy(trustOrOptions)
+  assertSafeSelector(selector, 'selector')
+  assertSafeThemeAttribute(themeAttribute, 'themeAttribute')
+  if (layer !== false) assertSafeLayerName(layer, 'layer')
+  validateBaseVarsSafety(base)
+
+  const tenantBaseDelta =
+    tenant.base !== undefined
+      ? resolveTouchedVars(base, tenant.base, policy)
+      : ({} as Record<CssVarName, string>)
+
+  const effectiveBase = copyOrderedVars(base.vars)
+  for (const name of Object.getOwnPropertyNames(tenantBaseDelta)) {
+    Object.defineProperty(effectiveBase, name, {
+      value: tenantBaseDelta[name as CssVarName]!,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  const frozenBase = Object.freeze(effectiveBase) as Readonly<Record<CssVarName, string>>
+
+  const rawTenantThemes = tenant.themes ?? {}
+  for (const name of Object.getOwnPropertyNames(rawTenantThemes)) {
+    if (isUnsafeKey(name)) {
+      throw new ThemeonError('UNSAFE_PATH', `Tenant theme name "${name}" is reserved and not allowed`)
+    }
+    assertSafeAttributeValue(name, 'Theme name')
+    if (!Object.hasOwn(base.themes, name)) {
+      const sub = rawTenantThemes[name]
+      if (sub !== undefined && Object.getOwnPropertyNames(sub).length > 0) {
+        throw new ThemeonError('UNKNOWN_PATH', `Tenant patch targets unknown theme "${name}"`, {
+          path: [name],
+        })
+      }
+    }
+  }
+
+  const allThemeNames = new Set<string>([
+    ...Object.getOwnPropertyNames(base.themes),
+    ...Object.getOwnPropertyNames(rawTenantThemes),
+  ])
+  const sortedNames = [...allThemeNames].sort(compareCodeUnit)
+
+  const themesOut: Record<string, Readonly<Record<CssVarName, string>>> = {}
+  const resolvedThemesOut: Record<string, Readonly<Record<CssVarName, string>>> = {}
+  const blocks: string[] = []
+  const selIndent = layer !== false ? '  ' : ''
+  const varIndent = layer !== false ? '    ' : '  '
+
+  if (Object.getOwnPropertyNames(tenantBaseDelta).length > 0) {
+    const lines = Object.getOwnPropertyNames(tenantBaseDelta).map(
+      (name) => `${varIndent}${name}: ${tenantBaseDelta[name as CssVarName]!};`,
+    )
+    blocks.push(`${selIndent}${selector} {\n${lines.join('\n')}\n${selIndent}}`)
+  }
+
+  for (const themeName of sortedNames) {
+    assertSafeAttributeValue(themeName, 'Theme name')
+    const libTokens = Object.hasOwn(base.themes, themeName) ? base.themes[themeName]! : []
+    const tenantPatchNode = Object.hasOwn(rawTenantThemes, themeName) ? rawTenantThemes[themeName] : undefined
+    const tenantThemeDelta =
+      tenantPatchNode !== undefined
+        ? resolveTouchedVars(base, tenantPatchNode, policy)
+        : ({} as Record<CssVarName, string>)
+
+    const overrides = buildThemeOverrides(base, libTokens, tenantThemeDelta)
+    if (Object.getOwnPropertyNames(overrides).length === 0) continue
+
+    const frozenOverrides = freezeVars(overrides)
+    Object.defineProperty(themesOut, themeName, {
+      value: frozenOverrides,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+
+    const resolvedScope = copyOrderedVars(frozenBase)
+    for (const name of Object.getOwnPropertyNames(frozenOverrides)) {
+      Object.defineProperty(resolvedScope, name, {
+        value: frozenOverrides[name as CssVarName]!,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
+    }
+    Object.defineProperty(resolvedThemesOut, themeName, {
+      value: Object.freeze(resolvedScope),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+
+    const lines = Object.getOwnPropertyNames(frozenOverrides).map(
+      (name) => `${varIndent}${name}: ${frozenOverrides[name as CssVarName]!};`,
+    )
+    const themeSel = selector === ':root' ? `[${themeAttribute}="${themeName}"]` : `${selector}[${themeAttribute}="${themeName}"]`
+    blocks.push(`${selIndent}${themeSel} {\n${lines.join('\n')}\n${selIndent}}`)
+  }
+
+  let css = ''
+  if (blocks.length > 0) {
+    css = layer !== false ? `@layer ${layer} {\n${blocks.join('\n')}\n}\n` : `${blocks.join('\n')}\n`
+  }
+
+  return Object.freeze({
+    base: frozenBase,
+    themes: Object.freeze(themesOut),
+    resolvedThemes: Object.freeze(resolvedThemesOut),
+    css,
+  })
+}
+
+/** Layered tenant patch applicator accepting `{ base?, themes? }` overrides cleanly. */
+export function applyTenantThemePatch(
+  base: ResolvedTheme,
+  patch: TenantThemePatch,
+  opts: ComposeTenantOptions = {},
+): ComposeTenantResult {
+  return composeTenantTheme(base, patch, opts)
 }

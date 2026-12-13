@@ -4,6 +4,7 @@ import {
   WCAG22_AA_NORMAL_TEXT_RATIO,
   contrastWCAG22Ratio,
   evaluateWcag22Policy,
+  relativeLuminanceSrgb,
   wcagContrastRatio,
 } from './wcag22'
 
@@ -32,6 +33,25 @@ describe('wcagContrastRatio', () => {
     })
     expect(result.status).toBe('indeterminate')
     if (result.status === 'indeterminate') expect(result.reason).toBe('gradient')
+  })
+
+  test('repeating gradients and non-solid functions classify as indeterminate', () => {
+    const policy = { kind: 'wcag22-text', context: { level: 'AA', size: 'normal' } } as const
+    const rep = evaluateWcag22Policy('repeating-linear-gradient(45deg, #000, #fff 10px)', '#ffffff', policy)
+    expect(rep.status).toBe('indeterminate')
+    if (rep.status === 'indeterminate') expect(rep.reason).toBe('gradient')
+
+    const cssVar = evaluateWcag22Policy('var(--color-text)', '#ffffff', policy)
+    expect(cssVar.status).toBe('indeterminate')
+    if (cssVar.status === 'indeterminate') expect(cssVar.reason).toBe('non_solid')
+  })
+
+  test('wide-gamut colors map into sRGB before luminance so contrast ratio never exceeds 21:1', () => {
+    const ratio = contrastWCAG22Ratio('oklch(0.9 0.4 140)', '#000000')
+    expect(ratio).toBeLessThanOrEqual(21)
+    expect(ratio).toBeGreaterThan(1)
+    expect(relativeLuminanceSrgb([-0.5, 1.2, 0.5])).toBeGreaterThanOrEqual(0)
+    expect(relativeLuminanceSrgb([-0.5, 1.2, 0.5])).toBeLessThanOrEqual(1)
   })
 
   test('symmetry via relative luminance helper', () => {

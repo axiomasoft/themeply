@@ -16,6 +16,7 @@ export type {
   ContrastReport,
   WcagContrastReport,
   ContrastCheckResult,
+  CheckThemeContrastOptions,
   SemanticPairSpec,
 } from './contrast'
 
@@ -37,5 +38,13 @@ export type {
   Wcag22TextSize,
 } from './wcag22'
 
-export { STEP_ROLES, STEP10_DELTA, generateScale, generateScalePair, scaleToTokens } from './scale'
+export {
+  SEED_L_MIN,
+  SEED_L_MAX,
+  STEP_ROLES,
+  STEP10_DELTA,
+  generateScale,
+  generateScalePair,
+  scaleToTokens,
+} from './scale'
 export type { Scale, ScaleOptions, ScaleStep } from './scale'

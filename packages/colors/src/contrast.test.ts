@@ -125,8 +125,43 @@ describe('checkContrast — батч-гейт', () => {
     expect(result.reports).toHaveLength(2)
   })
 
-  test('непарсибельная пара — throw (fail-closed), не skip', () => {
-    expect(() => checkContrast([{ fg: 'мусор', bg: '#fff', usage: 'text' }])).toThrow(ColorsError)
+  test('непарсибельная пара — fail-closed (indeterminate, pass=false), не silent pass', () => {
+    const result = checkContrast([{ fg: 'мусор', bg: '#fff', usage: 'text' }])
+    expect(result.pass).toBe(false)
+    expect(result.apcaPass).toBe(false)
+    expect(result.checked).toBe(0)
+    expect(result.indeterminate).toBe(1)
+    expect(result.unchecked).toBe(1)
+    expect(result.coverage).toBe(0)
+    expect(result.wcagReports[0]!.result).toMatchObject({
+      status: 'indeterminate',
+      reason: 'unparseable',
+    })
+    expect(Number.isNaN(result.reports[0]!.lc)).toBe(true)
+    expect(result.reports[0]!.pass).toBe(false)
+  })
+
+  test('пустой батч — fail-closed (pass=false, coverage=0)', () => {
+    const result = checkContrast([])
+    expect(result.pass).toBe(false)
+    expect(result.apcaPass).toBe(false)
+    expect(result.checked).toBe(0)
+    expect(result.coverage).toBe(0)
+  })
+
+  test('поддерживает все 14 CSS Color 4 пространств цвета', () => {
+    const samples = [
+      'oklab(0.3 0.05 -0.1)',
+      'color(srgb-linear 0.02 0.02 0.02)',
+      'color(a98-rgb 0.1 0.1 0.1)',
+      'color(prophoto-rgb 0.1 0.1 0.1)',
+      'color(rec2020 0.1 0.1 0.1)',
+      'color(xyz-d65 0.05 0.05 0.05)',
+      'color(xyz-d50 0.05 0.05 0.05)',
+    ]
+    for (const fg of samples) {
+      expect(Number.isFinite(contrastAPCA(fg, '#ffffff'))).toBe(true)
+    }
   })
 })
 
@@ -211,7 +246,7 @@ describe('checkThemeContrast — SSOT (паритет вердиктов, P8.6, 
     expect(viaSsot.reports.map((r) => r.pass)).toEqual(manual.reports.map((r) => r.pass))
   })
 
-  test('роль отсутствует в lookup — пара пропускается, не throw', () => {
+  test('роль отсутствует в lookup — пара пропускается, telemetry и fail-closed на 0 проверенных', () => {
     const partial: Readonly<Record<string, string>> = {
       '--color-text': '#1a1a1a',
       '--color-bg-page': '#ffffff',
@@ -219,5 +254,29 @@ describe('checkThemeContrast — SSOT (паритет вердиктов, P8.6, 
     const result = checkThemeContrast(partial)
     expect(result.reports).toHaveLength(1)
     expect(result.reports[0]!.pair.label).toBe('text/bg.page')
+    expect(result.checked).toBe(1)
+    expect(result.skipped).toBe(SEMANTIC_CONTRAST_PAIRS.length - 1)
+    expect(result.coverage).toBeCloseTo(1 / SEMANTIC_CONTRAST_PAIRS.length, 6)
+
+    const emptyResult = checkThemeContrast({})
+    expect(emptyResult.pass).toBe(false)
+    expect(emptyResult.checked).toBe(0)
+    expect(emptyResult.skipped).toBe(SEMANTIC_CONTRAST_PAIRS.length)
+    expect(emptyResult.coverage).toBe(0)
+  })
+
+  test('checkThemeContrast поддерживает prefix и кастомный список pairs', () => {
+    const prefixed: Readonly<Record<string, string>> = {
+      '--acme-color-text': '#111111',
+      '--acme-color-bg-page': '#ffffff',
+    }
+    const result = checkThemeContrast(prefixed, {
+      prefix: 'acme',
+      pairs: [{ fg: '--color-text', bg: '--color-bg-page', usage: 'body', label: 'text/bg.page' }],
+    })
+    expect(result.pass).toBe(true)
+    expect(result.checked).toBe(1)
+    expect(result.skipped).toBe(0)
+    expect(result.coverage).toBe(1)
   })
 })

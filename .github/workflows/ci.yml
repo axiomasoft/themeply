@@ -7,6 +7,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   verify:
     uses: ./.github/workflows/verify.yml
@@ -19,6 +23,7 @@ jobs:
   integration-slow:
     name: integration-slow
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -40,11 +45,12 @@ jobs:
         run: pnpm build
 
       - name: Slow integration / e2e
-        run: pnpm test:int:slow
+        run: pnpm --filter tests-integration exec vitest run --project int-e2e
 
   codeql:
     name: codeql
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -68,6 +74,7 @@ jobs:
     name: scorecard
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository != 'ax1oma/themeon-mirror'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       actions: read

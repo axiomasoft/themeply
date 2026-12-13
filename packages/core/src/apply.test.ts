@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { applyTheme, clearTheme, themeVars, type ElementLike } from './apply'
+import { applyTheme, clearTheme, createStyleApplier, themeVars, type ElementLike } from './apply'
 import { defineTheme, defineTokens } from './define'
 import { ThemeonError } from './errors'
 import { resolveTheme } from './resolve'
@@ -208,5 +208,50 @@ describe('clearTheme', () => {
     expect(el.removed).toContain('--action-primary')
     // патч dark (--color-bg-page уже в базе) — без повторов
     expect(el.removed.filter((n) => n === '--color-bg-page').length).toBe(1)
+  })
+})
+
+describe('createStyleApplier (Phase 5 ownership & diffing)', () => {
+  test('diffs updates, preserves unrelated inline styles, clears and disposes cleanly', () => {
+    const store = new Map<string, string>([['--consumer-own', 'keep']])
+    const el: ElementLike = {
+      style: {
+        setProperty(name, value) {
+          store.set(name, value)
+        },
+        removeProperty(name) {
+          const prev = store.get(name) ?? ''
+          store.delete(name)
+          return prev
+        },
+      },
+    }
+
+    const applier = createStyleApplier(el)
+    applier.apply({ '--a': '1', '--b': '2' })
+    expect(store.get('--a')).toBe('1')
+    expect(store.get('--b')).toBe('2')
+    expect(store.get('--consumer-own')).toBe('keep')
+
+    applier.apply({ '--a': '1', '--c': '3' })
+    expect(store.has('--b')).toBe(false)
+    expect(store.get('--c')).toBe('3')
+    expect(store.get('--consumer-own')).toBe('keep')
+
+    applier.clear()
+    expect(store.has('--a')).toBe(false)
+    expect(store.has('--c')).toBe(false)
+    expect(store.get('--consumer-own')).toBe('keep')
+
+    applier.apply({ '--d': '4' })
+    expect(store.get('--d')).toBe('4')
+
+    applier.dispose()
+    expect(store.has('--d')).toBe(false)
+    expect(store.get('--consumer-own')).toBe('keep')
+
+    // No-op after dispose
+    applier.apply({ '--e': '5' })
+    expect(store.has('--e')).toBe(false)
   })
 })

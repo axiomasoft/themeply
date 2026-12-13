@@ -1,6 +1,6 @@
-import type { CssVarName, ResolvedTheme, ResolvedToken } from '@themeon/core'
+import { defineTheme, resolveTheme, ThemeonError, type CssVarName, type ResolvedTheme, type ResolvedToken } from '@themeon/core'
 import { describe, expect, test } from 'vitest'
-import { toNative } from './to-native'
+import { toNaive, toNative } from './to-native'
 
 const HEX_RE = /^#[0-9a-f]{6,8}$/i
 
@@ -236,5 +236,36 @@ describe('toNative — INK-таблица (P8.8, §2.4/§2.5)', () => {
     expect(out.Dropdown.optionTextColorActive).toMatch(HEX_RE)
     expect(out.Button.textColorTextPrimary).toMatch(HEX_RE)
     expect(out.Button.textColorGhostPrimary).toMatch(HEX_RE)
+  })
+
+  test('N21 prefix-agnostic: works identically when resolved with prefix option', () => {
+    const t = defineTheme({
+      base: {
+        color: {
+          bg: { page: '#ffffff', subtle: '#f5f5f5', elevated: '#ffffff' },
+          text: '#111111',
+          action: { primary: '#19724d' },
+          onPrimary: '#ffffff',
+        },
+        radius: { md: '0.5rem', lg: '0.75rem' },
+      },
+      themes: {
+        midnight: { color: { bg: { page: '#09090b' }, action: { primary: '#22c55e' } } },
+      },
+      schemes: { midnight: 'dark' },
+    })
+    const prefixed = resolveTheme(t, { prefix: 'acme' })
+    const out = toNaive(prefixed, { theme: 'midnight' }) as any
+    expect(out.common.primaryColor).toBe('#22c55e')
+    expect(out.common.bodyColor).toBe('#09090b')
+    expect(out.Radio?.buttonTextColorActive).toMatch(HEX_RE)
+    expect(out.Input?.borderRadius).toBe('0.5rem')
+    expect(out.Card?.borderRadius).toBe('0.75rem')
+  })
+
+  test('rejects unknown opts.theme with ThemeonError(UNKNOWN_PATH) and guards prototype keys', () => {
+    const resolved = fixtureResolved()
+    expect(() => toNaive(resolved, { theme: 'nonexistent' })).toThrow(ThemeonError)
+    expect(() => toNaive(resolved, { theme: 'toString' })).toThrow(ThemeonError)
   })
 })

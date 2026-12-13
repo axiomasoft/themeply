@@ -2,21 +2,14 @@ import { expect, test } from 'vitest'
 import type { ThemeInitScriptOptions } from './anti-fouc'
 import type { UseThemeOptions, UseThemeReturn } from './types'
 
-/**
- * API-freeze (P3.2, образец `packages/core/src/api.test.ts`): snapshot публичной поверхности.
- *
- * P3.8 — freeze усилен по итогам ревью P3.7. Прежняя версия снапшотила ТОЛЬКО `Object.keys()`
- * рантайм-экспортов корневого entry, поэтому новая публичная опция `ThemeInitScriptOptions.themes`
- * (подпуть `./anti-fouc`, ФОРМА типа) выросла молча и была поймана только глазами ревьюера.
- * Теперь заморожены три вещи: рантайм-экспорты `.`, рантайм-экспорты `./anti-fouc` и ФОРМА
- * публичных типов — последняя краснеет на `pnpm typecheck`, а не ждёт человека.
- */
 test('публичная поверхность заморожена (рантайм-экспорты `.`)', async () => {
   const mod = await import('./index')
   expect(Object.keys(mod).sort()).toMatchInlineSnapshot(`
     [
       "SYSTEM_PREFERENCE",
       "THEME_INJECTION_KEY",
+      "ThemeonVueError",
+      "createThemeState",
       "themeonPlugin",
       "useTheme",
     ]
@@ -32,11 +25,6 @@ test('публичная поверхность заморожена (ранта
   `)
 })
 
-/**
- * Компайл-тайм freeze ФОРМЫ публичных типов: `Exact<T, Keys>` резолвится в `true`, только если
- * набор ключей `T` совпадает с `Keys` ТОЧНО — добавили поле в публичный интерфейс и не обновили
- * список здесь → `pnpm typecheck` красный. Это и есть предохранитель, которого не хватало.
- */
 type Exact<T, Keys extends string> = [Exclude<keyof T, Keys>] extends [never]
   ? [Exclude<Keys, keyof T>] extends [never]
     ? true
@@ -45,12 +33,32 @@ type Exact<T, Keys extends string> = [Exclude<keyof T, Keys>] extends [never]
 
 const useThemeOptionsFrozen: Exact<
   UseThemeOptions,
-  'themes' | 'default' | 'storageKey' | 'attribute' | 'system' | 'disableTransition' | 'runtimeVars' | 'target' | 'storage' | 'media'
+  | 'themes'
+  | 'schemes'
+  | 'default'
+  | 'storageKey'
+  | 'attribute'
+  | 'system'
+  | 'disableTransition'
+  | 'runtimeVars'
+  | 'target'
+  | 'storage'
+  | 'media'
 > = true
 
 const useThemeReturnFrozen: Exact<
   UseThemeReturn,
-  'preference' | 'theme' | 'system' | 'isDark' | 'set' | 'toggle' | 'init'
+  | 'preference'
+  | 'theme'
+  | 'resolvedTheme'
+  | 'system'
+  | 'isDark'
+  | 'set'
+  | 'toggle'
+  | 'applyPatch'
+  | 'clearPatch'
+  | 'init'
+  | 'dispose'
 > = true
 
 const themeInitScriptOptionsFrozen: Exact<

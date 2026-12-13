@@ -6,38 +6,49 @@
 
 <!-- types: ./dist/index.d.ts -->
 
+### File `dist/index.d.ts`
+
 ```dts
 import { ResolvedTheme } from "@themeon/core";
 
 //#region src/bridge.d.ts
 interface TailwindBridgeOptions {
-  /** 'all' = base tokens ∪ all theme patches (union of names); 'base' = only base. Default 'all'. */
+  /** `'all'` = base tokens union all theme patches; `'base'` = base tokens only. Default `'all'`. */
   include?: 'all' | 'base';
-  /** Restrict emitted namespaces (subset of TAILWIND_NAMESPACES). Default: all of them. */
+  /** Restrict emitted namespaces (subset of `TAILWIND_NAMESPACES`). */
   namespaces?: readonly string[];
-  /** Emit leading "generated" banner comment. Default true. */
+  /** Emit leading generated banner comment. Default `true`. */
   banner?: boolean;
+  /**
+   * `@theme` mode override:
+   * - `'reference'` emits literal defaults without generating `:root` custom properties (default for unprefixed themes);
+   * - `'inline'` binds Tailwind namespaces cleanly to ThemeOn CSS vars via `var(--...)` (default when `ResolvedTheme` uses a CSS variable prefix).
+   */
+  mode?: 'reference' | 'inline';
+  /**
+   * Emit a Tailwind v4 `@custom-variant dark (...)` directive aligned with `[data-theme="dark"]`
+   * (or derived dark schemes / explicit selector string). Default `false`.
+   */
+  darkVariant?: boolean | string;
+  /**
+   * Emit `--<namespace>-*: initial;` resets before ThemeOn variables (requires non-reference `@theme` block or explicit opt-in).
+   * Pass `true` to reset all active namespaces, or an array of specific namespace names.
+   */
+  resetNamespaces?: boolean | readonly string[];
 }
 /**
- * Generate a Tailwind v4 `@theme reference` bridge from a resolved ThemeOn theme.
- * Every ThemeOn var whose namespace is Tailwind-recognised gets a literal value (except
- * `shadow-*`, kept as a `var()` reference, and `breakpoint-*`, always literal) — `reference`
- * never emits the variable into `:root, :host`, so runtime `[data-theme]` swaps from
- * `tokens.css` reach the generated utilities via their `var(--x, <literal>)` fallback slot,
- * with no dependency on CSS import order (P-D54, supersedes P-D31).
+ * Generates a Tailwind v4 `@theme` bridge from a resolved ThemeOn theme.
+ * Resolves roles via canonical unprefixed paths (`N21`) so prefixed ThemeOn builds map seamlessly
+ * to Tailwind v4 utility namespaces via `@theme inline`.
  */
 declare function tailwindBridge(resolved: ResolvedTheme, opts?: TailwindBridgeOptions): string;
 //#endregion
 //#region src/namespaces.d.ts
 /**
- * Tailwind v4 namespaces that ThemeOn emits AND Tailwind recognises for utility generation.
- * ThemeOn extensions (gradient/z/duration) are intentionally excluded — Tailwind ignores them
- * and including them would only produce dead `@theme inline` declarations (P4.1 Scope Excluded).
- *
- * Единственный источник списка namespace'ов бриджа — второго такого списка или второго
- * naming-движка в пакете быть не должно (инвариант фазы 2, `phases/P4.md`).
+ * Tailwind v4 `@theme` namespaces recognised for utility generation.
+ * ThemeOn-specific extensions (`gradient`/`z`/`duration`) remain excluded.
  */
-declare const TAILWIND_NAMESPACES: readonly ["color", "font-weight", "font", "text", "tracking", "leading", "breakpoint", "spacing", "radius", "shadow", "ease"];
+declare const TAILWIND_NAMESPACES: readonly ["color", "font-weight", "font", "text-shadow", "text", "tracking", "leading", "breakpoint", "container", "spacing", "radius", "inset-shadow", "drop-shadow", "shadow", "blur", "perspective", "aspect", "ease", "animate"];
 //#endregion
 //#region src/layers.d.ts
 /**

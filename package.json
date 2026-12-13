@@ -25,7 +25,7 @@
     "check:api": "pnpm build && node scripts/check-api-report.mjs && node --test scripts/api-report-self-check.test.mjs",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint",
-    "check:pack": "pnpm -r --filter \"./packages/*\" exec publint && pnpm -r --filter \"./packages/*\" exec attw --pack --profile esm-only --entrypoints .",
+    "check:pack": "node scripts/check-pack.mjs",
     "verify": "pnpm build && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm check:manifests && pnpm test:int && pnpm check:pack",
     "bench": "node benchmarks/run.mjs",
     "check:perf": "node --test scripts/performance-baseline-self-check.test.mjs benchmarks/lib/measure.test.mjs && pnpm build && node benchmarks/run.mjs && node scripts/check-performance-baseline.mjs",

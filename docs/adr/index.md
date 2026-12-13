@@ -1,8 +1,7 @@
 # Architecture Decision Records (IR)
 
-Accepted decisions for the canonical IR and compatibility boundaries. Execution-plan decisions
-(D1–D9) live in the
-[plan decisions folder](https://github.com/axioma-studio/themeon/tree/main/plans/2026.09.19-%E2%84%961-THEMEON-COMPILER-HARDENING/decisions).
+Accepted decisions for the canonical IR and compatibility boundaries. Cross-cutting architecture
+and machine contracts live under [Architecture docs](/architecture/).
 
 | ADR | File | Summary |
 |:--|:--|:--|

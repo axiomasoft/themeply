@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import type {
+  CheckThemeContrastOptions,
   ContrastOptions,
   ContrastPair,
   ContrastReport,
@@ -23,6 +24,8 @@ test('публичная поверхность заморожена (ранта
     [
       "ColorsError",
       "LC_THRESHOLDS",
+      "SEED_L_MAX",
+      "SEED_L_MIN",
       "SEMANTIC_CONTRAST_PAIRS",
       "STEP10_DELTA",
       "STEP_ROLES",
@@ -59,7 +62,11 @@ type Exact<T, Keys extends string> = [Exclude<keyof T, Keys>] extends [never]
 const contrastOptionsFrozen: Exact<ContrastOptions, 'base'> = true
 const contrastPairFrozen: Exact<ContrastPair, 'fg' | 'bg' | 'usage' | 'label' | 'base'> = true
 const contrastReportFrozen: Exact<ContrastReport, 'pair' | 'lc' | 'required' | 'pass'> = true
-const contrastCheckResultFrozen: Exact<ContrastCheckResult, 'pass' | 'apcaPass' | 'wcagReports' | 'reports'> = true
+const contrastCheckResultFrozen: Exact<
+  ContrastCheckResult,
+  'pass' | 'apcaPass' | 'checked' | 'skipped' | 'indeterminate' | 'unchecked' | 'coverage' | 'wcagReports' | 'reports'
+> = true
+const checkThemeContrastOptionsFrozen: Exact<CheckThemeContrastOptions, 'prefix' | 'pairs'> = true
 const wcagContrastReportFrozen: Exact<WcagContrastReport, 'pair' | 'result'> = true
 const semanticPairSpecFrozen: Exact<SemanticPairSpec, 'fg' | 'bg' | 'usage' | 'label'> = true
 
@@ -69,7 +76,8 @@ test('форма публичных типов заморожена (прове�
     contrastPairFrozen,
     contrastReportFrozen,
     contrastCheckResultFrozen,
+    checkThemeContrastOptionsFrozen,
     semanticPairSpecFrozen,
     wcagContrastReportFrozen,
-  ]).toEqual([true, true, true, true, true, true])
+  ]).toEqual([true, true, true, true, true, true, true])
 })

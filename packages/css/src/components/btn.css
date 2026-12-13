@@ -1,15 +1,11 @@
 /*
- * btn.css — кнопка на локальных переменных-модификаторах (донор dterema R-01 §«Компонентный
- * паттерн»: `:where(.btn-link) { --btn-bg: ...; }`). `:where()` держит специфичность нулевой —
- * потребитель переопределяет одним классом без `!important` (D8).
- * Приватный примитив-файл (не entry): подключается ИЗ `_components-body.css`, без
- * собственного `@import "./layers.css"` — см. пояснение в `_reset-body.css` про причину
- * разделения на body-partial + тонкий entry (lightningcss ≤1.32.0 dedup-баг, P2.3).
+ * Zero-specificity button primitives configured through local custom properties.
  */
 @layer themeon.components {
   :where(.btn) {
     --btn-bg: var(--color-action-primary, oklch(0.55 0.15 155));
     --btn-bg-hover: var(--color-action-primary-hover, oklch(0.51 0.15 155));
+    --btn-bg-pressed: var(--btn-bg-hover);
     --btn-color: var(--color-on-primary, oklch(0.99 0 0));
     --btn-radius: var(--radius-md, 0.5rem);
     --btn-pad-block: 0.5em;
@@ -29,15 +25,15 @@
     cursor: pointer;
     transition: background-color var(--duration-fast, 150ms) var(--ease-standard, ease);
   }
-  :where(.btn):hover {
+  :where(.btn:not(:disabled):hover) {
     background: var(--btn-bg-hover);
   }
   :where(.btn):focus-visible {
     outline: 2px solid var(--color-focus-ring, currentColor);
     outline-offset: 2px;
   }
-  :where(.btn):active {
-    background: var(--btn-bg-hover);
+  :where(.btn:not(:disabled):active) {
+    background: var(--btn-bg-pressed);
   }
   :where(.btn):disabled {
     opacity: 0.5;
@@ -46,12 +42,12 @@
   :where(.btn--outline) {
     --btn-bg: transparent;
     --btn-bg-hover: var(--color-bg-subtle, oklch(0.96 0.003 260));
-    --btn-color: var(--color-action-primary, oklch(0.55 0.15 155));
+    --btn-color: var(--color-link, oklch(0.45 0.15 260));
     --btn-border: currentColor;
   }
   :where(.btn--ghost) {
     --btn-bg: transparent;
     --btn-bg-hover: var(--color-bg-subtle, oklch(0.96 0.003 260));
-    --btn-color: var(--color-action-primary, oklch(0.55 0.15 155));
+    --btn-color: var(--color-link, oklch(0.45 0.15 260));
   }
 }

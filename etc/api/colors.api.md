@@ -6,6 +6,8 @@
 
 <!-- types: ./dist/index.d.ts -->
 
+### File `dist/index.d.ts`
+
 ```dts
 //#region src/errors.d.ts
 /** Коды ошибок @themeon/colors (P2.1; SEED_OUT_OF_BAND/CONTRAST_UNREACHABLE — P8.5; ALPHA_NEEDS_BASE — P8.6). */
@@ -17,11 +19,11 @@ declare class ColorsError extends Error {
 }
 //#endregion
 //#region src/wcag22.d.ts
-/** WCAG 2.2 success criterion 1.4.3 — normal text at level AA. RAG:✅ https://www.w3.org/TR/WCAG22/#contrast-minimum (retrieved 2026-09-19) */
+/** WCAG 2.2 success criterion 1.4.3 — normal text at level AA. */
 declare const WCAG22_AA_NORMAL_TEXT_RATIO = 4.5;
-/** WCAG 2.2 — large text at level AA (1.4.3). RAG:✅ same primary source (retrieved 2026-09-19) */
+/** WCAG 2.2 — large text at level AA (1.4.3). */
 declare const WCAG22_AA_LARGE_TEXT_RATIO = 3;
-/** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. RAG:✅ https://www.w3.org/TR/WCAG22/#non-text-contrast (retrieved 2026-09-19) */
+/** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. */
 declare const WCAG22_AA_NON_TEXT_RATIO = 3;
 type Wcag22TextSize = 'normal' | 'large';
 type Wcag22IndeterminateReason = 'unparseable' | 'alpha_needs_base' | 'gradient' | 'non_solid';
@@ -51,11 +53,11 @@ interface Wcag22ContrastIndeterminate {
   readonly message: string;
 }
 type Wcag22ContrastResult = Wcag22ContrastOk | Wcag22ContrastIndeterminate;
-/** Relative luminance for sRGB (WCAG 2.x definition). */
+/** Relative luminance for sRGB (WCAG 2.x definition, clamped to `[0, 1]`). */
 declare function relativeLuminanceSrgb(coords: readonly [number, number, number]): number;
 declare function wcagContrastRatio(l1: number, l2: number): number;
 /**
- * WCAG 2.2 contrast ratio for a foreground/background pair (opaque after alpha flattening).
+ * WCAG 2.2 contrast ratio for a foreground/background pair (gamut-mapped opaque sRGB after alpha flattening).
  * @throws {ColorsError} `BAD_COLOR`, `ALPHA_NEEDS_BASE`, or `GRADIENT_UNSUPPORTED`
  */
 declare function contrastWCAG22Ratio(fg: string, bg: string, opts?: ContrastOptions): number;
@@ -68,31 +70,30 @@ declare function evaluateWcag22Policy(fg: string, bg: string, policy: Extract<Wc
 //#endregion
 //#region src/contrast.d.ts
 type ContrastUsage = 'body' | 'text' | 'large' | 'non-text';
-/** Минимальные |Lc| по назначению (APCA Nutshell): body 75, прочий текст 60, крупный/non-text 45. */
+/** Minimum |Lc| thresholds by usage role (APCA advisory): body 75, text 60, large/non-text 45. */
 declare const LC_THRESHOLDS: Readonly<Record<ContrastUsage, number>>;
 interface ContrastOptions {
   /**
-   * Непрозрачная подложка под ПОЛУПРОЗРАЧНЫМ bg (обычно `--color-bg-page` проверяемой темы).
-   * Обязателен, если у bg alpha < 1 — иначе `ColorsError('ALPHA_NEEDS_BASE')` (fail-closed:
-   * молча подставить белый значило бы считать контраст против несуществующего фона).
-   * Игнорируется при непрозрачном bg.
+   * Opaque backdrop beneath a semi-transparent `bg` (typically `--color-bg-page`).
+   * Required when `bg` has alpha < 1 — otherwise throws `ColorsError('ALPHA_NEEDS_BASE')`.
    */
   readonly base?: string | undefined;
 }
 /**
- * Знаковый APCA Lc (fg поверх bg). Отрицательный — light-on-dark; сравнивать по |Lc|.
+ * Signed APCA Lc contrast (`fg` over `bg`). Negative values indicate light-on-dark polarity;
+ * compare magnitudes via `Math.abs(lc)`.
  *
- * @throws {ColorsError} code `BAD_COLOR` на непарсибельном цвете (fail-closed).
- * @throws {ColorsError} code `ALPHA_NEEDS_BASE` на полупрозрачном bg без `opts.base` (fail-closed).
+ * @throws {ColorsError} code `BAD_COLOR` on unparseable colors (fail-closed).
+ * @throws {ColorsError} code `ALPHA_NEEDS_BASE` on semi-transparent `bg` without `opts.base`.
  */
 declare function contrastAPCA(fg: string, bg: string, opts?: ContrastOptions): number;
 interface ContrastPair {
   readonly fg: string;
   readonly bg: string;
   readonly usage: ContrastUsage;
-  /** Человекочитаемая метка пары для отчёта: 'text on bg.page'. */
+  /** Human-readable label for reporting (e.g. 'text/bg.page'). */
   readonly label?: string | undefined;
-  /** Подложка под полупрозрачный bg — прокидывается в `contrastAPCA`. */
+  /** Opaque backdrop beneath semi-transparent `bg`, forwarded to contrast evaluators. */
   readonly base?: string | undefined;
 }
 interface ContrastReport {
@@ -106,104 +107,104 @@ interface WcagContrastReport {
   readonly result: Wcag22ContrastResult;
 }
 interface ContrastCheckResult {
-  /** Normative WCAG 2.2 AA gate (D3, P0.2). */
+  /** Normative WCAG 2.2 AA gate (fails closed on failed, indeterminate, or zero checked pairs). */
   readonly pass: boolean;
-  /** APCA experimental/advisory channel — does not drive `pass`. */
+  /** APCA advisory channel — does not drive `pass`. */
   readonly apcaPass: boolean;
+  /** Count of color pairs successfully evaluated against concrete colors. */
+  readonly checked: number;
+  /** Count of semantic pairs skipped because a token was absent from the lookup. */
+  readonly skipped: number;
+  /** Count of evaluated pairs whose contrast could not be resolved (gradient, non-solid, unparseable, missing backdrop). */
+  readonly indeterminate: number;
+  /** Total unevaluated pairs (`skipped + indeterminate`). */
+  readonly unchecked: number;
+  /** Evaluated coverage fraction in `[0, 1]` (`checked / (checked + unchecked)`, or `0` when empty). */
+  readonly coverage: number;
   readonly wcagReports: readonly WcagContrastReport[];
   readonly reports: readonly ContrastReport[];
 }
-/** Батч-гейт: `pass` = WCAG 2.2 AA; APCA в `apcaPass` (advisory). Непарсибельная пара = throw (fail-closed). */
+interface CheckThemeContrastOptions {
+  /** Optional custom-property prefix (e.g. `'acme'` resolves `--acme-color-text`). */
+  readonly prefix?: string | undefined;
+  /** Optional semantic pair specification override; defaults to `SEMANTIC_CONTRAST_PAIRS`. */
+  readonly pairs?: readonly SemanticPairSpec[] | undefined;
+}
+/**
+ * Evaluates a batch of foreground/background pairs against normative WCAG 2.2 AA and advisory APCA.
+ * Never throws on unparseable, gradient, or non-solid inputs — surfaces them as `status: 'indeterminate'`
+ * with `pass: false` (fail-closed) and exact coverage telemetry.
+ */
 declare function checkContrast(pairs: readonly ContrastPair[]): ContrastCheckResult;
 declare const WCAG_THRESHOLDS: Readonly<Record<ContrastUsage, number>>;
-/** Роль пары в SSOT `SEMANTIC_CONTRAST_PAIRS` — fg/bg заданы именами CSS-переменных темы. */
+/** Semantic contrast pair specification referencing CSS custom property names. */
 interface SemanticPairSpec {
   readonly fg: `--${string}`;
   readonly bg: `--${string}`;
   readonly usage: ContrastUsage;
   readonly label: string;
 }
-/**
- * SSOT семантических пар контраста дефолт-темы `@themeon/css` (аудит #22, Major #15) —
- * единственная таблица, потребляемая ОБОИМИ гейтами (`packages/css/scripts/gen-tokens.mjs` и
- * `packages/cli/src/checks/contrast.ts`, вынос дублей — P8.7/P8.13). Уровень назначен по роли:
- * `body` — колонки основного текста (S5 «minimum for columns of body text»); `text` — прочий
- * контентный текст (подписи, лейблы кнопок); `non-text` — несущий смысл UI-элемент (фокус-кольцо).
- * Канон таблицы и цифр — `findings/P8-css-layers-cli-checks.md` §3.2.
- */
+/** Canonical semantic contrast pairs verified for ThemeOn themes. */
 declare const SEMANTIC_CONTRAST_PAIRS: readonly SemanticPairSpec[];
 /**
- * Прогоняет `SEMANTIC_CONTRAST_PAIRS` по плоскому словарю `varName → литеральное значение`
- * ОДНОЙ темы (fail-closed через `checkContrast` — непарсибельная пара бросает, не skip'ается).
- * Подложка под альфу — `--color-bg-page` этой же темы (приоритет 2 резолва, `findings/
- * P8-colors-scale-apca.md` §3.4); пара, чья роль отсутствует в `lookup`, пропускается — тема
- * не обязана патчить каждую роль.
+ * Evaluates semantic contrast pairs against a flat resolved variable map for a single theme.
+ * Supports optional variable prefixing and custom pair tables while reporting skipped/unchecked counts.
  */
-declare function checkThemeContrast(lookup: Readonly<Record<string, string>>): ContrastCheckResult;
+declare function checkThemeContrast(lookup: Readonly<Record<string, string>>, opts?: CheckThemeContrastOptions): ContrastCheckResult;
 //#endregion
 //#region src/scale.d.ts
 interface ScaleOptions {
-  /** Целевая тема шкалы. Деф. 'light'. */
+  /** Target appearance polarity. Defaults to `'light'`. */
   readonly appearance?: 'light' | 'dark';
-  /** Гамма назначения gamut-маппинга. Деф. 'srgb'. */
+  /** Target gamut for serialized OKLCH CSS values. Defaults to `'srgb'`. */
   readonly gamut?: 'srgb' | 'p3';
   /**
-   * Что делать, если L(seed) вне полосы solid-роли `[SEED_L_MIN, SEED_L_MAX]`:
-   *  'error' (деф.) — `ColorsError('SEED_OUT_OF_BAND')` с actionable-сообщением (fail-closed, D15);
-   *  'clamp'        — нормализовать L в полосу (C/H сохраняются) и сообщить об этом через `onSeedAdjusted`.
+   * Behavior when `L(seed)` falls outside `[SEED_L_MIN, SEED_L_MAX]`:
+   * - `'error'` (default): throws `ColorsError('SEED_OUT_OF_BAND')` (fail-closed);
+   * - `'clamp'`: clamps `L` into band (preserving `C`/`H`) and notifies via `onSeedAdjusted`.
    */
   readonly seedPolicy?: 'error' | 'clamp';
-  /** Вызывается при `seedPolicy:'clamp'`, когда seed действительно скорректирован. */
+  /** Invoked when `seedPolicy: 'clamp'` adjusts the seed lightness. */
   readonly onSeedAdjusted?: (info: {
     readonly from: number;
     readonly to: number;
   }) => void;
 }
 interface ScaleStep {
-  /** 1..12 (семантика Radix). */
+  /** 1..12 (Radix step semantics). */
   readonly index: number;
   readonly l: number;
   readonly c: number;
   readonly h: number;
-  /** 'oklch(0.9931 0.0031 155.2)' — детерминированная сериализация. */
+  /** Deterministic OKLCH serialization, e.g. `'oklch(0.9931 0.0031 155.20)'`. */
   readonly css: string;
-  /** '#f8faf8' — всегда sRGB-маппинг (даже при gamut:'p3'), для legacy-потребителей. */
+  /** 6-digit sRGB hex fallback (always mapped into sRGB even when `gamut: 'p3'`). */
   readonly hex: string;
 }
-/** Ровно 12 элементов. */
+/** Exactly 12 ordered steps. */
 type Scale = readonly ScaleStep[];
-/** Роли шагов (Radix-семантика) — для доков/адаптеров. 12 английских строк. */
+/** English semantic descriptions for steps 1..12 (Radix semantics). */
 declare const STEP_ROLES: readonly string[];
-/**
- * ΔL(oklch) между шагом 9 (solid) и шагом 10 (hover solid) — публичный экспорт (P8.9,
- * findings/P8-naive-color-canon.md §3.3): единственная внешняя константа, нужная адаптерам
- * для деривации interaction-состояний без доступа к самой шкале (см. `@themeon/naive`
- * `deriveInteractionStates`). Раньше жила только внутри `RAMP` — публикуем её же, не
- * дублируем число вторым источником правды.
- */
+/** ΔL(oklch) between step 9 (solid) and step 10 (hovered solid). */
 declare const STEP10_DELTA: Readonly<Record<'light' | 'dark', number>>;
+/** Supported seed lightness band `[SEED_L_MIN, SEED_L_MAX]` for step 9 solid surfaces. */
+declare const SEED_L_MIN = 0.5;
+declare const SEED_L_MAX = 0.93;
 /**
- * seed → 12-шаговая OKLCH-шкала формы Radix (роли — `STEP_ROLES`). Шаги 1-8, 11, 12 —
- * ФИКСИРОВАННЫЙ lightness-ramp (медианы 31 опубликованной шкалы Radix, `RAMP`); шаг 9 = seed;
- * шаг 10 — hover solid (`seed ± RAMP.d10`); chroma — гауссово распределение вокруг `mu`, база —
- * ПОСТ-gamut chroma шага 9, cap 1.0 (шаг 9 никогда не обгоняется шагами 1-8/10). Floor'ы Lc
- * 60 (шаг 11) / 90 (шаг 12) против шага 2 — ГАРАНТИЯ, обеспеченная бинарным поиском-гардом
- * (`enforceFloor`) по полному lightness-домену, а не цель генератора (findings §3.2).
+ * Generates a 12-step OKLCH color scale shaped after Radix Colors from any opaque CSS Color 4 seed.
  *
- * @throws {ColorsError} code `BAD_SEED` на непарсибельном seed.
- * @throws {ColorsError} code `SEED_OUT_OF_BAND` — L(seed) вне `[SEED_L_MIN, SEED_L_MAX]` и
- *   `opts.seedPolicy` не `'clamp'` (деф. `'error'`).
- * @throws {ColorsError} code `CONTRAST_UNREACHABLE` — floor 60/90 недостижим на всём домене
- *   (не должно случаться для seed'а внутри полосы; страховка, не штатный путь).
+ * @throws {ColorsError} code `BAD_SEED` on unparseable or non-opaque seed colors.
+ * @throws {ColorsError} code `SEED_OUT_OF_BAND` when `L(seed)` is outside `[SEED_L_MIN, SEED_L_MAX]` and `seedPolicy === 'error'`.
+ * @throws {ColorsError} code `CONTRAST_UNREACHABLE` when step 11/12 separation or contrast floors cannot be satisfied.
  */
 declare function generateScale(seed: string, opts?: ScaleOptions): Scale;
-/** Светлая + тёмная пара шкал из одного seed. */
+/** Generates both light and dark 12-step scales from a single seed color. */
 declare function generateScalePair(seed: string, opts?: Omit<ScaleOptions, 'appearance'>): {
   readonly light: Scale;
   readonly dark: Scale;
 };
-/** Шаги → плоский словарь {'1': 'oklch(…)', …, '12': 'oklch(…)'} для defineTokens. */
+/** Converts a 12-step scale into a `{ '1': css, ..., '12': css }` dictionary for `defineTokens`. */
 declare function scaleToTokens(scale: Scale): Record<string, string>;
 //#endregion
-export { ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, LC_THRESHOLDS, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, checkContrast, checkThemeContrast, contrastAPCA, contrastWCAG22Ratio, evaluateWcag22Policy, generateScale, generateScalePair, relativeLuminanceSrgb, scaleToTokens, wcag22Threshold, wcagContrastRatio };
+export { type CheckThemeContrastOptions, ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, LC_THRESHOLDS, SEED_L_MAX, SEED_L_MIN, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, checkContrast, checkThemeContrast, contrastAPCA, contrastWCAG22Ratio, evaluateWcag22Policy, generateScale, generateScalePair, relativeLuminanceSrgb, scaleToTokens, wcag22Threshold, wcagContrastRatio };
 ```

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { THEMEON_VITE_MANIFEST_SCHEMA_VERSION } from '@themeon/core/compiler'
+import { THEMEON_VITE_MANIFEST_SCHEMA_VERSION } from '@themeon/core/delivery'
 
 export type LoadedManifest =
   | {

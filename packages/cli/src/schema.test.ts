@@ -84,4 +84,9 @@ describe('runSchema', () => {
     writeFileSync(join(cwd, 'bad.config.ts'), 'export default { notATheme: true }\n', 'utf8')
     await expect(runSchema({ cwd, config: 'bad.config.ts' })).rejects.toThrow()
   })
+
+  it('accepts --prefix and emits consistent tenant schema', async () => {
+    const { schema } = await runSchema({ cwd, config: 'theme.config.ts', prefix: 'acme' })
+    expect('color' in schema.properties).toBe(true)
+  })
 })

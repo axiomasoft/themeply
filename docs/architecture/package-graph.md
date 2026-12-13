@@ -14,32 +14,32 @@ flowchart TB
   tailwind["@themeon/tailwind"]
   naive["@themeon/naive"]
 
-  colors --> core
-  css --> core
   vue --> core
   vite --> core
-  vite --> vue
   nuxt --> core
+  nuxt --> css
   nuxt --> vue
   cli --> core
   cli --> colors
+  cli --> tailwind
   tailwind --> core
   naive --> core
+  naive --> colors
 ```
 
 ## Roles
 
 | Package | Depends on | Delivers |
 |:--|:--|:--|
-| `@themeon/core` | — | IR, compiler, diagnostics, tenant, DTCG |
-| `@themeon/colors` | core | OKLCH scales, WCAG 2.2 + APCA advisory |
-| `@themeon/css` | core | Layered CSS foundation |
-| `@themeon/vue` | core | `useTheme`, anti-FOUC script |
-| `@themeon/vite` | core, vue | Virtual CSS module, manifest/CSP artifacts |
-| `@themeon/nuxt` | core, vue | Nuxt module + codegen |
-| `@themeon/cli` | core, colors | `themeon` binary |
-| `@themeon/tailwind` | core | Tailwind v4 `@theme inline` bridge |
-| `@themeon/naive` | core | Naive UI overrides |
+| `@themeon/core` | — | IR, compiler, diagnostics, tenant, DTCG, browser-safe anti-fouc, Vite delivery builders |
+| `@themeon/colors` | — | OKLCH scales, WCAG 2.2 AA + advisory APCA contrast gate |
+| `@themeon/css` | — *(build-time devDeps: core, colors)* | Layered CSS foundation & CSP-safe `[data-themeon-switching]` transition rule |
+| `@themeon/vue` | core | `useTheme`, per-app plugin, CSP-safe switching, anti-FOUC subpath re-export |
+| `@themeon/vite` | core | Virtual CSS module, manifest/CSP artifacts (independent of `@themeon/vue`) |
+| `@themeon/nuxt` | core, css, vue | Nuxt module + runtime bootstrap & watch updater |
+| `@themeon/cli` | core, colors, tailwind | `themeon` binary (AST checks, schema, build, semantic diff) |
+| `@themeon/tailwind` | core | Tailwind v4 `@theme reference` / `@theme inline` bridge |
+| `@themeon/naive` | core, colors | Naive UI overrides (`toNaive`) |
 
 Verification workspaces (`tests/integration`, `tests/consumers`, `tests/types`, `tests/stylelint-internal`) depend on built packages via packed tarballs or workspace links; they are not published.
 

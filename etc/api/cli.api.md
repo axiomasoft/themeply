@@ -6,6 +6,8 @@
 
 <!-- types: ./dist/index.d.ts -->
 
+### File `dist/index.d.ts`
+
 ```dts
 import { ThemeDefinition } from "@themeon/core/authoring";
 import { Diagnostic, ResolvedTheme } from "@themeon/core";
@@ -32,12 +34,18 @@ interface BuildOptions {
   tailwind?: string | undefined;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
+  themeAttribute?: string | undefined;
   tailwindLayers?: boolean | undefined;
 }
 interface BuildResult {
   outPath: string;
   bridgePath?: string;
 }
+/**
+ * Compiles `opts.config` through `compileTheme` and atomically writes `opts.out`
+ * (and optional Tailwind bridge at `opts.tailwind`) only after all outputs succeed in memory.
+ */
 declare function runBuild(opts: BuildOptions): Promise<BuildResult>;
 //#endregion
 //#region src/checks/types.d.ts
@@ -73,36 +81,17 @@ interface CheckOptions {
   cwd: string;
   config: string;
   src?: readonly string[] | undefined;
-  /** Фактический выход `themeon build --out`, исключается из скана (default `tokens.css`, как у `build`). */
   out?: string | undefined;
-  /** Фактический выход `themeon build --tailwind`, исключается из скана, если передан. */
   tailwind?: string | undefined;
-  /** Доп. glob-паттерны, исключённые из скана (Major #23 defense-in-depth #1). */
   ignore?: readonly string[] | undefined;
+  prefix?: string | undefined;
   coverage?: boolean | undefined;
   contrast?: boolean | undefined;
   hardcode?: boolean | undefined;
   allowPx?: readonly number[] | undefined;
-  /** `--`-префиксы project-owned/third-party переменных, исключённые из coverage dead-ref (P4.5 code-review MED). */
   coverageIgnorePrefixes?: readonly string[] | undefined;
-  /**
-   * Путь к JSON-файлу tenant-патча (P6.3, H3 И2) — переключает `runCheck` на fail-closed
-   * APCA-гейт публикации ВМЕСТО сканирования coverage/hardcode: base-тема + провалидированный
-   * патч (`applyThemePatch`, P6.1) резолвятся в эффективный `lookup`, гоняется
-   * `checkThemeContrast` (`@themeon/colors`). Любая ошибка на пути (нечитаемый/невалидный JSON,
-   * throw валидации значения, throw парсинга цвета, `pass===false`) — `error`-finding, `ok:false`.
-   */
   tenant?: string | undefined;
 }
-/**
- * Loads `opts.config`, resolves it through the core resolver, scans `opts.src` (default
- * `**\/*.{css,vue}`) and runs the three enabled linters. `ok` is `false` only when a linter
- * reported a `'error'`-level finding — warnings never flip exit status (Rule 5).
- *
- * `opts.tenant` set → delegates entirely to {@link runTenantCheck} (fail-closed APCA
- * publication gate, P6.3): source scanning/coverage/hardcode linters do not apply to a tenant
- * patch publication decision.
- */
 declare function runCheck(opts: CheckOptions): Promise<CheckResult>;
 //#endregion
 //#region src/commands/schema.d.ts
@@ -110,12 +99,13 @@ interface SchemaOptions {
   cwd: string;
   config: string;
   out?: string | undefined;
+  prefix?: string | undefined;
 }
 interface SchemaResult {
   schema: JsonSchema;
   outPath?: string;
 }
-/** Loads `opts.config`, resolves it and builds the tenant-patch JSON Schema; optionally writes `opts.out`. */
+/** Loads `opts.config`, compiles it, and emits the draft 2020-12 tenant-patch JSON Schema. */
 declare function runSchema(opts: SchemaOptions): Promise<SchemaResult>;
 //#endregion
 //#region src/query/types.d.ts
@@ -128,6 +118,7 @@ interface InspectOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runInspect(opts: InspectOptions): Promise<{
   exitCode: number;
@@ -142,6 +133,7 @@ interface ExplainOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runExplain(opts: ExplainOptions): Promise<{
   exitCode: number;
@@ -155,6 +147,7 @@ interface GraphOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runGraph(opts: GraphOptions): Promise<{
   exitCode: number;
@@ -169,6 +162,7 @@ interface DiffOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runDiff(opts: DiffOptions): Promise<{
   exitCode: number;
@@ -183,6 +177,7 @@ interface DoctorOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runDoctor(opts: DoctorOptions): Promise<{
   exitCode: number;
@@ -197,6 +192,7 @@ interface MigrateOptions {
   format: CliOutputFormat;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;
+  prefix?: string | undefined;
 }
 declare function runMigrate(opts: MigrateOptions): Promise<{
   exitCode: number;
@@ -205,31 +201,33 @@ declare function runMigrate(opts: MigrateOptions): Promise<{
 //#endregion
 //#region src/load-theme.d.ts
 /**
- * Loads a `theme.config.ts` at `absPath` via jiti and extracts its `ThemeDefinition` export
- * (`default` → `theme` → `defaultTheme`, same priority as the Nuxt module's `loadTheme`).
- * Fails loudly (throws `ThemeonError`) when the loaded module does not look like a theme
- * definition (missing `.sys`) — a build must not silently emit an empty `tokens.css`.
+ * Loads a `theme.config.ts` at `absPath` using a fresh config-relative jiti instance
+ * (`moduleCache: false`) so edited configs always reload cleanly and relative imports resolve
+ * from the config directory while keeping native ESM resolution for `@themeon/*` packages.
  */
 declare function loadThemeConfig(absPath: string): Promise<ThemeDefinition>;
 //#endregion
 //#region src/checks/coverage.d.ts
 interface CoverageOptions {
-  /** `--`-префиксы (напр. `--reka-`, `--tw-`), исключённые из dead-ref error (не ThemeOn-токены). */
+  /** Custom-property prefixes (e.g. `--reka-`, `--tw-`) excluded from dead-reference errors. */
   ignorePrefixes?: readonly string[] | undefined;
 }
 declare function checkCoverage(resolved: ResolvedTheme, sources: readonly SourceFile[], opts?: CoverageOptions): Finding[];
 //#endregion
 //#region src/checks/contrast.d.ts
-declare function checkContrastPairs(resolved: ResolvedTheme): Finding[];
+declare function checkContrastPairs(resolved: ResolvedTheme, prefix?: string): Finding[];
 //#endregion
 //#region src/checks/hardcode.d.ts
 interface HardcodeOptions {
-  /** Разрешённые px-значения (не флагаются). Default `[0, 1]` (нулевые/однопиксельные бордеры). */
+  /** Allowed pixel values not flagged as hardcoded (default `[0, 1]`). */
   allowPx?: readonly number[] | undefined;
 }
 declare function checkHardcode(sources: readonly SourceFile[], opts?: HardcodeOptions): Finding[];
 //#endregion
 //#region src/checks/scan.d.ts
+/**
+ * Collects source files deterministically (sorted code-unit order) using `tinyglobby`.
+ */
 declare function scanSources(cwd: string, patterns: readonly string[], ignore: readonly string[]): Promise<SourceFile[]>;
 //#endregion
 export { type BuildOptions, type BuildResult, type CheckOptions, type CoverageOptions, type DiffOptions, type DoctorOptions, type ExplainOptions, type Finding, type GraphOptions, type HardcodeOptions, type InitOptions, type InitResult, type InspectOptions, type Level, type MigrateOptions, type Rule, type SchemaOptions, type SchemaResult, type SourceFile, checkContrastPairs, checkCoverage, checkHardcode, loadThemeConfig, runBuild, runCheck, runDiff, runDoctor, runExplain, runGraph, runInit, runInspect, runMigrate, runSchema, scanSources };

@@ -18,6 +18,7 @@
 node_modules
 dist
 .nuxt
+.output
 coverage
 .stryker-tmp
 mutation/mutation-report.json
@@ -39,9 +40,7 @@ docs/.vitepress/dist/
 .claude/.maind-feature-log.last
 .claude/maind-*.sh
 .claude/scheduled_tasks.lock
-.codex/state/
 .swissknifeman/terminal-admission/
-.claude/settings.local.json
 .claude/settings.json
 .agents/**/*.bak
 .claude/**/*.bak

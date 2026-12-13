@@ -6,7 +6,8 @@
       "kind": "positive",
       "fixture": "positive-core-subpaths",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder"
+        "@themeon/core": "workspace-placeholder",
+        "typescript": "6.0.3"
       }
     },
     {
@@ -14,7 +15,8 @@
       "kind": "positive",
       "fixture": "positive-colors",
       "dependencies": {
-        "@themeon/colors": "workspace-placeholder"
+        "@themeon/colors": "workspace-placeholder",
+        "typescript": "6.0.3"
       }
     },
     {
@@ -23,7 +25,8 @@
       "fixture": "positive-vue-subpaths",
       "dependencies": {
         "@themeon/vue": "workspace-placeholder",
-        "@themeon/core": "workspace-placeholder"
+        "@themeon/core": "workspace-placeholder",
+        "typescript": "6.0.3"
       }
     },
     {
@@ -32,8 +35,8 @@
       "fixture": "positive-vite",
       "dependencies": {
         "@themeon/vite": "workspace-placeholder",
-        "@themeon/vue": "workspace-placeholder",
-        "@themeon/core": "workspace-placeholder"
+        "@themeon/core": "workspace-placeholder",
+        "typescript": "6.0.3"
       }
     },
     {
@@ -47,11 +50,45 @@
       }
     },
     {
+      "id": "positive-adapters",
+      "kind": "positive",
+      "fixture": "positive-adapters",
+      "dependencies": {
+        "@themeon/core": "workspace-placeholder",
+        "@themeon/css": "workspace-placeholder",
+        "@themeon/naive": "workspace-placeholder",
+        "@themeon/tailwind": "workspace-placeholder",
+        "@themeon/cli": "workspace-placeholder",
+        "@themeon/nuxt": "workspace-placeholder",
+        "naive-ui": "2.44.1",
+        "vue": "3.5.39",
+        "typescript": "6.0.3"
+      }
+    },
+    {
+      "id": "positive-ts54-packages",
+      "kind": "positive",
+      "fixture": "positive-ts54-packages",
+      "dependencies": {
+        "@themeon/core": "workspace-placeholder",
+        "@themeon/colors": "workspace-placeholder",
+        "@themeon/css": "workspace-placeholder",
+        "@themeon/vite": "workspace-placeholder",
+        "@themeon/naive": "workspace-placeholder",
+        "@themeon/tailwind": "workspace-placeholder",
+        "@themeon/cli": "workspace-placeholder",
+        "naive-ui": "2.44.1",
+        "vue": "3.5.39",
+        "typescript": "5.4.5"
+      }
+    },
+    {
       "id": "negative-unexported-subpath",
       "kind": "negative",
       "fixture": "negative-unexported-subpath",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder"
+        "@themeon/core": "workspace-placeholder",
+        "typescript": "6.0.3"
       }
     }
   ]

@@ -333,3 +333,34 @@ describe('color inference consumes the whole literal', () => {
     expect(defineTokens('custom', { a: value }).a.type).toBe('color')
   })
 })
+
+describe('Phase 2 defineTheme immutability, prototype & leaf-target locks (F04, F16)', () => {
+  test('mutating nested theme patch objects after defineTheme does not affect theme', () => {
+    const patch = { color: { bg: { page: '#111' } } }
+    const def = defineTheme({
+      base: { color: { bg: { page: '#fff' } } },
+      themes: { dark: patch },
+    })
+    patch.color.bg.page = '#999'
+    expect((def.themes.dark as { color: { bg: { page: string } } }).color.bg.page).toBe('#111')
+    expect(Object.isFrozen(def.themes.dark)).toBe(true)
+    expect(Object.isFrozen((def.themes.dark as { color: { bg: object } }).color.bg)).toBe(true)
+  })
+
+  test('patching a non-leaf group in defineTheme throws UNKNOWN_PATH', () => {
+    expect(() =>
+      defineTheme({
+        base: { color: { bg: { page: '#fff', subtle: '#eee' } } },
+        themes: { dark: { color: { bg: '#000' } } } as unknown as Record<string, never>,
+      }),
+    ).toThrow(ThemeonError)
+  })
+
+  test('unsafe prototype keys as group or theme names throw UNSAFE_PATH', () => {
+    expect(() => defineTokens('__proto__', { a: '#fff' })).toThrow(ThemeonError)
+    const maliciousBase = JSON.parse('{"__proto__":{"a":"#111"}}') as Record<string, Record<string, string>>
+    expect(() => defineTheme({ base: maliciousBase })).toThrow(ThemeonError)
+    const maliciousThemes = JSON.parse('{"__proto__":{"color":{"bg":"#000"}}}')
+    expect(() => defineTheme({ base: { color: { bg: '#fff' } }, themes: maliciousThemes })).toThrow(ThemeonError)
+  })
+})

@@ -1,3 +1,4 @@
+import { stableStringify } from '../internal/collections'
 import { DIAGNOSTIC_SCHEMA_VERSION } from './types'
 import type { Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticReport } from './types'
 
@@ -92,21 +93,4 @@ function renderJson(diagnostics: readonly Diagnostic[]): string {
     diagnostics,
   }
   return `${stableStringify(report)}\n`
-}
-
-function stableStringify(value: unknown): string {
-  return JSON.stringify(sortKeys(value))
-}
-
-function sortKeys(value: unknown): unknown {
-  if (value === null || typeof value !== 'object') return value
-  if (Array.isArray(value)) return value.map(sortKeys)
-  const record = value as Record<string, unknown>
-  const sorted: Record<string, unknown> = {}
-  for (const key of Object.keys(record).sort()) {
-    const item = record[key]
-    if (item === undefined) continue
-    sorted[key] = sortKeys(item)
-  }
-  return sorted
 }

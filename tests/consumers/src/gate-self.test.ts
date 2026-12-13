@@ -46,7 +46,8 @@ describe('consumer matrix gate self-check', () => {
         tarballOverride: { packageName: '@themeon/core', tarballPath: brokenTarball },
       })
       expect(result.ok).toBe(false)
-      expect(result.error).toMatch(/node-smoke|typecheck|install/)
+      expect(result.error).toBe('typecheck')
+      expect(result.detail ?? '').toMatch(/TS2307|Cannot find module|missing-entry/)
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

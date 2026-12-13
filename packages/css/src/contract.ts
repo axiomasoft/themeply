@@ -20,7 +20,7 @@ export const CSS_CONTRACT: readonly CssContractEntry[] = [
   { varName: '--font-mono', fallback: 'ui-monospace, monospace', usedBy: ['base'] },
   { varName: '--color-text', fallback: 'oklch(0.25 0.01 260)', usedBy: ['base', 'blueprints'] },
   { varName: '--color-bg-page', fallback: 'oklch(0.99 0.002 260)', usedBy: ['base'] },
-  { varName: '--color-link', fallback: 'oklch(0.45 0.15 260)', usedBy: ['base'] },
+  { varName: '--color-link', fallback: 'oklch(0.45 0.15 260)', usedBy: ['base', 'components'] },
   {
     varName: '--color-link-hover',
     fallback: 'oklch(0.4 0.17 260)',
@@ -35,6 +35,8 @@ export const CSS_CONTRACT: readonly CssContractEntry[] = [
   { varName: '--text-base--line-height', fallback: '1.6', usedBy: ['base'] },
   { varName: '--text-sm', fallback: '0.875rem', usedBy: ['base', 'components'] },
   { varName: '--text-sm--line-height', fallback: '1.4', usedBy: ['base', 'components'] },
+  { varName: '--text-lg', fallback: '1.125rem', usedBy: ['base'] },
+  { varName: '--text-lg--line-height', fallback: '1.5', usedBy: ['base'] },
   { varName: '--text-xl', fallback: '1.25rem', usedBy: ['base'] },
   { varName: '--text-xl--line-height', fallback: '1.3', usedBy: ['base'] },
   { varName: '--text-2xl', fallback: '1.5rem', usedBy: ['base'] },

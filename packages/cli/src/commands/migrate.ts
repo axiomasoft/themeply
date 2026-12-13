@@ -1,5 +1,11 @@
 import { defineCommand } from 'citty'
-import { consola } from 'consola'
+import {
+  EXIT_CLI_ERROR,
+  emitCliError,
+  parseOutputFormatFlag,
+  parseRefLayerFlag,
+  writeStdout,
+} from '../cli-flags'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import {
   buildMigratePayload,
@@ -17,18 +23,15 @@ export interface MigrateOptions {
   format: CliOutputFormat
   refLayer?: 'referenced' | 'all' | 'inline' | undefined
   aliases?: string | undefined
+  prefix?: string | undefined
 }
 
-const KNOWN_REF_LAYERS = ['referenced', 'all', 'inline']
-
 export async function runMigrate(opts: MigrateOptions): Promise<{ exitCode: number; output: string }> {
-  if (opts.refLayer !== undefined && !KNOWN_REF_LAYERS.includes(opts.refLayer)) {
-    throw new Error(`Invalid --ref-layer "${opts.refLayer}" (expected one of: ${KNOWN_REF_LAYERS.join(', ')})`)
-  }
-
+  const refLayer = parseRefLayerFlag(opts.refLayer)
   const loadOpts = {
-    refLayer: opts.refLayer,
+    refLayer,
     aliases: parseAliasesFlag(opts.aliases),
+    prefix: opts.prefix,
   }
   const fromCtx = await loadQueryContext({ cwd: opts.cwd, config: opts.fromConfig, ...loadOpts })
   const toCtx = await loadQueryContext({ cwd: opts.cwd, config: opts.toConfig, ...loadOpts })
@@ -67,26 +70,29 @@ export const migrateCommand = defineCommand({
       type: 'string',
       description: 'Alias rule name (e.g. legacy-v0)',
     },
+    prefix: {
+      type: 'string',
+      description: 'Optional CSS custom-property prefix matching build options',
+    },
   },
   async run({ args }) {
+    let format: CliOutputFormat = 'pretty'
     try {
-      const format = args.format as CliOutputFormat
-      if (!['pretty', 'json', 'github'].includes(format)) {
-        throw new Error(`Invalid --format "${args.format}" (expected pretty, json, or github)`)
-      }
+      format = parseOutputFormatFlag(args.format)
       const { exitCode, output } = await runMigrate({
         cwd: process.cwd(),
         fromConfig: args.from,
         toConfig: args.to,
         format,
-        refLayer: args['ref-layer'] as MigrateOptions['refLayer'],
+        refLayer: parseRefLayerFlag(args['ref-layer']),
         aliases: args.aliases,
+        prefix: args.prefix,
       })
-      if (output.length > 0) consola.log(output.endsWith('\n') ? output.slice(0, -1) : output)
+      writeStdout(output)
       process.exitCode = exitCode
     } catch (err) {
-      consola.error(err instanceof Error ? err.message : String(err))
-      process.exitCode = 1
+      emitCliError(err, format)
+      process.exitCode = EXIT_CLI_ERROR
     }
   },
 })

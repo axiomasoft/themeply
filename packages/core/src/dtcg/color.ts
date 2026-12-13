@@ -38,11 +38,68 @@ function num(n: number): string {
   return String(n)
 }
 
+/** CSS number token: optional sign, digits with optional fraction or leading dot, optional exponent. */
+const CSS_NUM_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
+const CSS_PCT_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?%$/i
+const CSS_HUE_RE = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(deg|rad|grad|turn)?$/i
+
+function parseNumberOrPercent(token: string, percentScale: number): number | null {
+  const t = token.trim().toLowerCase()
+  if (t === 'none') return 0
+  if (CSS_PCT_RE.test(t)) {
+    const n = Number(t.slice(0, -1))
+    return Number.isFinite(n) ? (n * percentScale) / 100 : null
+  }
+  if (CSS_NUM_RE.test(t)) {
+    const n = Number(t)
+    return Number.isFinite(n) ? n : null
+  }
+  return null
+}
+
+function parseHue(token: string): number | null {
+  const t = token.trim().toLowerCase()
+  if (t === 'none') return 0
+  const m = CSS_HUE_RE.exec(t)
+  if (!m) return null
+  const n = Number(m[1])
+  if (!Number.isFinite(n)) return null
+  switch (m[2]) {
+    case undefined:
+    case 'deg':
+      return n
+    case 'grad':
+      return round5(n * 0.9)
+    case 'turn':
+      return round5(n * 360)
+    case 'rad':
+      return round5((n * 180) / Math.PI)
+    default:
+      return null
+  }
+}
+
+function parseStrictAlpha(raw: string): number | null {
+  const t = raw.trim().toLowerCase()
+  if (t === '') return null
+  if (t === 'none') return 0
+  let a: number
+  if (CSS_PCT_RE.test(t)) {
+    a = Number(t.slice(0, -1)) / 100
+  } else if (CSS_NUM_RE.test(t)) {
+    a = Number(t)
+  } else {
+    return null
+  }
+  if (!Number.isFinite(a) || a < 0 || a > 1) return null
+  return round5(a)
+}
+
 function parseHex(s: string): DTCGColorValue | null {
   const m = /^#([0-9a-f]{3,8})$/i.exec(s)
   if (!m) return null
   let h = m[1]!.toLowerCase()
-  // #rgb / #rgba → удвоить каждый нибл.
+  // #rgb / #rgba → double each nibble.
   if (h.length === 3 || h.length === 4) {
     h = h
       .split('')
@@ -62,30 +119,55 @@ function parseHex(s: string): DTCGColorValue | null {
   return out
 }
 
+/** Splits function body into channel tokens + optional strict alpha, rejecting malformed mixes/trailing tokens. */
+function splitFnChannels(body: string): { parts: string[]; alphaRaw: string | undefined } | null {
+  const slashIdx = body.indexOf('/')
+  if (slashIdx !== -1) {
+    if (body.indexOf('/', slashIdx + 1) !== -1) return null
+    const main = body.slice(0, slashIdx).trim()
+    const alphaRaw = body.slice(slashIdx + 1).trim()
+    if (alphaRaw === '' || /\s/.test(alphaRaw) || main.includes(',')) return null
+    const parts = main.split(/\s+/).filter(Boolean)
+    if (parts.length !== 3) return null
+    return { parts, alphaRaw }
+  }
+  if (body.includes(',')) {
+    const parts = body.split(',').map((p) => p.trim())
+    if (parts.some((p) => p === '' || /\s/.test(p))) return null
+    if (parts.length !== 3 && parts.length !== 4) return null
+    return { parts: parts.slice(0, 3), alphaRaw: parts[3] }
+  }
+  const parts = body.trim().split(/\s+/).filter(Boolean)
+  if (parts.length !== 3) return null
+  return { parts, alphaRaw: undefined }
+}
+
 /** `rgb(58 183 191)` / `rgba(58,183,191,0.5)` / `rgb(58 183 191 / 50%)` → srgb. */
 function parseRgb(s: string): DTCGColorValue | null {
   const m = /^rgba?\(([^)]+)\)$/i.exec(s)
   if (!m) return null
-  const parts = m[1]!
-    .split(/[,/\s]+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-  if (parts.length < 3) return null
-  const chan = (p: string): number => (p.endsWith('%') ? Number(p.slice(0, -1)) / 100 : Number(p) / 255)
-  const r = chan(parts[0]!)
-  const g = chan(parts[1]!)
-  const b = chan(parts[2]!)
-  if ([r, g, b].some(Number.isNaN)) return null
+  const split = splitFnChannels(m[1]!)
+  if (!split) return null
+  const r = parseNumberOrPercent(split.parts[0]!, 1)
+  const g = parseNumberOrPercent(split.parts[1]!, 1)
+  const b = parseNumberOrPercent(split.parts[2]!, 1)
+  if (r === null || g === null || b === null) return null
+  // CSS numeric rgb channels are 0..255 (percentages already scaled to 0..1 above)
+  const rn = split.parts[0]!.endsWith('%') || split.parts[0]!.toLowerCase() === 'none' ? r : r / 255
+  const gn = split.parts[1]!.endsWith('%') || split.parts[1]!.toLowerCase() === 'none' ? g : g / 255
+  const bn = split.parts[2]!.endsWith('%') || split.parts[2]!.toLowerCase() === 'none' ? b : b / 255
+  let alpha: number | undefined
+  if (split.alphaRaw !== undefined) {
+    const parsedAlpha = parseStrictAlpha(split.alphaRaw)
+    if (parsedAlpha === null) return null
+    alpha = parsedAlpha
+  }
   const out: DTCGColorValue = {
     colorSpace: 'srgb',
-    components: [round5(r), round5(g), round5(b)],
-    hex: `#${h2(r)}${h2(g)}${h2(b)}`,
+    components: [round5(rn), round5(gn), round5(bn)],
+    hex: `#${h2(rn)}${h2(gn)}${h2(bn)}`,
   }
-  if (parts.length >= 4) {
-    const ap = parts[3]!
-    const a = ap.endsWith('%') ? Number(ap.slice(0, -1)) / 100 : Number(ap)
-    if (!Number.isNaN(a)) out.alpha = round5(a)
-  }
+  if (alpha !== undefined) out.alpha = alpha
   return out
 }
 
@@ -194,74 +276,95 @@ function oklchToHex(L: number, C: number, H: number): string {
   return `#${h2(r!)}${h2(g!)}${h2(b!)}`
 }
 
-/** `oklch(0.72 0.11 221.19)` / `oklch(0.72 0.11 221 / 0.5)` → структурная форма + hex-fallback. */
+/** `oklch(0.72 0.11 221.19)` / `oklch(0.72 0.11 221 / 0.5)` → structural form + hex fallback. */
 function parseOklch(s: string): DTCGColorValue | null {
   const m = /^oklch\(([^)]+)\)$/i.exec(s)
   if (!m) return null
-  const [mainRaw, alphaRaw] = m[1]!.split('/')
-  const parts = mainRaw!.trim().split(/\s+/).filter(Boolean)
-  if (parts.length < 3) return null
-  // L может быть процентом ('55%'); C/H — числа. Значения сохраняем как есть (без round5),
-  // чтобы авторская точность OKLCH дошла до обратного formatColor без искажений.
-  const L = parts[0]!.endsWith('%') ? Number(parts[0]!.slice(0, -1)) / 100 : Number(parts[0])
-  const C = Number(parts[1])
-  const H = Number(parts[2])
-  if ([L, C, H].some(Number.isNaN)) return null
-  const out: DTCGColorValue = { colorSpace: 'oklch', components: [L, C, H], hex: oklchToHex(L, C, H) }
-  if (alphaRaw !== undefined) {
-    const ap = alphaRaw.trim()
-    const a = ap.endsWith('%') ? Number(ap.slice(0, -1)) / 100 : Number(ap)
-    if (!Number.isNaN(a)) out.alpha = round5(a)
+  const split = splitFnChannels(m[1]!)
+  if (!split || m[1]!.includes(',')) return null
+  const L = parseNumberOrPercent(split.parts[0]!, 1)
+  const C = parseNumberOrPercent(split.parts[1]!, 0.4)
+  const H = parseHue(split.parts[2]!)
+  if (L === null || C === null || H === null) return null
+  let alpha: number | undefined
+  if (split.alphaRaw !== undefined) {
+    const parsedAlpha = parseStrictAlpha(split.alphaRaw)
+    if (parsedAlpha === null) return null
+    alpha = parsedAlpha
   }
+  const out: DTCGColorValue = { colorSpace: 'oklch', components: [L, C, H], hex: oklchToHex(L, C, H) }
+  if (alpha !== undefined) out.alpha = alpha
   return out
 }
 
-function parseAlpha(raw: string | undefined): number | undefined {
-  if (raw === undefined) return undefined
-  const s = raw.trim()
-  const a = s.endsWith('%') ? Number(s.slice(0, -1)) / 100 : Number(s)
-  return Number.isNaN(a) ? undefined : round5(a)
-}
+type ChannelSpec = readonly [
+  { kind: 'num'; scale: number } | { kind: 'hue' },
+  { kind: 'num'; scale: number },
+  { kind: 'num'; scale: number } | { kind: 'hue' },
+]
 
-/**
- * Строит парсер для трёхкомпонентных CSS-функций цвета (`hsl()`/`hwb()`/`lab()`/`lch()`/
- * `oklab()`), эмитящих СВОЙ colorSpace без конверсии (S2 §4.2 — «нотация ↔ colorSpace 1:1»).
- * Процентные каналы нормализуются в числовые координаты CSS Color 4: Lab a/b ±125,
- * LCH chroma 150, OKLab L 1 и a/b ±0.4; HSL/HWB сохраняют шкалу 0..100.
- */
 function makeFnColorParser(
   re: RegExp,
   colorSpace: string,
-  percentScales: readonly [number, number, number],
+  spec: ChannelSpec,
+  allowComma = true,
 ): (s: string) => DTCGColorValue | null {
   return (s) => {
     const m = re.exec(s)
     if (!m) return null
-    // Модерн-синтаксис (`/`-альфа, пробелы) и legacy-синтаксис (запятые, альфа — 4-й параметр)
-    // — оба сводятся к одному разбору: запятые → пробелы, альфа после '/' либо 4-й токен.
-    const [mainRaw, slashAlpha] = m[1]!.split('/')
-    const parts = mainRaw!
-      .replace(/,/g, ' ')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-    if (parts.length < 3) return null
-    const nums = parts.slice(0, 3).map((part, index) =>
-      part.endsWith('%') ? (Number(part.slice(0, -1)) * percentScales[index]!) / 100 : Number(part),
-    )
-    if (nums.some(Number.isNaN)) return null
+    if (!allowComma && m[1]!.includes(',')) return null
+    const split = splitFnChannels(m[1]!)
+    if (!split) return null
+    const nums: number[] = []
+    for (let i = 0; i < 3; i++) {
+      const rule = spec[i]!
+      const parsed =
+        rule.kind === 'hue' ? parseHue(split.parts[i]!) : parseNumberOrPercent(split.parts[i]!, rule.scale)
+      if (parsed === null) return null
+      nums.push(parsed)
+    }
+    let alpha: number | undefined
+    if (split.alphaRaw !== undefined) {
+      const parsedAlpha = parseStrictAlpha(split.alphaRaw)
+      if (parsedAlpha === null) return null
+      alpha = parsedAlpha
+    }
     const out: DTCGColorValue = { colorSpace, components: nums }
-    const alpha = parseAlpha(slashAlpha ?? parts[3])
     if (alpha !== undefined) out.alpha = alpha
     return out
   }
 }
 
-const parseHsl = makeFnColorParser(/^hsla?\(([^)]+)\)$/i, 'hsl', [100, 100, 100])
-const parseHwb = makeFnColorParser(/^hwb\(([^)]+)\)$/i, 'hwb', [100, 100, 100])
-const parseLab = makeFnColorParser(/^lab\(([^)]+)\)$/i, 'lab', [100, 125, 125])
-const parseLch = makeFnColorParser(/^lch\(([^)]+)\)$/i, 'lch', [100, 150, 100])
-const parseOklab = makeFnColorParser(/^oklab\(([^)]+)\)$/i, 'oklab', [1, 0.4, 0.4])
+const parseHsl = makeFnColorParser(
+  /^hsla?\(([^)]+)\)$/i,
+  'hsl',
+  [{ kind: 'hue' }, { kind: 'num', scale: 100 }, { kind: 'num', scale: 100 }],
+  true,
+)
+const parseHwb = makeFnColorParser(
+  /^hwb\(([^)]+)\)$/i,
+  'hwb',
+  [{ kind: 'hue' }, { kind: 'num', scale: 100 }, { kind: 'num', scale: 100 }],
+  false,
+)
+const parseLab = makeFnColorParser(
+  /^lab\(([^)]+)\)$/i,
+  'lab',
+  [{ kind: 'num', scale: 100 }, { kind: 'num', scale: 125 }, { kind: 'num', scale: 125 }],
+  false,
+)
+const parseLch = makeFnColorParser(
+  /^lch\(([^)]+)\)$/i,
+  'lch',
+  [{ kind: 'num', scale: 100 }, { kind: 'num', scale: 150 }, { kind: 'hue' }],
+  false,
+)
+const parseOklab = makeFnColorParser(
+  /^oklab\(([^)]+)\)$/i,
+  'oklab',
+  [{ kind: 'num', scale: 1 }, { kind: 'num', scale: 0.4 }, { kind: 'num', scale: 0.4 }],
+  false,
+)
 
 /** `color(<space> c1 c2 c3 [/ alpha])` — остальные colorSpace спеки (S2 §4.2), без конверсии. */
 const COLOR_FN_SPACES = new Set([
@@ -276,26 +379,40 @@ const COLOR_FN_SPACES = new Set([
   'xyz',
 ])
 
-/**
- * `COLOR_FN_SPACES`/`NAMED_COLORS` как read-only массивы имён — реюз P6.2 (`patch-grammar.ts`
- * строит `COLOR_PATTERN` для JSON-схемы из ЭТИХ ЖЕ списков, не дублирует их вручную вторым
- * литералом; drift названий = дыра рассинхрона схема↔парсер).
- */
 export const COLOR_FN_SPACE_NAMES: readonly string[] = [...COLOR_FN_SPACES]
 
 function parseColorFunction(s: string): DTCGColorValue | null {
   const m = /^color\(([^)]+)\)$/i.exec(s)
   if (!m) return null
-  const [mainRaw, alphaRaw] = m[1]!.split('/')
-  const parts = mainRaw!.trim().split(/\s+/).filter(Boolean)
-  if (parts.length < 4) return null
+  const body = m[1]!
+  if (body.includes(',')) return null
+  const slashIdx = body.indexOf('/')
+  let mainRaw = body
+  let alphaRaw: string | undefined
+  if (slashIdx !== -1) {
+    if (body.indexOf('/', slashIdx + 1) !== -1) return null
+    mainRaw = body.slice(0, slashIdx)
+    alphaRaw = body.slice(slashIdx + 1).trim()
+    if (alphaRaw === '' || /\s/.test(alphaRaw)) return null
+  }
+  const parts = mainRaw.trim().split(/\s+/).filter(Boolean)
+  if (parts.length !== 4) return null
   const space = parts[0]!.toLowerCase()
   if (!COLOR_FN_SPACES.has(space)) return null
-  const nums = parts.slice(1, 4).map((p) => (p.endsWith('%') ? Number(p.slice(0, -1)) / 100 : Number(p)))
-  if (nums.some(Number.isNaN)) return null
-  // `xyz` — легаси-алиас `xyz-d65` (CSS Color 4 §10.3); DTCG знает только полное имя.
+  const nums: number[] = []
+  for (const part of parts.slice(1, 4)) {
+    const val = parseNumberOrPercent(part, 1)
+    if (val === null) return null
+    nums.push(val)
+  }
+  let alpha: number | undefined
+  if (alphaRaw !== undefined) {
+    const parsedAlpha = parseStrictAlpha(alphaRaw)
+    if (parsedAlpha === null) return null
+    alpha = parsedAlpha
+  }
+  // `xyz` — legacy alias `xyz-d65` (CSS Color 4 §10.3); DTCG uses only the full name.
   const out: DTCGColorValue = { colorSpace: space === 'xyz' ? 'xyz-d65' : space, components: nums }
-  const alpha = parseAlpha(alphaRaw)
   if (alpha !== undefined) out.alpha = alpha
   return out
 }
@@ -457,7 +574,9 @@ const NAMED_COLORS: Readonly<Record<string, string>> = {
 }
 
 function parseNamed(s: string): DTCGColorValue | null {
-  const hex = NAMED_COLORS[s.toLowerCase()]
+  const key = s.toLowerCase()
+  if (!Object.hasOwn(NAMED_COLORS, key)) return null
+  const hex = NAMED_COLORS[key]
   return hex ? parseHex(hex) : null
 }
 
@@ -497,29 +616,33 @@ export function parseColor(css: string): DTCGColorValue | null {
  *
  * @param v a DTCG structural color value
  */
+function chan(n: number | 'none' | undefined): number {
+  return typeof n === 'number' && Number.isFinite(n) ? n : 0
+}
+
 export function formatColor(v: DTCGColorValue): string {
-  const a = v.alpha
+  const rawAlpha = v.alpha as number | 'none' | undefined
+  const a = rawAlpha === 'none' ? 0 : rawAlpha
   const hasAlpha = a !== undefined && a !== 1
   if (v.colorSpace === 'oklch') {
     const [L, C, H] = v.components
-    const body = `${num(L!)} ${num(C!)} ${num(H!)}`
+    const body = `${num(chan(L))} ${num(chan(C))} ${num(chan(H))}`
     return hasAlpha ? `oklch(${body} / ${num(a!)})` : `oklch(${body})`
   }
   if (v.colorSpace === 'srgb') {
     const [r, g, b] = v.components
-    if (!hasAlpha) return v.hex ?? `#${h2(r!)}${h2(g!)}${h2(b!)}`
+    if (!hasAlpha) return v.hex ?? `#${h2(chan(r))}${h2(chan(g))}${h2(chan(b))}`
     const to255 = (n: number): number => Math.round(clamp01(n) * 255)
-    return `rgba(${to255(r!)}, ${to255(g!)}, ${to255(b!)}, ${num(a!)})`
+    return `rgba(${to255(chan(r))}, ${to255(chan(g))}, ${to255(chan(b))}, ${num(a!)})`
   }
   if (['hsl', 'hwb', 'lab', 'lch', 'oklab'].includes(v.colorSpace)) {
     const [first, second, third] = v.components
     const percentChannels = v.colorSpace === 'hsl' || v.colorSpace === 'hwb'
     const body = percentChannels
-      ? `${num(first!)} ${num(second!)}% ${num(third!)}%`
-      : `${num(first!)} ${num(second!)} ${num(third!)}`
+      ? `${num(chan(first))} ${num(chan(second))}% ${num(chan(third))}%`
+      : `${num(chan(first))} ${num(chan(second))} ${num(chan(third))}`
     return hasAlpha ? `${v.colorSpace}(${body} / ${num(a!)})` : `${v.colorSpace}(${body})`
   }
-  // Прочие colorSpace (display-p3, xyz-d65, …) — CSS color()-нотация как есть.
-  const body = v.components.map(num).join(' ')
+  const body = v.components.map((c) => num(chan(c))).join(' ')
   return hasAlpha ? `color(${v.colorSpace} ${body} / ${num(a!)})` : `color(${v.colorSpace} ${body})`
 }

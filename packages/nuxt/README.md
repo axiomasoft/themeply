@@ -3,7 +3,7 @@
 Nuxt module for ThemeOn: pushes the CSS foundation (`@themeon/css`), auto-imports
 `useTheme()`, bootstraps a per-request theme state, injects the one generated anti-FOUC head
 script (D6) and — optionally — generates `tokens.css` from your own
-[`@themeon/core`](https://github.com/themeon/themeon/tree/main/packages/core) theme with a
+[`@themeon/core`](https://github.com/axiomasoft/themeon/tree/main/packages/core) theme with a
 dev-time watcher. Zero manual wiring.
 
 > **Status: pre-1.0 — the API may change.**
@@ -14,7 +14,7 @@ dev-time watcher. Zero manual wiring.
 pnpm add @themeon/nuxt
 ```
 
-ESM-only, Node `>= 22.18`, `nuxt: >=4.0.0` (peer).
+ESM-only, Node `>= 22.12`, `nuxt: >=4.0.0` (peer).
 
 ## Quickstart
 
@@ -110,8 +110,7 @@ the theme is generated once at build time.
 
 ## Anti-FOUC
 
-The module injects the *one* generated anti-FOUC script the whole ThemeOn stack reuses (D6,
-`@themeon/vue/anti-fouc`) as a critical `<head>` script — it runs before Vue mounts and sets
+The module injects the *one* generated anti-FOUC script the whole ThemeOn stack reuses (`@themeon/core/anti-fouc`) as a critical `<head>` script — it runs before Vue mounts and sets
 `data-theme` from the persisted preference or `prefers-color-scheme`, so the first paint is never the
 wrong theme. Under SSR it is generated per request from `runtimeConfig` (so env overrides reach it);
 in a SPA build it is baked into the HTML. Set `fouc: false` to opt out (e.g. if you inject it

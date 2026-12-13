@@ -1,51 +1,42 @@
+import type { ResolveOptions, SerializeCssOptions } from '@themeon/core/compiler'
+
 /**
- * Публичные опции модуля `@themeon/nuxt` (`configKey: 'themeon'`). Поля `theme`/`tokensDir`
- * запускают codegen пользовательской темы + живой dev-watcher (P8.4, дедуп по сгенерированному
- * CSS), `fouc` — анти-FOUC head-скрипт (`@themeon/vue/anti-fouc`, P3.4).
+ * Public module options for `@themeon/nuxt` (`configKey: 'themeon'`).
  */
 export interface ModuleOptions {
-  /** Подключать статический CSS-фундамент пакета (`tokens.css`+`index.css`). Default `true`. */
+  /** Inject `@themeon/css` foundation stylesheets (`tokens.css` + `index.css`). Default `true`. */
   css?: boolean | undefined
-  /** Ключ localStorage для персиста активной темы. Default `'themeon-theme'` (`@themeon/vue`). */
+  /** `localStorage` persistence key shared between anti-FOUC script and `@themeon/vue`. Default `'themeon-theme'`. */
   storageKey?: string | undefined
-  /** Тема по умолчанию, когда нет сохранённой и не хотим системную. */
+  /** Fallback preference when nothing is persisted (`'system'` or explicit theme name). */
   default?: string | undefined
-  /** Известные имена тем. Default `['light', 'dark']`. */
+  /** Closed list of allowed theme names; derived automatically when `theme` is configured. */
   themes?: readonly string[] | undefined
-  /** DOM-атрибут переключения. Default `'data-theme'` (D6). */
+  /** Appearance schemes map (`theme -> 'light' | 'dark'`); derived automatically when `theme` is configured. */
+  schemes?: Readonly<Record<string, 'light' | 'dark'>> | undefined
+  /** DOM attribute toggled on `<html>`. Default `'data-theme'`. */
   attribute?: string | undefined
-  /** Вставлять сгенерированный анти-FOUC head-скрипт (`@themeon/vue/anti-fouc`). Default `true`. */
+  /** Inject anti-FOUC inline `<script>` into `<head>`. Default `true`. */
   fouc?: boolean | undefined
-  /**
-   * Путь к модулю пользовательской темы (`defineTheme`, default-export ИЛИ именованный
-   * `theme`/`defaultTheme`). Если задан — заменяет статический `@themeon/css/tokens.css`
-   * сгенерированным (`addTemplate`, P3.4).
-   */
+  /** Path to user theme module (`export default defineTheme(...)`). */
   theme?: string | undefined
-  /** Директория для dev-watcher (P8.4). Default — `dirname(theme)`; не может быть rootDir. */
+  /** Watch directory for granular CSS-HMR in dev mode. Defaults to `dirname(theme)`. */
   tokensDir?: string | undefined
+  /** Resolver options forwarded to `compileTheme`. */
+  resolve?: ResolveOptions | undefined
+  /** CSS serializer options forwarded to `compileTheme`. */
+  serialize?: SerializeCssOptions | undefined
 }
 
 /**
- * Публичная часть `runtimeConfig.public.themeon`, читаемая рантайм-плагином
- * (`src/runtime/plugin.ts`). `storageKey`/`themes`/`attribute`/`default` не-опциональны здесь: к
- * моменту попадания в `setup()` `defineNuxtModule` уже смержил их с `defaults` через `defu`.
- * `default: ''` (и незаданная опция) означает «не задано» — ключ обязан присутствовать ради
- * `NUXT_PUBLIC_THEMEON_DEFAULT`-override (P3.7); рантайм (`@themeon/vue`) трактует '' как
- * отсутствие явной темы, а не как литеральное имя.
- *
- * Область действия env-override: только ЭТОТ (рантайм) канал. Анти-FOUC head-скрипт запекается
- * на сборке из `nuxt.config` и env не видит — см. `internal/normalize.ts`
- * (`buildFoucScriptOptions`). Задавать тему по умолчанию ТОЛЬКО через `NUXT_PUBLIC_THEMEON_DEFAULT`,
- * не продублировав её в `nuxt.config`, значит получить вспышку темы на первой отрисовке.
+ * Public `runtimeConfig.public.themeon` shape read by client/server Nuxt runtime plugins.
  */
 export interface ModulePublicRuntimeConfig {
   themeon: {
     storageKey: string
     default: string
-    // Nuxt сериализует runtimeConfig в JSON (nitro) — массив всегда мутабелен на выходе;
-    // держим mutable здесь, чтобы совпадать с генерируемым `PublicRuntimeConfig`.
     themes: string[]
+    schemes: Record<string, 'light' | 'dark'>
     attribute: string
   }
 }

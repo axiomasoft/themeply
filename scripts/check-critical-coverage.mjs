@@ -8,8 +8,17 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const baselinePath = join(root, 'coverage-baseline.json')
-const summaryPath = join(root, 'coverage', 'coverage-summary.json')
+const defaultBaselinePath = join(root, 'coverage-baseline.json')
+const defaultSummaryPath = join(root, 'coverage', 'coverage-summary.json')
+
+function parseFlag(argv, flag) {
+  const idx = argv.indexOf(flag)
+  return idx !== -1 && argv[idx + 1] ? resolve(argv[idx + 1]) : undefined
+}
+
+const argv = process.argv.slice(2)
+const baselinePath = parseFlag(argv, '--baseline') ?? defaultBaselinePath
+const summaryPath = parseFlag(argv, '--summary') ?? defaultSummaryPath
 
 const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 const summary = JSON.parse(readFileSync(summaryPath, 'utf8'))
@@ -30,8 +39,8 @@ function relKey(absolutePath) {
 const measured = new Map()
 for (const [key, stats] of Object.entries(summary)) {
   if (key === 'total') continue
-  const rel = relKey(key)
-  if (rel) measured.set(rel, stats)
+  const rel = relKey(key) ?? key.replaceAll('\\', '/')
+  measured.set(rel, stats)
 }
 
 for (const includePath of includes) {

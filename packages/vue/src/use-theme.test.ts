@@ -364,20 +364,95 @@ describe('createThemeState', () => {
     warn.mockRestore()
   })
 
-  it('set() неизвестной темы (themes задан) предупреждает, но всё равно применяет', () => {
+  it('set() неизвестной темы (themes задан) предупреждает и отвергает (fail-closed, N16)', () => {
     const el = fakeElement()
+    const storage = fakeStorage()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const state = createThemeState({
       target: () => el,
-      storage: () => null,
+      storage: () => storage,
       media: () => fakeMedia(false),
       themes: ['light', 'dark'],
     })
+    state.init()
+    expect(state.theme.value).toBe('light')
 
     state.set('sepia')
 
     expect(warn).toHaveBeenCalled()
-    expect(el.attrs['data-theme']).toBe('sepia')
+    expect(state.theme.value).toBe('light')
+    expect(el.attrs['data-theme']).toBe('light')
+    expect(storage.data['themeon-theme']).toBeUndefined()
     warn.mockRestore()
+  })
+
+  it('schemes map drives isDark for custom dark themes and runtimeVars uses Object.hasOwn', () => {
+    const el = fakeElement()
+    const state = createThemeState({
+      target: () => el,
+      storage: () => null,
+      media: () => fakeMedia(false),
+      themes: ['light', 'midnight', 'toString'],
+      schemes: { light: 'light', midnight: 'dark' },
+      runtimeVars: { midnight: { '--color-bg-page': '#050505' } },
+    })
+
+    state.set('midnight')
+    expect(state.isDark.value).toBe(true)
+    expect(state.resolvedTheme.value).toBe('midnight')
+    expect(el.vars['--color-bg-page']).toBe('#050505')
+
+    // Prototype method name must not be read from runtimeVars.__proto__
+    expect(() => state.set('toString')).not.toThrow()
+    expect(el.vars['--color-bg-page']).toBeUndefined()
+  })
+
+  it('applyPatch / clearPatch manage owned overrides cleanly across dynamic target changes (N15)', () => {
+    const el1 = fakeElement()
+    const el2 = fakeElement()
+    let currentEl = el1
+    const state = createThemeState({
+      target: () => currentEl,
+      storage: () => null,
+      media: () => fakeMedia(false),
+      runtimeVars: { tenant: { '--color-text': '#111' } },
+    })
+
+    state.set('tenant')
+    state.applyPatch({ '--color-accent': '#19724d' })
+    expect(el1.vars['--color-text']).toBe('#111')
+    expect(el1.vars['--color-accent']).toBe('#19724d')
+
+    // Switch target element: previous element is cleaned up and new element receives active vars
+    currentEl = el2
+    state.set('tenant')
+    expect(el1.vars['--color-text']).toBeUndefined()
+    expect(el1.vars['--color-accent']).toBeUndefined()
+    expect(el2.vars['--color-text']).toBe('#111')
+    expect(el2.vars['--color-accent']).toBe('#19724d')
+
+    state.clearPatch()
+    expect(el2.vars['--color-accent']).toBeUndefined()
+    expect(el2.vars['--color-text']).toBe('#111')
+
+    state.dispose()
+    expect(el2.vars['--color-text']).toBeUndefined()
+  })
+
+  it('dispose() removes media change listener and resets initialized flag', () => {
+    const listeners = new Set<() => void>()
+    const state = createThemeState({
+      target: () => fakeElement(),
+      storage: () => null,
+      media: () => ({
+        matches: false,
+        addEventListener: (_t, cb) => listeners.add(cb),
+        removeEventListener: (_t, cb) => listeners.delete(cb),
+      }),
+    })
+    state.init()
+    expect(listeners.size).toBe(1)
+    state.dispose()
+    expect(listeners.size).toBe(0)
   })
 })

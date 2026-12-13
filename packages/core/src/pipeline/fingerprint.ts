@@ -1,29 +1,51 @@
+import { compareCodeUnit } from '../internal/collections'
 import type { IrDocument, IrToken } from '../model/ir'
 import type { CompilerContext } from './types'
 import { COMPILER_VERSION } from './types'
 
 /** FNV-1a 64-bit, portable and sync — no Node/WebCrypto, no runtime dependency. */
 export function fnv1a64(input: string): string {
-  let hash = 0xcbf29ce484222325n
-  const prime = 0x100000001b3n
+  let hi = 0xcbf29ce4
+  let lo = 0x84222325
   for (let i = 0; i < input.length; i++) {
-    hash ^= BigInt(input.charCodeAt(i))
-    hash = (hash * prime) & 0xffffffffffffffffn
+    lo = (lo ^ input.charCodeAt(i)) >>> 0
+    const lo0 = lo & 0xffff
+    const lo1 = lo >>> 16
+    const p0 = lo0 * 0x1b3
+    const p1 = lo1 * 0x1b3 + (p0 >>> 16)
+    const nextLo = ((p1 << 16) | (p0 & 0xffff)) >>> 0
+    const carry = p1 >>> 16
+    const nextHi = (Math.imul(hi, 0x1b3) + (lo << 8) + carry) >>> 0
+    lo = nextLo
+    hi = nextHi
   }
-  return hash.toString(16).padStart(16, '0')
+  return hi.toString(16).padStart(8, '0') + lo.toString(16).padStart(8, '0')
 }
 
-function sortValue(value: unknown): unknown {
-  if (value === null || typeof value !== 'object') return value
-  if (Array.isArray(value)) return value.map(sortValue)
-  const obj = value as Record<string, unknown>
-  const out: Record<string, unknown> = {}
-  for (const key of Object.keys(obj).sort()) out[key] = sortValue(obj[key])
-  return out
+function isJsonOmitted(value: unknown): boolean {
+  return value === undefined || typeof value === 'function' || typeof value === 'symbol'
 }
 
 export function canonicalJson(value: unknown): string {
-  return JSON.stringify(sortValue(value))
+  if (value === null || typeof value !== 'object') return JSON.stringify(value)
+  if (Array.isArray(value)) {
+    const items: string[] = []
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i]
+      items.push(isJsonOmitted(item) ? 'null' : canonicalJson(item))
+    }
+    return `[${items.join(',')}]`
+  }
+  const record = value as Record<string, unknown>
+  const keys = Object.keys(record).sort(compareCodeUnit)
+  const parts: string[] = []
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!
+    const item = record[key]
+    if (isJsonOmitted(item)) continue
+    parts.push(`${JSON.stringify(key)}:${canonicalJson(item)}`)
+  }
+  return `{${parts.join(',')}}`
 }
 
 function tokenPayload(token: IrToken): unknown {
@@ -39,15 +61,38 @@ function tokenPayload(token: IrToken): unknown {
 
 export function fingerprintPayload(document: IrDocument, context: CompilerContext): unknown {
   const themes: Record<string, unknown> = {}
-  for (const name of Object.keys(document.themes).sort()) {
-    themes[name] = document.themes[name]!.map(tokenPayload)
+  for (const name of Object.getOwnPropertyNames(document.themes).sort(compareCodeUnit)) {
+    const sortedTokens = [...document.themes[name]!]
+      .sort((a, b) => compareCodeUnit(a.id, b.id))
+      .map(tokenPayload)
+    Object.defineProperty(themes, name, {
+      value: sortedTokens,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+  }
+  const themeRefs: Record<string, unknown> = {}
+  if (document.themeRefs !== undefined) {
+    for (const name of Object.getOwnPropertyNames(document.themeRefs).sort(compareCodeUnit)) {
+      const sortedRefs = [...document.themeRefs[name]!]
+        .sort((a, b) => compareCodeUnit(a.id, b.id))
+        .map(tokenPayload)
+      Object.defineProperty(themeRefs, name, {
+        value: sortedRefs,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
+    }
   }
   return {
     compilerVersion: COMPILER_VERSION,
     document: {
-      tokens: [...document.tokens].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(tokenPayload),
-      sysIds: [...document.sysIds].sort(),
+      tokens: [...document.tokens].sort((a, b) => compareCodeUnit(a.id, b.id)).map(tokenPayload),
+      sysIds: [...document.sysIds].sort(compareCodeUnit),
       themes,
+      ...(Object.getOwnPropertyNames(themeRefs).length > 0 ? { themeRefs } : {}),
       schemes: document.schemes,
     },
     resolve: context.resolve,

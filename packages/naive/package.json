@@ -1,7 +1,7 @@
 {
   "name": "@themeon/naive",
   "version": "0.0.0",
-  "description": "Naive UI adapter: toNative(resolved) builds a GlobalThemeOverrides object (hex/rgba colours, self-derived hover/pressed/suppl states) plus a deep-merge and breakpoint-aware overrides resolver — on top of @themeon/core.",
+  "description": "Naive UI adapter for ThemeOn: toNaive(resolved) (plus deprecated toNative alias) builds GlobalThemeOverrides, interaction states, deep merge, and breakpoint-aware overrides.",
   "keywords": [
     "design-tokens",
     "naive-ui",
@@ -9,6 +9,12 @@
     "design-system"
   ],
   "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeon/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/axiomasoft/themeon.git",

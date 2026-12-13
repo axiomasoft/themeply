@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineTheme, defineTokens } from '@themeon/core'
 import { themeon } from './index'
 import type { Plugin } from 'vite'
@@ -206,8 +209,97 @@ describe('transformIndexHtml', () => {
     expect(result[0]?.children).toContain('data-mode')
   })
 
+  it('injectFouc with nonce sets nonce attribute on inline script tag', () => {
+    const plugin = makePlugin({ injectFouc: { nonce: 'csp-nonce-123' } })
+    const result = asFn(plugin.transformIndexHtml)() as Array<{ attrs?: Record<string, string>; children: string }>
+    expect(result[0]?.attrs).toEqual({ nonce: 'csp-nonce-123' })
+  })
+
   it('без injectFouc — undefined', () => {
     const plugin = makePlugin()
     expect(asFn(plugin.transformIndexHtml)()).toBeUndefined()
+  })
+})
+
+describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N11-N13)', () => {
+  const dirs: string[] = []
+  afterEach(() => {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
+    dirs.length = 0
+  })
+
+  it('coalesces overlapping multi-env hotUpdate calls and preserves lastGood across compile errors', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'themeon-vite-ctrl-'))
+    dirs.push(root)
+    let broken = false
+    let accent = 'oklch(0.6 0.15 155)'
+    const compileCalls = vi.fn()
+    const plugin = themeon({
+      theme: () => {
+        compileCalls()
+        if (broken) {
+          return defineTheme({ base: { space: { 4: 16 as unknown as string } } })
+        }
+        return defineTheme({
+          base: { color: { bg: { page: accent } } },
+        })
+      },
+      tokensFiles: ['./tokens.ts'],
+      artifacts: { debounceMs: 10 },
+    })
+
+    callWith(plugin.configResolved, undefined, { root })
+    const mod = { url: '/virtual:themeon.css' }
+    const clientEnv = { moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() } }
+    const ssrEnv = { moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() } }
+
+    const initialCss = await asFn(plugin.load)('\0virtual:themeon.css')
+    expect(initialCss).toContain('oklch(0.6 0.15 155)')
+
+    // Multi-env hotUpdate for the same file within debounce window compiles once.
+    accent = 'oklch(0.7 0.15 200)'
+    const beforeHmrCalls = compileCalls.mock.calls.length
+    const tokenFile = join(root, 'tokens.ts')
+    await Promise.all([
+      callWith(plugin.hotUpdate, { environment: clientEnv }, { file: tokenFile, server: {} }),
+      callWith(plugin.hotUpdate, { environment: ssrEnv }, { file: tokenFile, server: {} }),
+    ])
+    expect(compileCalls.mock.calls.length - beforeHmrCalls).toBe(1)
+    expect(clientEnv.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod)
+    expect(ssrEnv.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod)
+
+    const updatedCss = await asFn(plugin.load)('\0virtual:themeon.css')
+    expect(updatedCss).toContain('oklch(0.7 0.15 200)')
+
+    // Broken edit surfaces via this.error WITHOUT clobbering lastGood CSS.
+    broken = true
+    const error = vi.fn((msg: string): never => {
+      throw new Error(msg)
+    })
+    await expect(
+      callWith(plugin.hotUpdate, { environment: clientEnv, error }, { file: tokenFile, server: {} }),
+    ).rejects.toThrow(/THEMEON_BAD_VALUE/)
+    expect(await asFn(plugin.load)('\0virtual:themeon.css')).toBe(updatedCss)
+
+    // Subsequent valid edit recovers cleanly.
+    broken = false
+    accent = 'oklch(0.5 0.12 260)'
+    await callWith(plugin.hotUpdate, { environment: clientEnv }, { file: tokenFile, server: {} })
+    expect(await asFn(plugin.load)('\0virtual:themeon.css')).toContain('oklch(0.5 0.12 260)')
+  })
+
+  it('forwards aliasesCacheKey cleanly', async () => {
+    const plugin = themeon({
+      theme: makeTheme(),
+      resolve: { aliases: () => null },
+      aliasesCacheKey: 'custom-alias-v1',
+    })
+    const css = await asFn(plugin.load)('\0virtual:themeon.css')
+    expect(css).toContain(':root')
+  })
+
+  it('client.d.ts declares ?inline virtual import as string', () => {
+    const dts = readFileSync(new URL('../client.d.ts', import.meta.url), 'utf8')
+    expect(dts).toContain("declare module 'virtual:themeon.css?inline'")
   })
 })

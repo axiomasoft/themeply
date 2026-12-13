@@ -1,24 +1,24 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
 
-export interface ToNativeOptions {
-  /** Theme key in resolved.themes to overlay onto the base; omitted → base (:root) values. */
+export interface ToNaiveOptions {
+  /** Theme key in `resolved.themes` to overlay onto the base; omitted selects base (`:root`). */
   theme?: string | undefined
   /**
-   * Light/dark branch selector for the accent/ink override tables. Defaults to
-   * `resolved.schemes[opts.theme]`, falling back to `'light'` when unresolved (P8.8).
+   * Light/dark branch selector for appearance-aware ink and state derivation.
+   * Defaults to `resolved.schemes[opts.theme ?? 'base']`, falling back to `'light'`.
    */
   appearance?: 'light' | 'dark' | undefined
   /**
-   * What to do when a colour role resolves to a value `colorjs.io`/seemly cannot parse
-   * (`var()`, `color-mix()`, `light-dark()`, relative-color syntax, `currentColor`,
-   * `calc()`, …). `'throw'` (default) fails loud with the full list of bad roles;
-   * `'skip'` drops the role (Naive keeps its stock value) — same tolerance as a partial
-   * theme (D3).
+   * Behavior when a colour resolves to a non-literal value (`var()`, `color-mix()`, etc.).
+   * `'throw'` (default) throws `ThemeonError('BAD_COLOR')`; `'skip'` omits unparseable roles.
    */
   onInvalidColor?: 'throw' | 'skip' | undefined
-  /** Extra per-component / peers overrides, deep-merged over the generated `common`. */
+  /** Extra per-component / peers overrides, deep-merged over generated overrides. */
   overrides?: GlobalThemeOverrides | undefined
 }
 
-/** Map of breakpoint name → overrides patch applied when that breakpoint is active. */
+/** @deprecated Use {@link ToNaiveOptions}. */
+export type ToNativeOptions = ToNaiveOptions
+
+/** Map of breakpoint name -> overrides patch applied when that breakpoint is active. */
 export type BreakpointOverrides = Readonly<Record<string, GlobalThemeOverrides>>

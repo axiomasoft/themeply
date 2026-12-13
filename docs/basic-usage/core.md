@@ -3,7 +3,7 @@
 Token model (`ref`/`sys`/`comp`), `defineTheme`, resolver, naming engine, CSS/DTCG serializers,
 runtime applier. Zero runtime deps.
 
-Advanced seams use additive subpaths (`@themeon/core/compiler`, `./runtime`, `./dtcg`, `./tenant`).
+Advanced seams use additive subpaths (`@themeon/core/compiler`, `./runtime`, `./dtcg`, `./tenant`, `./anti-fouc`, `./delivery`).
 See [Compiler compatibility](/architecture/compiler-compatibility) and the
 [architecture index](/architecture/).
 
@@ -18,7 +18,7 @@ See [Compiler compatibility](/architecture/compiler-compatibility) and the
 | `serializeThemeCss` | Build channel — static CSS (`@layer`, `:root`, `[data-theme]`) for `<head>`. |
 | `applyTheme` / `clearTheme` / `themeVars` | Runtime channel — inline variables for theme/tenant switching without a rebuild. |
 | `toDTCG` / `fromDTCG` | Bridge to/from the [DTCG](https://www.designtokens.org/) interchange format. |
-| `applyThemePatch` / `serializeThemePatch` | Multi-tenant runtime patch (see [Laravel recipe](https://github.com/axioma-studio/themeon/blob/main/docs/recipes/laravel-vite.md)). |
+| `applyThemePatch` / `serializeThemePatch` | Multi-tenant runtime patch (see [Strict-CSP SSR recipe](/recipes/strict-csp-ssr) & [Laravel recipe](/recipes/laravel-vite)). |
 
 ## Example
 
@@ -50,4 +50,4 @@ const css = serializeThemeCss(resolved) // static CSS for <head>
 applyTheme(document.documentElement, themeVars(resolved)) // runtime channel, same names/values
 ```
 
-Full API & options → [`packages/core/README.md` on GitHub](https://github.com/axioma-studio/themeon/tree/main/packages/core#readme).
+Full API & options → [`packages/core/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/core#readme).

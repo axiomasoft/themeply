@@ -2,6 +2,9 @@
 export const criticalCoverageIncludes = [
   'packages/core/src/resolve.ts',
   'packages/core/src/naming.ts',
+  'packages/core/src/define.ts',
+  'packages/core/src/css-safety.ts',
+  'packages/core/src/pipeline/compile.ts',
   'packages/core/src/patch.ts',
   'packages/core/src/patch-grammar.ts',
   'packages/core/src/patch-policy.ts',

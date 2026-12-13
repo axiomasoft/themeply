@@ -29,6 +29,21 @@ const config = {
   },
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,
+  ignorePatterns: [
+    'tasks',
+    '.agents',
+    '.claude',
+    '.codex',
+    '.cursor',
+    '.grok',
+    '.serena',
+    '.swissknifeman',
+    '.tmp-*',
+    'coverage',
+    'docs',
+    'audits',
+    'benchmarks',
+  ],
 }
 
 export default config

@@ -24,10 +24,19 @@ export function findIrToken(document: IrDocument, path: IrPath): IrToken | undef
   return undefined
 }
 
+export function pathEquals(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((segment, index) => segment === b[index])
+}
+
 export function findResolvedByPath(
   resolved: import('@themeon/core/compiler').ResolvedTheme,
   path: IrPath,
 ): import('@themeon/core/compiler').ResolvedToken | undefined {
-  const key = pathLabel(path)
-  return resolved.tokens.find((token) => pathLabel(token.path) === key)
+  const baseMatch = resolved.tokens.find((token) => pathEquals(token.path, path))
+  if (baseMatch !== undefined) return baseMatch
+  for (const tokens of Object.values(resolved.themes)) {
+    const themeMatch = tokens.find((token) => pathEquals(token.path, path))
+    if (themeMatch !== undefined) return themeMatch
+  }
+  return undefined
 }

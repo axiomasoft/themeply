@@ -2,7 +2,7 @@
 
 Reactive theme switching for Vue: `useTheme()` (persist, `prefers-color-scheme`, N themes),
 a Vue plugin for SSR-safe per-app state, and a generated anti-FOUC script — on top of
-[`@themeon/core`](https://github.com/themeon/themeon/tree/main/packages/core).
+[`@themeon/core`](https://github.com/axiomasoft/themeon/tree/main/packages/core).
 
 **One owner of the DOM write.** `useTheme()` sets the `data-theme` attribute (static themes
 swap variables via the `[data-theme]` block emitted by `@themeon/core`'s `tokens.css`) and,
@@ -18,7 +18,7 @@ at runtime (tenant/dynamic themes, no rebuild).
 pnpm add @themeon/vue @themeon/core vue
 ```
 
-ESM-only, Node `>= 22.18`, `vue ^3.5` (peer).
+ESM-only, Node `>= 22.12`, `vue ^3.5` (peer).
 
 ## Quickstart — plain SPA (no plugin)
 
@@ -59,13 +59,10 @@ recreated.
 
 ## Anti-FOUC
 
-`themeInitScript()` — from the pure subpath `@themeon/vue/anti-fouc` (zero imports, does not
-pull in `vue`) — generates the *one* anti-FOUC inline script the whole ThemeOn stack reuses
-(D6): it reads the persisted theme (or `prefers-color-scheme`) and sets `data-theme` on
-`<html>` before Vue mounts, so the first paint is never the wrong theme.
+`themeInitScript()` — from `@themeon/core/anti-fouc` (also re-exported at `@themeon/vue/anti-fouc` with zero Vue imports) — generates the shared anti-FOUC inline script:
 
 ```ts
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+import { themeInitScript } from '@themeon/core/anti-fouc'
 
 // Pass the SAME options you pass to useTheme() — the script and useTheme() are two channels of
 // one state, not two independent configs. Omitting `themes`/`default` here while passing them to
@@ -142,7 +139,7 @@ augmentation shipped in `dist/index.d.ts` — importing `@themeon/vue` anywhere 
 graph is enough for `$theme` to type-check in templates (`vue-tsc`/`nuxi typecheck`), same as Pinia's
 `$pinia` or Vue Router's `$router`.
 
-### `themeInitScript(options?)` (`@themeon/vue/anti-fouc`)
+### `themeInitScript(options?)` (`@themeon/core/anti-fouc` / `@themeon/vue/anti-fouc`)
 
 | Option | Type | Default | Meaning |
 |:--|:--|:--|:--|

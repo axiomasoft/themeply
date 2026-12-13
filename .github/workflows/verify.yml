@@ -22,6 +22,7 @@ jobs:
   verify:
     name: verify (node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
     strategy:
@@ -56,13 +57,20 @@ jobs:
         run: pnpm test:coverage
 
       - name: Package manifest hygiene
-        run: pnpm check:manifests
+        run: pnpm check:manifests -- --check-dist
 
       - name: Public API and architecture contracts
-        run: pnpm check:api && pnpm check:docs-architecture
+        run: node scripts/check-api-report.mjs && node --test scripts/api-report-self-check.test.mjs && pnpm check:docs-architecture
+
+      - name: Internal Stylelint rules
+        run: pnpm --filter tests-stylelint-internal test
 
       - name: Packed TypeScript compatibility (including TypeScript 5.4)
-        run: pnpm test:types
+        run: pnpm --filter tests-types test
+
+      - name: Packed external-consumer matrix
+        if: matrix.node == '24'
+        run: pnpm --filter tests-consumers test
 
       - name: Cache Playwright browsers
         if: inputs.run-integration
@@ -77,7 +85,11 @@ jobs:
 
       - name: Integration tests (fast + browser)
         if: inputs.run-integration
-        run: pnpm test:int
+        run: pnpm --filter tests-integration exec vitest run --project int-fast --project int-browser
 
       - name: Package contract
         run: pnpm check:pack
+
+      - name: Build documentation
+        if: matrix.node == '24'
+        run: pnpm docs:build

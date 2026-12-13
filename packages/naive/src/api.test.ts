@@ -1,11 +1,7 @@
 import { expect, test } from 'vitest'
 import type { DeriveInput } from './color'
-import type { ToNativeOptions } from './types'
+import type { ToNaiveOptions, ToNativeOptions } from './types'
 
-/**
- * API-freeze (образец `packages/tailwind/src/api.test.ts`): snapshot публичной поверхности
- * пакета. Любое случайное добавление/удаление рантайм-экспорта делает diff видимым.
- */
 test('публичная поверхность заморожена (рантайм-экспорты)', async () => {
   const mod = await import('./index')
   expect(Object.keys(mod).sort()).toMatchInlineSnapshot(`
@@ -14,20 +10,15 @@ test('публичная поверхность заморожена (ранта
       "mergeOverrides",
       "resolveResponsiveOverrides",
       "toHex",
+      "toNaive",
       "toNative",
     ]
   `)
+  expect(mod.toNative).toBe(mod.toNaive)
 })
 
-/**
- * `ToNativeOptions` — тип-only экспорт, рантайм-снапшот выше его не ловит. Литерал,
- * типизированный полностью заполненным `ToNativeOptions`, ловит удаление/переименование поля
- * на этапе `tsc` (excess/missing-property check); `Object.keys` замораживает набор ключей
- * снапшотом (P8.8, findings/P8-naive-color-canon.md §7 п.5 — appearance/onInvalidColor
- * «фиксируются api.test.ts»).
- */
-test('ToNativeOptions — публичные поля заморожены (typecheck ловит переименование/удаление)', () => {
-  const opts: Required<ToNativeOptions> = {
+test('ToNaiveOptions / ToNativeOptions — публичные поля заморожены', () => {
+  const opts: Required<ToNaiveOptions> & Required<ToNativeOptions> = {
     theme: 'dark',
     appearance: 'light',
     onInvalidColor: 'skip',

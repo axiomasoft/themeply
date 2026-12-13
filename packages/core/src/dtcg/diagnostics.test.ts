@@ -1,13 +1,24 @@
 import { describe, expect, test } from 'vitest'
 
 import { ThemeonError } from '../errors'
-import { diagnosticsFromWarnings } from './diagnostics'
+import { createDtcgCollector, isLossyDtcgDiagnostic } from './diagnostics'
 import { fromDTCG } from './from-dtcg'
 
 describe('dtcg diagnostics', () => {
-  test('diagnosticsFromWarnings assigns stable codes', () => {
-    const [diag] = diagnosticsFromWarnings(['token "a" has no resolvable $type (not set on the token nor inherited from a parent group, spec §5.2.2), skipped'])
-    expect(diag?.code).toBe('THEMEON_DTCG_UNKNOWN_TYPE')
+  test('collector records explicit structured codes directly without message inference', () => {
+    const collector = createDtcgCollector()
+    collector.push('THEMEON_DTCG_UNKNOWN_TYPE', 'token "a" has no resolvable $type', ['a'])
+    expect(collector.warnings).toEqual(['token "a" has no resolvable $type'])
+    expect(collector.diagnostics).toEqual([
+      {
+        code: 'THEMEON_DTCG_UNKNOWN_TYPE',
+        severity: 'warning',
+        message: 'token "a" has no resolvable $type',
+        path: ['a'],
+      },
+    ])
+    expect(isLossyDtcgDiagnostic('THEMEON_DTCG_EXTENSIONS_NOT_CARRIED')).toBe(true)
+    expect(isLossyDtcgDiagnostic('THEMEON_DTCG_EMPTY_IMPORT')).toBe(false)
   })
 
   test('lossy import rejected by default (D2)', () => {

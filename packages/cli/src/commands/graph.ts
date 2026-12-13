@@ -1,6 +1,13 @@
 import { defineCommand } from 'citty'
 import { consola } from 'consola'
 import { diagnosticFromUnknown, formatDiagnostics } from '@themeon/core/compiler'
+import {
+  EXIT_CLI_ERROR,
+  emitCliError,
+  parseOutputFormatFlag,
+  parseRefLayerFlag,
+  writeStdout,
+} from '../cli-flags'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import {
   buildGraphPayload,
@@ -17,20 +24,16 @@ export interface GraphOptions {
   format: CliOutputFormat
   refLayer?: 'referenced' | 'all' | 'inline' | undefined
   aliases?: string | undefined
+  prefix?: string | undefined
 }
 
-const KNOWN_REF_LAYERS = ['referenced', 'all', 'inline']
-
 export async function runGraph(opts: GraphOptions): Promise<{ exitCode: number; output: string }> {
-  if (opts.refLayer !== undefined && !KNOWN_REF_LAYERS.includes(opts.refLayer)) {
-    throw new Error(`Invalid --ref-layer "${opts.refLayer}" (expected one of: ${KNOWN_REF_LAYERS.join(', ')})`)
-  }
-
   const ctx = await loadQueryContext({
     cwd: opts.cwd,
     config: opts.config,
-    refLayer: opts.refLayer,
+    refLayer: parseRefLayerFlag(opts.refLayer),
     aliases: parseAliasesFlag(opts.aliases),
+    prefix: opts.prefix,
   })
   const payload = buildGraphPayload(ctx)
   const output = formatQueryPayload(payload, opts.format)
@@ -61,25 +64,30 @@ export const graphCommand = defineCommand({
       type: 'string',
       description: 'Alias rule name (e.g. legacy-v0)',
     },
+    prefix: {
+      type: 'string',
+      description: 'Optional CSS custom-property prefix matching build options',
+    },
   },
   async run({ args }) {
+    let format: CliOutputFormat = 'pretty'
     try {
-      const format = args.format as CliOutputFormat
-      if (!['pretty', 'json', 'github'].includes(format)) {
-        throw new Error(`Invalid --format "${args.format}" (expected pretty, json, or github)`)
-      }
+      format = parseOutputFormatFlag(args.format)
       const { exitCode, output } = await runGraph({
         cwd: process.cwd(),
         config: args.config,
         format,
-        refLayer: args['ref-layer'] as GraphOptions['refLayer'],
+        refLayer: parseRefLayerFlag(args['ref-layer']),
         aliases: args.aliases,
+        prefix: args.prefix,
       })
-      if (output.length > 0) consola.log(output.endsWith('\n') ? output.slice(0, -1) : output)
+      writeStdout(output)
       process.exitCode = exitCode
     } catch (err) {
-      consola.error(formatDiagnostics([diagnosticFromUnknown(err)], 'pretty'))
-      process.exitCode = 1
+      emitCliError(err, format, () => {
+        consola.error(formatDiagnostics([diagnosticFromUnknown(err)], 'pretty'))
+      })
+      process.exitCode = EXIT_CLI_ERROR
     }
   },
 })

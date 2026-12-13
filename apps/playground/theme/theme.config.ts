@@ -1,14 +1,3 @@
-/**
- * Playground-тема (P8.4): дожёвывает ветку codegen `@themeon/nuxt` (`themeon.theme`) — до
- * этого item'а она не исполнялась НИ РАЗУ ни на одном реальном `nuxt dev`
- * (findings/P8-nuxt-vue-runtime.md §0). Формат — ровно то, что скаффолдит `themeon init`
- * (`export default defineTheme(...)`, замороженный объект) и ровно то, что показывает README.
- * Ключевой набор `base.color` 1:1 повторяет `@themeon/css`'s `defaultTheme`
- * (`packages/css/src/theme/default.ts`) — эти роли использует `components.css` playground'а;
- * дублирование, не импорт из `@themeon/css` (не публичный экспорт пакета, вне Scope P8.4).
- * Акцентный seed — синий (не зелёный default.ts), чтобы смок-тест live-HMR был видимым
- * визуально, а не только по значению переменной в devtools.
- */
 import { defineTheme, defineTokens } from '@themeon/core'
 import { generateScalePair, scaleToTokens } from '@themeon/colors'
 
@@ -35,11 +24,11 @@ export default defineTheme({
       border: palette.neutral['6']!,
       borderStrong: palette.neutral['8']!,
       action: {
-        primary: palette.accent['9']!,
-        primaryHover: palette.accent['10']!,
+        primary: '#1957b8',
+        primaryHover: '#134696',
       },
       onPrimary: 'oklch(1 0 0)',
-      focusRing: palette.accent['8']!,
+      focusRing: '#2563eb',
       link: palette.accent['11']!,
       linkHover: palette.accent['12']!,
     },
@@ -101,20 +90,25 @@ export default defineTheme({
         bg: {
           page: palette.neutralDark['1']!,
           subtle: palette.neutralDark['2']!,
-          elevated: palette.neutralDark['1']!,
+          elevated: palette.neutralDark['3']!,
         },
         text: palette.neutralDark['12']!,
         textMuted: palette.neutralDark['11']!,
         border: palette.neutralDark['6']!,
         borderStrong: palette.neutralDark['8']!,
         action: {
-          primary: palette.accentDark['9']!,
-          primaryHover: palette.accentDark['10']!,
+          primary: '#1957b8',
+          primaryHover: '#2364cc',
         },
         onPrimary: 'oklch(1 0 0)',
-        focusRing: palette.accentDark['8']!,
-        link: palette.accentDark['11']!,
+        focusRing: 'oklch(0.680 0.14 250)',
+        link: 'oklch(0.820 0.12 250)',
         linkHover: palette.accentDark['12']!,
+      },
+      shadow: {
+        sm: '0 1px 3px rgb(0 0 0 / 0.35)',
+        md: '0 4px 12px rgb(0 0 0 / 0.45)',
+        lg: '0 8px 24px rgb(0 0 0 / 0.55)',
       },
     },
   },

@@ -1,15 +1,12 @@
-/*
- * switcher.css — ряд ↔ столбец по порогу ширины контейнера (D9, Every Layout Switcher,
- * flex-basis-трюк — без media-запроса). Приватный примитив-файл (не entry) — см. пояснение
- * в `container.css`.
- */
 @layer themeon.composition {
   .switcher {
+    box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     gap: var(--switcher-gap, var(--spacing-md, 1rem));
   }
   .switcher > * {
+    box-sizing: border-box;
     flex-grow: 1;
     flex-basis: calc((var(--switcher-threshold, 30rem) - 100%) * 999);
   }

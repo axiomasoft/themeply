@@ -15,5 +15,19 @@
       }
     }
   ],
-  "ignorePatterns": ["**/dist/**", "**/.nuxt/**", "**/.output/**", "coverage/**", "plans/**"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.nuxt/**",
+    "**/.output/**",
+    "coverage/**",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".cursor/**",
+    ".grok/**",
+    ".serena/**",
+    "**/.tmp-*",
+    "docs/.vitepress/cache/**",
+    "docs/.vitepress/dist/**"
+  ]
 }

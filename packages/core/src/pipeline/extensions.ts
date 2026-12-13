@@ -1,4 +1,5 @@
 import { ThemeonError } from '../errors'
+import { compareCodeUnit } from '../internal/collections'
 import { identityTransform } from '../transforms/identity'
 import { formatCss } from '../formats/css'
 import type { CompilerExtension, CompilerStage, DeclaredExtension, ExtensionCapability } from './types'
@@ -176,9 +177,11 @@ export function declareExtensions(user: readonly CompilerExtension[]): {
   prepared.sort((a, b) => {
     const order = (a.order ?? 0) - (b.order ?? 0)
     if (order !== 0) return order
-    const byName = a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    const byStage = compareCodeUnit(a.stage, b.stage)
+    if (byStage !== 0) return byStage
+    const byName = compareCodeUnit(a.name, b.name)
     if (byName !== 0) return byName
-    return a.version < b.version ? -1 : a.version > b.version ? 1 : 0
+    return compareCodeUnit(a.version, b.version)
   })
 
   const declared: DeclaredExtension[] = prepared.map((ext) =>

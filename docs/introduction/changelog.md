@@ -26,6 +26,6 @@ This page will switch to a generated release log after the first `changeset vers
 - Vite: working channel and HMR
 - Vue: client gating and theme typing
 
-Full history (commits, PRs) is on [GitHub](https://github.com/axioma-studio/themeon/commits/main).
+Full history (commits, PRs) is on [GitHub](https://github.com/axiomasoft/themeon/commits/main).
 
 Next revisit: at the first `changeset version` run.

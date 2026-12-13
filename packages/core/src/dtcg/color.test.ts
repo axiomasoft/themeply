@@ -149,8 +149,35 @@ describe('round-trip parse↔format', () => {
 })
 
 describe('CSS functional color roundtrips', () => {
-  test('OKLCH percentage chroma remains outside the accepted parser grammar', () => {
-    expect(parseColor('oklch(50% 25% 30)')).toBeNull()
+  test('OKLCH percentage chroma and CSS Color 4 hue angle units + none components', () => {
+    const pct = parseColor('oklch(50% 25% 30)')!
+    expect(pct).not.toBeNull()
+    expect(pct.colorSpace).toBe('oklch')
+    expect(pct.components[0]).toBeCloseTo(0.5, 6)
+    expect(pct.components[1]).toBeCloseTo(0.1, 6)
+    expect(pct.components[2]).toBe(30)
+
+    expect(parseColor('oklch(0.6 0.1 180deg)')?.components[2]).toBe(180)
+    expect(parseColor('oklch(0.6 0.1 0.5turn)')?.components[2]).toBe(180)
+    expect(parseColor('oklch(0.6 0.1 200grad)')?.components[2]).toBe(180)
+    expect(parseColor(`oklch(0.6 0.1 ${Math.PI}rad)`)?.components[2]).toBeCloseTo(180, 4)
+    expect(parseColor('hsl(0.5turn 50% 50%)')?.components).toEqual([180, 50, 50])
+    expect(parseColor('oklch(0.6 none 120)')?.components).toEqual([0.6, 0, 120])
+    expect(parseColor('rgb(255 0 0 / none)')?.alpha).toBe(0)
+  })
+
+  test('malformed functional colors, trailing garbage, and invalid alpha return null', () => {
+    expect(parseColor('rgb(0 0 0 / nope)')).toBeNull()
+    expect(parseColor('rgb(0 0 0 / 2)')).toBeNull()
+    expect(parseColor('rgb(0 0 0 / -0.5)')).toBeNull()
+    expect(parseColor('rgb(0 0 0 / )')).toBeNull()
+    expect(parseColor('rgb(0 0 0 0 / 0.5)')).toBeNull()
+    expect(parseColor('rgba(0, 0, 0, 0.5, extra)')).toBeNull()
+    expect(parseColor('oklch(0.5 0.1 120 extra)')).toBeNull()
+    expect(parseColor('oklch(0.5 0.1 120 / 0.5 extra)')).toBeNull()
+    expect(parseColor('color(srgb 1 0 0 extra)')).toBeNull()
+    expect(parseColor('toString')).toBeNull()
+    expect(parseColor('constructor')).toBeNull()
   })
   const numericCases = [
     'hsl(240 100% 50%)',

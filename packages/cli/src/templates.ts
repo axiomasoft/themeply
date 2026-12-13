@@ -1,19 +1,12 @@
 /**
- * Строковые шаблоны для `themeon init` (P4.3). Держатся отдельно от `commands/init.ts`,
- * чтобы содержимое скаффолда было легко читать/тестировать без обвязки citty.
+ * Starter scaffolding templates emitted by `themeon init`.
  */
 
-/**
- * Стартовый `theme.config.ts`: минимальная neutral+accent тема через `defineTheme`
- * (форма — по образцу `@themeon/css/src/theme/default.ts`, P2.7 дефолт-тема), пользователь
- * правит её под свой продукт. `resolveTheme`/`serializeThemeCss` (P1) — вход для `themeon
- * build` (P4.4), сам шаблон CLI не исполняет.
- */
 export const THEME_CONFIG_TEMPLATE = `import { defineTheme } from '@themeon/core'
 
 /**
- * Стартовая тема ThemeOn — правьте под свой продукт.
- * \`themeon build\` резолвит её в \`tokens.css\` (P4.4).
+ * Starter ThemeOn configuration — customize tokens and themes for your app.
+ * Run \`themeon build\` to compile this file into \`tokens.css\`.
  */
 export default defineTheme({
   base: {
@@ -53,17 +46,12 @@ export default defineTheme({
 })
 `
 
-/** Строка `@import`, которую пользователь добавляет в CSS-вход после \`init\`. */
+/** CSS import line documented for consuming the compiled stylesheet. */
 export const APP_CSS_IMPORT = '@import "@themeon/css";'
 
-/**
- * Заготовка для Tailwind-моста (P4.1, форма — P8.3): напоминание про `@theme reference` —
- * реальный bridge-файл генерирует `themeon build --tailwind` (P4.4), `init --tailwind` только
- * печатает инструкцию/добавляет комментарий в шаблон.
- */
 export const TAILWIND_BRIDGE_HINT = `/* ThemeOn + Tailwind v4:
- * 1. \`themeon build --tailwind\` сгенерирует \`@theme reference\` блок (P-D54).
- * 2. Порядок \`@import\` не важен: \`reference\` не эмитит переменные ThemeOn в :root/:host,
- *    утилиты получают их через var()-fallback (напр. bg-action-primary).
+ * 1. Run \`themeon build --tailwind\` to generate the \`@theme reference\` bridge.
+ * 2. Import order does not matter: \`reference\` emits zero duplicate :root vars while
+ *    Tailwind utilities resolve via var() fallbacks (e.g. bg-action-primary).
  */
 `

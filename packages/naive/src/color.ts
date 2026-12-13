@@ -1,21 +1,20 @@
 import Color from 'colorjs.io'
 import { STEP10_DELTA } from '@themeon/colors'
 
-function clampLightness(l: number): number {
-  return Math.min(1, Math.max(0, l))
+function clampUnit(n: number): number {
+  return Math.min(1, Math.max(0, n))
+}
+
+function readAlpha(color: Color): number {
+  return typeof color.alpha === 'number' && Number.isFinite(color.alpha) ? clampUnit(color.alpha) : 1
 }
 
 /**
- * Парсит любой CSS-цвет (hex/rgb/oklch/hsl/…) через colorjs.io и возвращает hex (или hex8 при
- * альфе < 1) — единственный формат, в котором цвета попадают в Naive `common` (инвариант 3,
- * P-D29: не полагаемся на seemly-поддержку oklch). Непарсибельное значение возвращается как
- * есть — адаптер не логирует (нет consola-зависимости), невалидный цвет ловит `themeon check`
- * (P4.5), не рантайм адаптера.
+ * Parses any CSS Color 4 color string and returns full hex (`#rrggbb` or `#rrggbbaa` when `alpha < 1`).
+ * Unparseable inputs pass through unchanged.
  */
 export function toHex(value: string): string {
   try {
-    // collapse:false — запрещает colorjs.io схлопывать до 3/4-значного shorthand-hex
-    // (`#35f`), Naive/consumers ожидают полноразрядный `#rrggbb[aa]`.
     return new Color(value).toString({ format: 'hex', collapse: false })
   } catch {
     return value
@@ -23,11 +22,8 @@ export function toHex(value: string): string {
 }
 
 /**
- * Строгий брат `toHex` (P8.8, findings/P8-naive-color-canon.md §1.3): бросает на
- * непарсибельном значении (`var()`, `color-mix()`, `light-dark()`, relative-color,
- * `currentColor`, `calc()`, …) вместо тихого passthrough. `toNative()` использует ТОЛЬКО
- * этот вариант — passthrough из `toHex` и есть корень Blocker #2 (var()-строка доезжает
- * до seemly и роняет рендер чужого компонента без адреса роли).
+ * Strict version of `toHex` throwing when a value cannot be resolved as a literal color
+ * (e.g. `var()`, `color-mix()`, `light-dark()`, `currentColor`, `calc()`).
  */
 export function toHexStrict(value: string): string {
   return new Color(value).toString({ format: 'hex', collapse: false })
@@ -35,64 +31,69 @@ export function toHexStrict(value: string): string {
 
 function shiftL(hex: string, delta: number): string {
   const c = new Color(hex).to('oklch')
-  // Coordinate arrays remain available when a bundler drops optional space accessors.
-  c.coords[0] = clampLightness((c.coords[0] as number) + delta)
+  c.coords[0] = clampUnit((c.coords[0] as number) + delta)
   return c.toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
 }
 
-/**
- * Кратчайшая дуга h0→h1 (deg, wrap 360), экстраполированная на коэффициент `k`.
- * Ахроматика (chroma≈0) не двигает угол — colorjs.io 0.7.0 в рантайме отдаёт для нее
- * `oklch.h === null` (НЕ `NaN`, вопреки типам `.d.ts`), поэтому проверка на `NaN` одна не
- * ловит этот случай (code-review P8.9: сентинел null проходил мимо guard'а и коэрсился в 0).
- */
-function extrapolateHue(h0: number, h1: number, k: number): number {
-  const isAchromatic = (h: number): boolean => h === null || h === undefined || Number.isNaN(h)
-  if (isAchromatic(h0)) return h1
-  if (isAchromatic(h1)) return h0
-  const shortestDelta = ((((h1 - h0) % 360) + 540) % 360) - 180
-  return (((h0 + k * shortestDelta) % 360) + 360) % 360
+const ACHROMATIC_CHROMA_EPS = 1e-6
+
+function isAchromaticCoord(c: number, h: number | null | undefined): boolean {
+  return c <= ACHROMATIC_CHROMA_EPS || h === null || h === undefined || !Number.isFinite(h)
+}
+
+function extrapolateHue(
+  h0: number | null | undefined,
+  c0: number,
+  h1: number | null | undefined,
+  c1: number,
+  k: number,
+): number {
+  const achro0 = isAchromaticCoord(c0, h0)
+  const achro1 = isAchromaticCoord(c1, h1)
+  if (achro0 && achro1) return 0
+  if (achro0) return h1 as number
+  if (achro1) return h0 as number
+  const shortestDelta = (((((h1 as number) - (h0 as number)) % 360) + 540) % 360) - 180
+  return ((((h0 as number) + k * shortestDelta) % 360) + 360) % 360
 }
 
 /**
- * Экстраполирует вектор `base→hover` в OKLCH на коэффициент `k` (L/C линейно, H — кратчайшей
- * дугой), gamut-safe. Канон pressed = hover, продолженный в ту же сторону (findings
- * `P8-naive-color-canon.md` §3.3): работает для любой шкалы темы (не только Radix-формы),
- * т.к. направление читается из самого вектора, а не из константы.
+ * Extrapolates `base -> hover` in OKLCH by factor `k`, preserving alpha and avoiding
+ * hue jumps across achromatic colors.
  */
 function extrapolateOklch(baseHex: string, hoverHex: string, k: number): string {
   const base = new Color(baseHex).to('oklch')
   const hover = new Color(hoverHex).to('oklch')
-  const l = clampLightness((base.coords[0] as number) + k * ((hover.coords[0] as number) - (base.coords[0] as number)))
-  const c = Math.max(0, (base.coords[1] as number) + k * ((hover.coords[1] as number) - (base.coords[1] as number)))
-  const h = extrapolateHue(base.coords[2] as number, hover.coords[2] as number, k)
-  return new Color('oklch', [l, c, h]).toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
+  const l0 = base.coords[0] as number
+  const c0 = base.coords[1] as number
+  const h0 = base.coords[2] as number | null | undefined
+  const l1 = hover.coords[0] as number
+  const c1 = hover.coords[1] as number
+  const h1 = hover.coords[2] as number | null | undefined
+
+  const l = clampUnit(l0 + k * (l1 - l0))
+  const c = Math.max(0, c0 + k * (c1 - c0))
+  const h = c <= ACHROMATIC_CHROMA_EPS ? 0 : extrapolateHue(h0, c0, h1, c1, k)
+  const alpha = clampUnit(readAlpha(base) + k * (readAlpha(hover) - readAlpha(base)))
+
+  return new Color('oklch', [l, c, h], alpha).toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
 }
 
 export interface DeriveInput {
-  /** Базовая заливка (solid), hex — источник, от которого деривятся отсутствующие состояния. */
+  /** Base solid fill (hex). */
   base: string
-  /** Направление шкалы темы: light → hover темнее base (Radix step 10), dark → светлее. */
+  /** Light/dark appearance scale direction. */
   appearance: 'light' | 'dark'
-  /** Явная роль `<base>-hover` темы, если задана — побеждает деривацию (Rule 4). */
+  /** Explicit hover override if defined in the theme. */
   hover?: string | undefined
-  /** Явная роль `<base>-pressed` темы, если задана — побеждает деривацию (Rule 4). */
+  /** Explicit pressed override if defined in the theme. */
   pressed?: string | undefined
-  /** Явная роль `<base>-suppl` темы, если задана — побеждает деривацию (Rule 4). */
+  /** Explicit suppl override if defined in the theme. */
   suppl?: string | undefined
 }
 
 /**
- * Деривит hover/pressed/suppl согласованно со шкалой темы (P8.9, findings/
- * P8-naive-color-canon.md §3.3, суперседит P-D29 фиксированные ±L-дельты):
- *
- *   hover   = явная роль темы, иначе `base + Δ(appearance)` (Δ = `STEP10_DELTA`, шаг 9→10 шкалы)
- *   pressed = явная роль темы, иначе — при явном hover: экстраполяция вектора `base→hover`
- *             (k=2); иначе `base + 2·Δ(appearance)`
- *   suppl   = явная роль темы, иначе `base` (identity — наш solid уже живёт в наивовской
- *             полосе `*ColorSuppl`, §3.2)
- *
- * Приоритет «явная роль темы > деривация» — Rule 4 (P-D14/P4.2), не переоткрывается здесь.
+ * Derives missing `*Hover`, `*Pressed`, and `*Suppl` colors consistent with ThemeOn's OKLCH scale.
  */
 export function deriveInteractionStates(i: DeriveInput): { hover: string; pressed: string; suppl: string } {
   const delta = STEP10_DELTA[i.appearance]

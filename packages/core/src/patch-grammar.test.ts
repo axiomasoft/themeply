@@ -85,8 +85,19 @@ describe('validateTenantValue — легальные значения прохо
     expect(validateTenantValue('duration', '200ms')).toBe('200ms')
   })
 
-  test('fontFamily: comma-separated stack без метасимволов проходит', () => {
+  test('fontFamily: supports -apple-system and multi-font stacks while rejecting metacharacters', () => {
     expect(validateTenantValue('fontFamily', 'system-ui, sans-serif')).toBe('system-ui, sans-serif')
+    expect(validateTenantValue('fontFamily', '-apple-system, BlinkMacSystemFont, sans-serif')).toBe(
+      '-apple-system, BlinkMacSystemFont, sans-serif',
+    )
+    expect(() => validateTenantValue('fontFamily', '--var-bypass')).toThrow(ThemeonError)
+  })
+
+  test('fontWeight and dimension modern CSS values', () => {
+    expect(validateTenantValue('fontWeight', 450)).toBe('450')
+    expect(validateTenantValue('dimension', '100dvh')).toBe('100dvh')
+    expect(validateTenantValue('dimension', '2cqw')).toBe('2cqw')
+    expect(validateTenantValue('dimension', '1.5rlh')).toBe('1.5rlh')
   })
 })
 

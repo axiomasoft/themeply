@@ -27,6 +27,7 @@ jobs:
     name: pack-inspect
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -82,11 +83,16 @@ jobs:
               if workspace is None:
                   mismatches.append(f'{name}: packed name has no workspace package.json')
                   continue
-              for field in ('name', 'license', 'type', 'publishConfig'):
+              for field in ('name', 'license', 'type', 'publishConfig', 'engines', 'bugs'):
                   if packed.get(field) != workspace.get(field):
                       mismatches.append(
                           f'{name}.{field}: packed={packed.get(field)!r} workspace={workspace.get(field)!r}'
                       )
+              for dep_field in ('dependencies', 'peerDependencies', 'optionalDependencies'):
+                  dep_map = packed.get(dep_field) or {}
+                  for dep_name, spec in dep_map.items():
+                      if isinstance(spec, str) and (spec.startswith('workspace:') or spec.startswith('catalog:')):
+                          mismatches.append(f'{name}.{dep_field}.{dep_name}: leaked {spec}')
               print(f'{name} {packed.get("version")} {tarball.name}')
           if mismatches:
               print('\n'.join(mismatches), file=sys.stderr)
@@ -104,6 +110,7 @@ jobs:
     name: sbom
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -122,6 +129,7 @@ jobs:
     needs: [verify, pack-inspect, sbom]
     if: github.repository == 'axiomasoft/themeon' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: release
     permissions:
       contents: write
@@ -162,8 +170,8 @@ jobs:
         with:
           version: pnpm changeset version
           publish: pnpm changeset publish
-          commit: "chore: обновили версии пакетов"
-          title: "chore: обновили версии пакетов"
+          commit: "chore: version packages"
+          title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Fallback until owner-gated trusted publisher is configured and proven.
