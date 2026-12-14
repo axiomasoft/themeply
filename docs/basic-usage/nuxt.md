@@ -1,4 +1,4 @@
-# @themeon/nuxt
+# @themeply/nuxt
 
 Nuxt module: CSS push, `useTheme()` auto-import, anti-FOUC head script, theme codegen + dev
 watcher.
@@ -7,7 +7,7 @@ watcher.
 
 | Export | What it does |
 |:--|:--|
-| default export | The Nuxt module itself — register via `modules: ['@themeon/nuxt']`, configure under the `themeon` key (`ModuleOptions`). |
+| default export | The Nuxt module itself — register via `modules: ['@themeply/nuxt']`, configure under the `themeply` key (`ModuleOptions`). |
 | `ModuleOptions` (type) | `css`/`storageKey`/`default`/`themes`/`attribute`/`fouc`/`theme`/`tokensDir` — see full option table in the package README. |
 | `useTheme` | Auto-imported in every component — no manual import needed (module wires `addImports`). |
 
@@ -16,8 +16,8 @@ watcher.
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ['@themeon/nuxt'],
-  themeon: {
+  modules: ['@themeply/nuxt'],
+  themeply: {
     themes: ['light', 'dark'],
     // `default` is optional — it defaults to 'system' (follow the OS preference).
   },
@@ -38,7 +38,7 @@ const theme = useTheme()
 </template>
 ```
 
-The module pushes `@themeon/css/tokens.css` + `@themeon/css/index.css` into `nuxt.options.css`,
-registers a critical anti-FOUC script in `<head>`, and bootstraps a per-request `themeonPlugin`.
+The module pushes `@themeply/css/tokens.css` + `@themeply/css/index.css` into `nuxt.options.css`,
+registers a critical anti-FOUC script in `<head>`, and bootstraps a per-request `themeplyPlugin`.
 
-Full API & options → [`packages/nuxt/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/nuxt#readme).
+Full API & options → [`packages/nuxt/README.md` on GitHub](https://github.com/axiomasoft/themeply/tree/main/packages/nuxt#readme).

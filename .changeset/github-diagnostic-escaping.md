@@ -1,6 +1,6 @@
 ---
-"@themeon/core": patch
-"@themeon/cli": patch
+"@themeply/core": patch
+"@themeply/cli": patch
 ---
 
 Escape percent signs and line breaks in GitHub Actions diagnostic messages, and also colons

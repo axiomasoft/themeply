@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import Color from 'colorjs.io'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { ALLOWED_TENANT_TYPES, validateTenantTextValue, validateTenantValue } from './patch-grammar'
 
 /**
@@ -13,7 +13,7 @@ function code(fn: () => unknown): string {
   try {
     fn()
   } catch (e) {
-    return (e as ThemeonError).code
+    return (e as ThemeplyError).code
   }
   throw new Error('expected a throw')
 }
@@ -31,7 +31,7 @@ describe('validateTenantValue — вектора атак (fail-loud, positive a
     ['dimension', '10px\n}'],
     ['fontFamily', 'system-ui" onload="alert(1)'],
   ] as const)('%s %s → throw (не тихо escape/skip)', (type, value) => {
-    expect(() => validateTenantValue(type, value)).toThrow(ThemeonError)
+    expect(() => validateTenantValue(type, value)).toThrow(ThemeplyError)
   })
 
   test('метасимвол → UNSAFE_CSS_TOKEN, невалидная грамматика типа → BAD_VALUE', () => {
@@ -43,7 +43,7 @@ describe('validateTenantValue — вектора атак (fail-loud, positive a
     try {
       validateTenantValue('color', 'red}</style><script>alert(1)</script>')
     } catch (e) {
-      const err = e as ThemeonError
+      const err = e as ThemeplyError
       expect(err.message).not.toContain('alert(1)')
       expect(err.message).not.toContain('</style>')
       return
@@ -90,7 +90,7 @@ describe('validateTenantValue — легальные значения прохо
     expect(validateTenantValue('fontFamily', '-apple-system, BlinkMacSystemFont, sans-serif')).toBe(
       '-apple-system, BlinkMacSystemFont, sans-serif',
     )
-    expect(() => validateTenantValue('fontFamily', '--var-bypass')).toThrow(ThemeonError)
+    expect(() => validateTenantValue('fontFamily', '--var-bypass')).toThrow(ThemeplyError)
   })
 
   test('fontWeight and dimension modern CSS values', () => {

@@ -2,9 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { defineCommand } from 'citty'
 import { consola } from 'consola'
-import { compileTheme } from '@themeon/core/compiler'
-import { tenantThemeSchema } from '@themeon/core/tenant'
-import type { JsonSchema } from '@themeon/core/tenant'
+import { compileTheme } from '@themeply/core/compiler'
+import { tenantThemeSchema } from '@themeply/core/tenant'
+import type { JsonSchema } from '@themeply/core/tenant'
 import { EXIT_CLI_ERROR, writeStdout } from '../cli-flags'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import { loadThemeConfig } from '../load-theme'
@@ -34,7 +34,7 @@ export async function runSchema(opts: SchemaOptions): Promise<SchemaResult> {
   const outPath = resolve(opts.cwd, opts.out)
   await mkdir(dirname(outPath), { recursive: true })
   await writeFile(outPath, `${JSON.stringify(schema, null, 2)}\n`, 'utf8')
-  consola.success(`themeon schema → ${relative(opts.cwd, outPath)}`)
+  consola.success(`themeply schema → ${relative(opts.cwd, outPath)}`)
   return { schema, outPath }
 }
 

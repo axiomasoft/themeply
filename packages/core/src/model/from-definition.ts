@@ -1,4 +1,4 @@
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { compareCodeUnit, isTextStyleObject, isUnsafeKey, stableStringify } from '../internal/collections'
 import { walkTree } from '../internal/walk'
 import { isToken } from '../types'
@@ -37,7 +37,7 @@ function collectTokenChain(
     const token = stack.pop()!
     for (const seg of token.path) {
       if (isUnsafeKey(seg)) {
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'UNSAFE_PATH',
           `Token path segment "${seg}" is reserved and not allowed (path: ${token.path.join('.')})`,
           { path: token.path },
@@ -51,7 +51,7 @@ function collectTokenChain(
         owner.type === token.type &&
         stableStringify(valueOf(owner)) === stableStringify(valueOf(token))
       if (!sameDeclaration) {
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'NAME_COLLISION',
           `CSS variable for "${token.path.join('.')}" is declared by two conflicting tokens`,
           { path: token.path },
@@ -163,7 +163,7 @@ export function irFromDefinition(def: ThemeDefinition, source: IrSource): IrDocu
 
   for (const name of Object.getOwnPropertyNames(def.themes).sort(compareCodeUnit)) {
     if (isUnsafeKey(name)) {
-      throw new ThemeonError('UNSAFE_PATH', `Theme name "${name}" is reserved and not allowed`)
+      throw new ThemeplyError('UNSAFE_PATH', `Theme name "${name}" is reserved and not allowed`)
     }
     const patch = def.themes[name]!
     const list: IrToken[] = []
@@ -174,7 +174,7 @@ export function irFromDefinition(def: ThemeDefinition, source: IrSource): IrDocu
     for (const { path, value } of walkTree(patch)) {
       for (const seg of path) {
         if (isUnsafeKey(seg)) {
-          throw new ThemeonError(
+          throw new ThemeplyError(
             'UNSAFE_PATH',
             `Token path segment "${seg}" is reserved and not allowed (path: ${path.join('.')})`,
             { path },

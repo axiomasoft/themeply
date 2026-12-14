@@ -2,7 +2,7 @@
  * cover.css — вертикальная обложка с центрируемым элементом (D9, Every Layout Cover).
  * Приватный примитив-файл (не entry) — см. пояснение в `container.css`.
  */
-@layer themeon.composition {
+@layer themeply.composition {
   .cover {
     /* P8.7 (аудит #26): без явного border-box .cover молча зависел от reset.css — импорт
        только composition.css давал постоянный вертикальный скролл (padding поверх 100svh). */

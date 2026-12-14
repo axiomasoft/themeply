@@ -78,7 +78,7 @@ export function collectDtcgMetadata(
   if (Object.hasOwn(node, '$value')) {
     const meta = extractNodeMetadata(node)
     if (meta !== undefined) {
-      const extObj = meta.extensions?.['com.themeon']
+      const extObj = meta.extensions?.['com.themeply']
       const bridgePath =
         isRecord(extObj) &&
         Array.isArray(extObj.path) &&

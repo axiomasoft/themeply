@@ -1,7 +1,7 @@
 {
-  "name": "@themeon/vite",
+  "name": "@themeply/vite",
   "version": "0.0.0",
-  "description": "Vite plugin for ThemeOn: virtual:themeon.css module with single-flight HMR, file delivery, and CSP artifacts.",
+  "description": "Vite plugin for Themeply: virtual:themeply.css module with single-flight HMR, file delivery, and CSP artifacts.",
   "keywords": [
     "design-tokens",
     "theming",
@@ -10,16 +10,16 @@
     "dark-mode",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/vite"
   },
   "type": "module",
@@ -42,10 +42,10 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/vite"
+    "test": "vitest run --root ../.. --project @themeply/vite"
   },
   "dependencies": {
-    "@themeon/core": "workspace:*"
+    "@themeply/core": "workspace:*"
   },
   "peerDependencies": {
     "vite": "^7 || ^8"

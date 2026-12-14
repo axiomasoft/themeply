@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { tailwindBridge } from '@themeon/tailwind'
+import { tailwindBridge } from '@themeply/tailwind'
 import { canonicalThemeCssSha256, resolvedConformanceContract } from '../conformance/compiled-contract'
 
 /**

@@ -4,9 +4,9 @@ export type BrowserName = 'chromium' | 'firefox' | 'webkit'
 
 let browserPromise: Promise<Browser> | undefined
 
-/** Periodic lane sets `THEMEON_CROSS_BROWSER=firefox|webkit`; PR smoke stays on Chromium. */
+/** Periodic lane sets `THEMEPLY_CROSS_BROWSER=firefox|webkit`; PR smoke stays on Chromium. */
 export function activeBrowserName(): BrowserName {
-  const raw = process.env.THEMEON_CROSS_BROWSER
+  const raw = process.env.THEMEPLY_CROSS_BROWSER
   if (raw === 'firefox' || raw === 'webkit') return raw
   return 'chromium'
 }

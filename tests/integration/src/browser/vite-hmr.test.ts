@@ -1,14 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, test } from 'vitest'
-import { defineTheme } from '@themeon/core'
-import { themeon } from '@themeon/vite'
+import { defineTheme } from '@themeply/core'
+import { themeply } from '@themeply/vite'
 import { closeChromium, withPage } from '../helpers/chromium'
 import { mkFixture, rmFixture } from '../helpers/fixture'
 import { withViteDev } from '../helpers/vite-dev'
 
 /**
- * `@themeon/vite` — живой HMR доказывается ЭФФЕКТОМ в реальном Chromium (Implementation Rule 4,
+ * `@themeply/vite` — живой HMR доказывается ЭФФЕКТОМ в реальном Chromium (Implementation Rule 4,
  * P8.2), не фактом отправки сообщения в мок. `theme` читает JSON-файл при каждом вызове —
  * НЕ config-dependency (D4, findings §4): статический `import` темы в `vite.config` даёт
  * рестарт-сервера вместо HMR, здесь мы проверяем именно живой канал.
@@ -35,7 +35,7 @@ async function bgPage(page: { evaluate: <T>(fn: () => T) => Promise<T> }): Promi
   )
 }
 
-describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
+describe('@themeply/vite — живой HMR (dev + Chromium)', () => {
   afterAll(async () => {
     await closeChromium()
   })
@@ -46,7 +46,7 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
       const dir = mkFixture('vite-hmr', {
         'index.html':
           '<!doctype html><html><body><script type="module" src="/main.js"></script></body></html>',
-        'main.js': `import 'virtual:themeon.css'\nwindow.__themeonNoReloadMark = true\n`,
+        'main.js': `import 'virtual:themeply.css'\nwindow.__themeplyNoReloadMark = true\n`,
         'theme.config.json': JSON.stringify({ base: { color: { bg: { page: 'oklch(0.99 0 0)' } } } }),
       })
       try {
@@ -54,7 +54,7 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
           dir,
           {
             plugins: [
-              themeon({
+              themeply({
                 theme: () => readTheme(dir),
                 // относительный путь — regress-тест на D3 (hotUpdate({file}) даёт абсолютный)
                 tokensFiles: ['theme.config.json'],
@@ -74,7 +74,7 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
 
               // Self-accepting js-update, а не full reload — window-состояние выживает.
               const markSurvived = await page.evaluate(
-                () => (window as unknown as { __themeonNoReloadMark?: boolean }).__themeonNoReloadMark,
+                () => (window as unknown as { __themeplyNoReloadMark?: boolean }).__themeplyNoReloadMark,
               )
               expect(markSurvived).toBe(true)
             })
@@ -93,14 +93,14 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
       const dir = mkFixture('vite-hmr-untracked', {
         'index.html':
           '<!doctype html><html><body><script type="module" src="/main.js"></script></body></html>',
-        'main.js': `import 'virtual:themeon.css'\n`,
+        'main.js': `import 'virtual:themeply.css'\n`,
         'theme.config.json': JSON.stringify({ base: { color: { bg: { page: 'oklch(0.99 0 0)' } } } }),
         'unrelated.txt': 'noop',
       })
       try {
         await withViteDev(
           dir,
-          { plugins: [themeon({ theme: () => readTheme(dir), tokensFiles: ['theme.config.json'] })] },
+          { plugins: [themeply({ theme: () => readTheme(dir), tokensFiles: ['theme.config.json'] })] },
           async ({ url }) => {
             await withPage(url, async (page) => {
               await pollUntil(async () => (await bgPage(page)) === 'oklch(0.99 0 0)')
@@ -124,7 +124,7 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
     async () => {
       const dir = mkFixture('vite-hmr-cssimport', {
         'index.html': '<!doctype html><html><head><link rel="stylesheet" href="/style.css"></head><body></body></html>',
-        'style.css': `@import 'virtual:themeon.css';\n`,
+        'style.css': `@import 'virtual:themeply.css';\n`,
         'theme.config.json': JSON.stringify({ base: { color: { bg: { page: 'oklch(0.99 0 0)' } } } }),
       })
       try {
@@ -132,7 +132,7 @@ describe('@themeon/vite — живой HMR (dev + Chromium)', () => {
           dir,
           {
             plugins: [
-              themeon({
+              themeply({
                 theme: () => readTheme(dir),
                 tokensFiles: ['theme.config.json'],
                 cssImport: true,

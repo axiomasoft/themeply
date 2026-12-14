@@ -4,7 +4,7 @@ import { canonicalThemeCss } from '../conformance/compiled-contract'
 
 /**
  * Periodic Firefox/WebKit lane (P2.6). Skipped on PR Chromium smoke unless
- * `THEMEON_CROSS_BROWSER=firefox|webkit` is set (see `.github/workflows/browser.yml`).
+ * `THEMEPLY_CROSS_BROWSER=firefox|webkit` is set (see `.github/workflows/browser.yml`).
  */
 describe.skipIf(activeBrowserName() === 'chromium')('cross-browser compiled contract smoke', () => {
   afterAll(async () => {

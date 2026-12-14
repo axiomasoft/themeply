@@ -1,5 +1,5 @@
 /**
- * CSS-syntax guards for everything ThemeOn interpolates into a declaration (P0 hardening).
+ * CSS-syntax guards for everything Themeply interpolates into a declaration (P0 hardening).
  *
  * `resolveTheme` is the single choke point every emitter reads from (static serializer, Tailwind
  * bridge, runtime applier, UI-kit adapters), so names and values are validated there once, with
@@ -13,7 +13,7 @@
  * It is not a CSS validator — `--x: banana` stays allowed; only structure-breaking input is
  * rejected.
  */
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 
 /**
  * `--` followed by CSS ident code points: ASCII letters, digits, `-`, `_` and any non-ASCII code
@@ -27,7 +27,7 @@ const CUSTOM_PROPERTY_NAME_RE = /^--[\w\-\u00A0-\u{10FFFF}]+$/u
 const CONTROL_RE = /[\u0000-\u0008\u000A-\u001F\u007F-\u009F]/
 
 function unsafe(label: string, reason: string, value: string): never {
-  throw new ThemeonError(
+  throw new ThemeplyError(
     'UNSAFE_CSS_TOKEN',
     `${label} ${reason} (CSS-injection guard): ${JSON.stringify(value.length > 120 ? `${value.slice(0, 117)}...` : value)}`,
   )
@@ -173,7 +173,7 @@ export function assertSafeDeclarationValue(value: string, label: string): void {
 /** Color schemes are interpolated as declaration values, including for JS callers. */
 export function assertSafeColorScheme(value: unknown, label: string): asserts value is 'light' | 'dark' {
   if (value !== 'light' && value !== 'dark') {
-    throw new ThemeonError('BAD_VALUE', `${label} must be 'light' or 'dark'`)
+    throw new ThemeplyError('BAD_VALUE', `${label} must be 'light' or 'dark'`)
   }
 }
 

@@ -1,15 +1,15 @@
 ---
-"@themeon/core": patch
-"@themeon/colors": patch
-"@themeon/vue": patch
-"@themeon/naive": patch
-"@themeon/vite": patch
-"@themeon/nuxt": patch
-"@themeon/cli": patch
+"@themeply/core": patch
+"@themeply/colors": patch
+"@themeply/vue": patch
+"@themeply/naive": patch
+"@themeply/vite": patch
+"@themeply/nuxt": patch
+"@themeply/cli": patch
 ---
 
 Public option interfaces (`ResolveOptions`, `SerializeCssOptions`, `CompilerOptions`,
-`UseThemeOptions`, `ThemeInitScriptOptions`, `ThemeonViteOptions`, `ModuleOptions`,
+`UseThemeOptions`, `ThemeInitScriptOptions`, `ThemeplyViteOptions`, `ModuleOptions`,
 `ContrastOptions`, `ToNativeOptions`, CLI `*Options`, …) now declare optional properties as
 `?: T | undefined`. Consumers who enable `exactOptionalPropertyTypes` can forward a possibly
 undefined value (`{ resolve: options.resolve }`) without a type error. Runtime behaviour is

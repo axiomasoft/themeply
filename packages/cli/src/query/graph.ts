@@ -1,4 +1,4 @@
-import { aggregateDiagnostics, diagnosticsFromGraphIssues } from '@themeon/core/compiler'
+import { aggregateDiagnostics, diagnosticsFromGraphIssues } from '@themeply/core/compiler'
 import type { GraphEdgePayload, GraphNodePayload, GraphPayload } from './types'
 import { CLI_QUERY_SCHEMA_VERSION } from './types'
 import type { QueryContext } from './context'
@@ -13,7 +13,7 @@ function capGraphPayload(
   order: string[],
 ): { truncated: boolean; diagnostics: ReturnType<typeof aggregateDiagnostics> } {
   let truncated = false
-  const extra: import('@themeon/core/compiler').Diagnostic[] = []
+  const extra: import('@themeply/core/compiler').Diagnostic[] = []
 
   if (nodes.length > GRAPH_OUTPUT_MAX_NODES) {
     truncated = true
@@ -32,7 +32,7 @@ function capGraphPayload(
 
   if (truncated) {
     extra.push({
-      code: 'THEMEON_QUERY_GRAPH_TRUNCATED',
+      code: 'THEMEPLY_QUERY_GRAPH_TRUNCATED',
       severity: 'warning',
       message: `Graph output capped at ${GRAPH_OUTPUT_MAX_NODES} nodes and ${GRAPH_OUTPUT_MAX_EDGES} edges`,
       provenance: { stage: 'graph', producer: 'graph' },

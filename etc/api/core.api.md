@@ -1,4 +1,4 @@
-# @themeon/core
+# @themeply/core
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -24,12 +24,12 @@ import { DTCGExport, ToDTCGOptions, toDTCG } from "./dtcg/to-dtcg.js";
 import { FromDTCGOptions, FromDTCGResult, fromDTCG } from "./dtcg/from-dtcg.js";
 import { formatColor, parseColor } from "./dtcg/color.js";
 import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "./diagnostics/types.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "./errors.js";
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "./errors.js";
 import { DIAGNOSTIC_CODES } from "./diagnostics/catalog.js";
 import { aggregateDiagnostics } from "./diagnostics/aggregate.js";
 import { formatDiagnostics } from "./diagnostics/format.js";
-import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "./diagnostics/from-legacy.js";
-export { ALLOWED_TENANT_TYPES, type AliasRule, type AliasesOption, type ApplyPatchOptions, type ApplyPatchResult, type AutoComplete, type ComposeTenantOptions, type ComposeTenantResult, type CssVarName, type CssVarRef, DEFAULT_TENANT_TRUST, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DTCGExport, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ElementLike, type FromDTCGOptions, type FromDTCGResult, type GroupTokenType, type InferLeafTokenType, type JsonSchema, type JsonSchemaNode, NAMESPACE_TABLE, type NamingOptions, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SerializePatchOptions, type SourceLocation, type StyleApplier, type SysPatch, type SysTreeInput, TENANT_PATCH_POLICIES, THEMEON_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, type ToDTCGOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, aggregateDiagnostics, applyTenantThemePatch, applyTheme, applyThemePatch, clearTheme, composeTenantTheme, createStyleApplier, cssVar, defineTheme, defineTokens, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatColor, formatDiagnostics, formatVarName, fromDTCG, isToken, kebabSegment, legacyV0Alias, parseColor, resolveTenantPatchPolicy, resolveTheme, serializeThemeCss, serializeThemePatch, tenantThemeSchema, themeNames, themeVars, toDTCG };
+import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "./diagnostics/from-legacy.js";
+export { ALLOWED_TENANT_TYPES, type AliasRule, type AliasesOption, type ApplyPatchOptions, type ApplyPatchResult, type AutoComplete, type ComposeTenantOptions, type ComposeTenantResult, type CssVarName, type CssVarRef, DEFAULT_TENANT_TRUST, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DTCGExport, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ElementLike, type FromDTCGOptions, type FromDTCGResult, type GroupTokenType, type InferLeafTokenType, type JsonSchema, type JsonSchemaNode, NAMESPACE_TABLE, type NamingOptions, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SerializePatchOptions, type SourceLocation, type StyleApplier, type SysPatch, type SysTreeInput, TENANT_PATCH_POLICIES, THEMEPLY_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type ToDTCGOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, aggregateDiagnostics, applyTenantThemePatch, applyTheme, applyThemePatch, clearTheme, composeTenantTheme, createStyleApplier, cssVar, defineTheme, defineTokens, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatColor, formatDiagnostics, formatVarName, fromDTCG, isToken, kebabSegment, legacyV0Alias, parseColor, resolveTenantPatchPolicy, resolveTheme, serializeThemeCss, serializeThemePatch, tenantThemeSchema, themeNames, themeVars, toDTCG };
 ```
 
 ### File `dist/aliases/legacy-v0.d.ts`
@@ -154,7 +154,7 @@ export { aggregateDiagnostics };
  * Known diagnostic codes. Evolution is additive: unknown codes stay opaque strings
  * and must round-trip. Removing or renaming a published code is a breaking change.
  */
-declare const DIAGNOSTIC_CODES: readonly ["THEMEON_REF_CYCLE", "THEMEON_REF_NOT_FOUND", "THEMEON_REF_DEPTH", "THEMEON_NAME_COLLISION", "THEMEON_BAD_VALUE", "THEMEON_DTCG_PARSE", "THEMEON_DTCG_UNKNOWN_TYPE", "THEMEON_DTCG_UNSUPPORTED_REF", "THEMEON_DTCG_UNSUPPORTED_ROOT", "THEMEON_DTCG_UNSUPPORTED_EXTENDS", "THEMEON_DTCG_EXTENSIONS_NOT_CARRIED", "THEMEON_DTCG_LOSSY_IMPORT", "THEMEON_DTCG_UNRESOLVED_ALIAS", "THEMEON_DTCG_EMPTY_IMPORT", "THEMEON_DTCG_UNRECOGNIZED_VALUE", "THEMEON_DTCG_COMPOSITE_UNSUPPORTED", "THEMEON_DTCG_TYPOGRAPHY_PARTIAL", "THEMEON_DTCG_UNSAFE_KEY", "THEMEON_DTCG_UNEXPECTED_NODE", "THEMEON_DTCG_BUNDLE_RESOLVER", "THEMEON_DTCG_BUNDLE_HEURISTIC", "THEMEON_DTCG_THEME_UNKNOWN_PATH", "THEMEON_DTCG_EXPORT_UNREPRESENTABLE", "THEMEON_DTCG_EXPORT_TEXT_DEGRADED", "THEMEON_DTCG_NAME_COLLISION", "THEMEON_UNSAFE_PATH", "THEMEON_UNSAFE_CSS_TOKEN", "THEMEON_BAD_COLOR", "THEMEON_PATCH_UNSAFE_VALUE", "THEMEON_PATCH_LIMIT", "THEMEON_PATCH_POLICY", "THEMEON_PATCH_UNICODE", "THEMEON_PATCH_CYCLE", "THEMEON_PATCH_PARSE", "THEMEON_CONTRAST_WCAG_AA", "THEMEON_CONTRAST_WCAG_INDETERMINATE", "THEMEON_CONTRAST_APCA_ADVISORY", "THEMEON_CONTRAST_BAD_COLOR", "THEMEON_CHECK_COVERAGE", "THEMEON_CHECK_HARDCODE", "THEMEON_SYS_LITERAL_FORBIDDEN", "THEMEON_COMPONENT_USES_PRIMITIVE", "THEMEON_INTERNAL", "THEMEON_EXTENSION_COLLISION", "THEMEON_EXTENSION_CACHE", "THEMEON_EXTENSION_ASYNC", "THEMEON_VALIDATION_FAILED", "THEMEON_QUERY_UNKNOWN_TOKEN", "THEMEON_QUERY_GRAPH_TRUNCATED"];
+declare const DIAGNOSTIC_CODES: readonly ["THEMEPLY_REF_CYCLE", "THEMEPLY_REF_NOT_FOUND", "THEMEPLY_REF_DEPTH", "THEMEPLY_NAME_COLLISION", "THEMEPLY_BAD_VALUE", "THEMEPLY_DTCG_PARSE", "THEMEPLY_DTCG_UNKNOWN_TYPE", "THEMEPLY_DTCG_UNSUPPORTED_REF", "THEMEPLY_DTCG_UNSUPPORTED_ROOT", "THEMEPLY_DTCG_UNSUPPORTED_EXTENDS", "THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED", "THEMEPLY_DTCG_LOSSY_IMPORT", "THEMEPLY_DTCG_UNRESOLVED_ALIAS", "THEMEPLY_DTCG_EMPTY_IMPORT", "THEMEPLY_DTCG_UNRECOGNIZED_VALUE", "THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED", "THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL", "THEMEPLY_DTCG_UNSAFE_KEY", "THEMEPLY_DTCG_UNEXPECTED_NODE", "THEMEPLY_DTCG_BUNDLE_RESOLVER", "THEMEPLY_DTCG_BUNDLE_HEURISTIC", "THEMEPLY_DTCG_THEME_UNKNOWN_PATH", "THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE", "THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED", "THEMEPLY_DTCG_NAME_COLLISION", "THEMEPLY_UNSAFE_PATH", "THEMEPLY_UNSAFE_CSS_TOKEN", "THEMEPLY_BAD_COLOR", "THEMEPLY_PATCH_UNSAFE_VALUE", "THEMEPLY_PATCH_LIMIT", "THEMEPLY_PATCH_POLICY", "THEMEPLY_PATCH_UNICODE", "THEMEPLY_PATCH_CYCLE", "THEMEPLY_PATCH_PARSE", "THEMEPLY_CONTRAST_WCAG_AA", "THEMEPLY_CONTRAST_WCAG_INDETERMINATE", "THEMEPLY_CONTRAST_APCA_ADVISORY", "THEMEPLY_CONTRAST_BAD_COLOR", "THEMEPLY_CHECK_COVERAGE", "THEMEPLY_CHECK_HARDCODE", "THEMEPLY_SYS_LITERAL_FORBIDDEN", "THEMEPLY_COMPONENT_USES_PRIMITIVE", "THEMEPLY_INTERNAL", "THEMEPLY_EXTENSION_COLLISION", "THEMEPLY_EXTENSION_CACHE", "THEMEPLY_EXTENSION_ASYNC", "THEMEPLY_VALIDATION_FAILED", "THEMEPLY_QUERY_UNKNOWN_TOKEN", "THEMEPLY_QUERY_GRAPH_TRUNCATED"];
 //#endregion
 export { DIAGNOSTIC_CODES };
 ```
@@ -177,10 +177,10 @@ export { formatDiagnostics };
 import { GraphIssue } from "../graph/build.js";
 import { DTCGDiagnostic } from "../dtcg/diagnostics.js";
 import { Diagnostic, DiagnosticProvenance } from "./types.js";
-import { ThemeonError } from "../errors.js";
+import { ThemeplyError } from "../errors.js";
 
 //#region src/diagnostics/from-legacy.d.ts
-declare function diagnosticFromThemeonError(error: ThemeonError, extras?: {
+declare function diagnosticFromThemeplyError(error: ThemeplyError, extras?: {
   readonly provenance?: DiagnosticProvenance;
   readonly source?: Diagnostic['source'];
 }): Diagnostic;
@@ -195,7 +195,7 @@ declare function diagnosticFromUnknown(error: unknown, extras?: {
   readonly source?: Diagnostic['source'];
 }): Diagnostic;
 //#endregion
-export { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues };
+export { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues };
 ```
 
 ### File `dist/diagnostics/types.d.ts`
@@ -279,7 +279,7 @@ export { formatColor, parseColor };
  * Emitters record explicit codes directly without regex message scraping.
  */
 type DTCGDiagnosticSeverity = 'error' | 'warning' | 'info';
-type DTCGDiagnosticCode = 'THEMEON_DTCG_UNKNOWN_TYPE' | 'THEMEON_DTCG_UNSUPPORTED_REF' | 'THEMEON_DTCG_UNSUPPORTED_ROOT' | 'THEMEON_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEON_DTCG_LOSSY_IMPORT' | 'THEMEON_DTCG_UNRESOLVED_ALIAS' | 'THEMEON_DTCG_EMPTY_IMPORT' | 'THEMEON_DTCG_UNRECOGNIZED_VALUE' | 'THEMEON_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEON_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEON_DTCG_UNSAFE_KEY' | 'THEMEON_DTCG_UNEXPECTED_NODE' | 'THEMEON_DTCG_BUNDLE_RESOLVER' | 'THEMEON_DTCG_BUNDLE_HEURISTIC' | 'THEMEON_DTCG_THEME_UNKNOWN_PATH' | 'THEMEON_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEON_DTCG_EXPORT_TEXT_DEGRADED';
+type DTCGDiagnosticCode = 'THEMEPLY_DTCG_UNKNOWN_TYPE' | 'THEMEPLY_DTCG_UNSUPPORTED_REF' | 'THEMEPLY_DTCG_UNSUPPORTED_ROOT' | 'THEMEPLY_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEPLY_DTCG_LOSSY_IMPORT' | 'THEMEPLY_DTCG_UNRESOLVED_ALIAS' | 'THEMEPLY_DTCG_EMPTY_IMPORT' | 'THEMEPLY_DTCG_UNRECOGNIZED_VALUE' | 'THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEPLY_DTCG_UNSAFE_KEY' | 'THEMEPLY_DTCG_UNEXPECTED_NODE' | 'THEMEPLY_DTCG_BUNDLE_RESOLVER' | 'THEMEPLY_DTCG_BUNDLE_HEURISTIC' | 'THEMEPLY_DTCG_THEME_UNKNOWN_PATH' | 'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED';
 interface DTCGDiagnostic {
   readonly code: DTCGDiagnosticCode;
   readonly severity: DTCGDiagnosticSeverity;
@@ -305,7 +305,7 @@ interface FromDTCGOptions {
   base?: string | undefined;
   /** Explicit map `themeName -> filename` in multi-file bundles. */
   themes?: Record<string, string> | undefined;
-  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeonError('DTCG_PARSE')`). */
+  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeplyError('DTCG_PARSE')`). */
   onEmpty?: 'warn' | 'error' | undefined;
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined;
@@ -339,7 +339,7 @@ import { DTCGDocument } from "./types.js";
 interface ToDTCGOptions {
   /** Emit one patch file per theme (`<theme>.tokens.json`). Default `true`; `false` emits base only. */
   splitThemes?: boolean | undefined;
-  /** Emit `themeon.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
+  /** Emit `themeply.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
   resolverFile?: boolean | undefined;
 }
 /** Export bundle: `<filename> -> DTCGDocument` + structured warnings/diagnostics. */
@@ -391,25 +391,25 @@ export { DTCGColorValue, DTCGDocument };
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/graph/build.d.ts`
@@ -522,11 +522,11 @@ interface NamingOptions {
   prefix?: string | undefined;
 }
 /**
- * Namespace-таблица: группа модели ThemeOn → CSS-namespace (канон Tailwind v4 + расширения).
+ * Namespace-таблица: группа модели Themeply → CSS-namespace (канон Tailwind v4 + расширения).
  * Данные, не if-каскад — единственный источник соответствия. Проверено по
  * https://tailwindcss.com/docs/theme (namespaces `--color-*`/`--spacing-*`/`--text-*`/
  * `--font-weight-*`/`--tracking-*`/`--leading-*`/`--radius-*`/`--shadow-*`/`--ease-*`/
- * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения ThemeOn (в Tailwind
+ * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения Themeply (в Tailwind
  * отдельного namespace нет).
  */
 declare const NAMESPACE_TABLE: Readonly<Record<string, string>>;
@@ -760,7 +760,7 @@ import { ResolvedTheme } from "./types.js";
 //#region src/serialize.d.ts
 /** Опции сериализатора. Все значения по умолчанию воспроизводят канон D6/D8/D14. */
 interface SerializeCssOptions {
-  /** Cascade layer name of the wrapper; `false` disables `@layer`. Default `'themeon.tokens'` (D8). */
+  /** Cascade layer name of the wrapper; `false` disables `@layer`. Default `'themeply.tokens'` (D8). */
   layer?: string | false | undefined;
   /** Selector of the base block. Default `':root'`. */
   selector?: string | undefined;
@@ -782,7 +782,7 @@ interface SerializeCssOptions {
    * for smoothly animatable theme swaps.
    */
   emitProperty?: 'none' | 'color' | undefined;
-  /** Leading banner comment; `false` omits it. Default `'/* generated by @themeon/core *​/'`. */
+  /** Leading banner comment; `false` omits it. Default `'/* generated by @themeply/core *​/'`. */
   banner?: string | false | undefined;
 }
 /**
@@ -797,8 +797,8 @@ interface SerializeCssOptions {
  * @param opts layer/selector/attribute names and at-rule toggles
  * @example
  * ```ts
- * const css = serializeThemeCss(resolved, { layer: 'themeon.tokens' })
- * // "@layer themeon.tokens { :root { color-scheme: light; --color-bg-page: … } }"
+ * const css = serializeThemeCss(resolved, { layer: 'themeply.tokens' })
+ * // "@layer themeply.tokens { :root { color-scheme: light; --color-bg-page: … } }"
  * ```
  */
 declare function serializeThemeCss(resolved: ResolvedTheme, opts?: SerializeCssOptions): string;
@@ -811,7 +811,7 @@ export { SerializeCssOptions, serializeThemeCss };
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -953,17 +953,17 @@ export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType
 ### File `dist/public/anti-fouc.d.ts`
 
 ```dts
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
 import { DEFAULT_ATTRIBUTE, DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, DEFAULT_STORAGE_KEY, ResolveThemePreferenceInput, ResolvedThemePreference, SYSTEM_PREFERENCE, ThemeInitScriptOptions, asThemeName, resolveThemePreference, themeInitScript } from "../anti-fouc/index.js";
-export { DEFAULT_ATTRIBUTE, DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, DEFAULT_STORAGE_KEY, type ResolveThemePreferenceInput, type ResolvedThemePreference, SYSTEM_PREFERENCE, THEMEON_ERROR_CODES, type ThemeInitScriptOptions, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, asThemeName, resolveThemePreference, themeInitScript };
+export { DEFAULT_ATTRIBUTE, DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME, DEFAULT_STORAGE_KEY, type ResolveThemePreferenceInput, type ResolvedThemePreference, SYSTEM_PREFERENCE, THEMEPLY_ERROR_CODES, type ThemeInitScriptOptions, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, asThemeName, resolveThemePreference, themeInitScript };
 ```
 
 ### File `dist/anti-fouc/index.d.ts`
 
 ```dts
 //#region src/anti-fouc/index.d.ts
-/** Shared defaults between SSR/build-time anti-FOUC injection and runtime `@themeon/vue` state. */
-declare const DEFAULT_STORAGE_KEY = "themeon-theme";
+/** Shared defaults between SSR/build-time anti-FOUC injection and runtime `@themeply/vue` state. */
+declare const DEFAULT_STORAGE_KEY = "themeply-theme";
 declare const DEFAULT_ATTRIBUTE = "data-theme";
 declare const DEFAULT_DARK_THEME = "dark";
 declare const DEFAULT_LIGHT_THEME = "light";
@@ -986,11 +986,11 @@ interface ResolvedThemePreference {
   readonly theme: string;
 }
 /**
- * Shared preference -> active theme resolver used by both `@themeon/core/anti-fouc` and `@themeon/vue`.
+ * Shared preference -> active theme resolver used by both `@themeply/core/anti-fouc` and `@themeply/vue`.
  */
 declare function resolveThemePreference(input: ResolveThemePreferenceInput): ResolvedThemePreference;
 interface ThemeInitScriptOptions {
-  /** `localStorage` key, `'themeon-theme'` by default; `null` disables `localStorage` reads. */
+  /** `localStorage` key, `'themeply-theme'` by default; `null` disables `localStorage` reads. */
   readonly storageKey?: string | null | undefined;
   /** DOM attribute set on `<html>`, `'data-theme'` by default (must match `^data-[a-z][a-z0-9-]*$`). */
   readonly attribute?: string | undefined;
@@ -1068,25 +1068,25 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ## Export `./authoring`
@@ -1099,8 +1099,8 @@ export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOption
 import { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, SysPatch, SysTreeInput, TextStyleValue, ThemeDefinition, Token, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken } from "../types.js";
 import { ThemeConfig, defineTheme, defineTokens, themeNames } from "../define.js";
 import { NAMESPACE_TABLE, NamingOptions, cssVar, formatVarName, kebabSegment } from "../naming.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
-export { type AutoComplete, type CssVarName, type CssVarRef, type GroupTokenType, type InferLeafTokenType, NAMESPACE_TABLE, type NamingOptions, type SysPatch, type SysTreeInput, THEMEON_ERROR_CODES, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, cssVar, defineTheme, defineTokens, formatVarName, isToken, kebabSegment, themeNames };
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
+export { type AutoComplete, type CssVarName, type CssVarRef, type GroupTokenType, type InferLeafTokenType, NAMESPACE_TABLE, type NamingOptions, type SysPatch, type SysTreeInput, THEMEPLY_ERROR_CODES, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, cssVar, defineTheme, defineTokens, formatVarName, isToken, kebabSegment, themeNames };
 ```
 
 ### File `dist/define.d.ts`
@@ -1191,25 +1191,25 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/naming.d.ts`
@@ -1224,11 +1224,11 @@ interface NamingOptions {
   prefix?: string | undefined;
 }
 /**
- * Namespace-таблица: группа модели ThemeOn → CSS-namespace (канон Tailwind v4 + расширения).
+ * Namespace-таблица: группа модели Themeply → CSS-namespace (канон Tailwind v4 + расширения).
  * Данные, не if-каскад — единственный источник соответствия. Проверено по
  * https://tailwindcss.com/docs/theme (namespaces `--color-*`/`--spacing-*`/`--text-*`/
  * `--font-weight-*`/`--tracking-*`/`--leading-*`/`--radius-*`/`--shadow-*`/`--ease-*`/
- * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения ThemeOn (в Tailwind
+ * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения Themeply (в Tailwind
  * отдельного namespace нет).
  */
 declare const NAMESPACE_TABLE: Readonly<Record<string, string>>;
@@ -1272,7 +1272,7 @@ export { NAMESPACE_TABLE, NamingOptions, cssVar, formatVarName, kebabSegment };
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -1421,17 +1421,17 @@ import { AliasRule, AliasesOption, legacyV0Alias } from "../aliases/legacy-v0.js
 import { ResolveOptions, resolveTheme } from "../resolve.js";
 import { SerializeCssOptions, serializeThemeCss } from "../serialize.js";
 import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "../diagnostics/types.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
 import { DIAGNOSTIC_CODES } from "../diagnostics/catalog.js";
 import { aggregateDiagnostics } from "../diagnostics/aggregate.js";
 import { formatDiagnostics } from "../diagnostics/format.js";
-import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "../diagnostics/from-legacy.js";
+import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "../diagnostics/from-legacy.js";
 import { COMPILER_STAGES, COMPILER_VERSION, CompileResult, Compiler, CompilerContext, CompilerExtension, CompilerOptions, CompilerStage, DeclaredExtension, ExtensionCapability, FormatInput } from "../pipeline/types.js";
 import { normalizeDsl } from "../authoring/normalize-dsl.js";
 import { compileTheme, createCompiler } from "../pipeline/compile.js";
 import { buildFingerprint } from "../pipeline/fingerprint.js";
 import { builtinExtensions } from "../pipeline/extensions.js";
-export { type AliasRule, type AliasesOption, COMPILER_STAGES, COMPILER_VERSION, type CompileResult, type Compiler, type CompilerContext, type CompilerExtension, type CompilerOptions, type CompilerStage, type CssVarName, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DeclaredExtension, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ExtensionCapability, type FormatInput, GRAPH_MAX_DEPTH, type GraphEdge, type GraphEdgeKind, type GraphIssue, type IrDocument, type IrGraph, type IrMetadata, type IrPath, type IrSource, type IrToken, type IrValue, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SourceLocation, THEMEON_ERROR_CODES, type ThemeDefinition, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, aggregateDiagnostics, buildFingerprint, buildGraph, builtinExtensions, canonicalId, compareCanonicalId, comparePath, compileTheme, createCompiler, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatDiagnostics, graphHasBlockingIssue, legacyV0Alias, normalizeDsl, resolveTheme, serializeThemeCss };
+export { type AliasRule, type AliasesOption, COMPILER_STAGES, COMPILER_VERSION, type CompileResult, type Compiler, type CompilerContext, type CompilerExtension, type CompilerOptions, type CompilerStage, type CssVarName, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DeclaredExtension, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ExtensionCapability, type FormatInput, GRAPH_MAX_DEPTH, type GraphEdge, type GraphEdgeKind, type GraphIssue, type IrDocument, type IrGraph, type IrMetadata, type IrPath, type IrSource, type IrToken, type IrValue, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SourceLocation, THEMEPLY_ERROR_CODES, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, aggregateDiagnostics, buildFingerprint, buildGraph, builtinExtensions, canonicalId, compareCanonicalId, comparePath, compileTheme, createCompiler, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatDiagnostics, graphHasBlockingIssue, legacyV0Alias, normalizeDsl, resolveTheme, serializeThemeCss };
 ```
 
 ### File `dist/aliases/legacy-v0.d.ts`
@@ -1498,7 +1498,7 @@ export { aggregateDiagnostics };
  * Known diagnostic codes. Evolution is additive: unknown codes stay opaque strings
  * and must round-trip. Removing or renaming a published code is a breaking change.
  */
-declare const DIAGNOSTIC_CODES: readonly ["THEMEON_REF_CYCLE", "THEMEON_REF_NOT_FOUND", "THEMEON_REF_DEPTH", "THEMEON_NAME_COLLISION", "THEMEON_BAD_VALUE", "THEMEON_DTCG_PARSE", "THEMEON_DTCG_UNKNOWN_TYPE", "THEMEON_DTCG_UNSUPPORTED_REF", "THEMEON_DTCG_UNSUPPORTED_ROOT", "THEMEON_DTCG_UNSUPPORTED_EXTENDS", "THEMEON_DTCG_EXTENSIONS_NOT_CARRIED", "THEMEON_DTCG_LOSSY_IMPORT", "THEMEON_DTCG_UNRESOLVED_ALIAS", "THEMEON_DTCG_EMPTY_IMPORT", "THEMEON_DTCG_UNRECOGNIZED_VALUE", "THEMEON_DTCG_COMPOSITE_UNSUPPORTED", "THEMEON_DTCG_TYPOGRAPHY_PARTIAL", "THEMEON_DTCG_UNSAFE_KEY", "THEMEON_DTCG_UNEXPECTED_NODE", "THEMEON_DTCG_BUNDLE_RESOLVER", "THEMEON_DTCG_BUNDLE_HEURISTIC", "THEMEON_DTCG_THEME_UNKNOWN_PATH", "THEMEON_DTCG_EXPORT_UNREPRESENTABLE", "THEMEON_DTCG_EXPORT_TEXT_DEGRADED", "THEMEON_DTCG_NAME_COLLISION", "THEMEON_UNSAFE_PATH", "THEMEON_UNSAFE_CSS_TOKEN", "THEMEON_BAD_COLOR", "THEMEON_PATCH_UNSAFE_VALUE", "THEMEON_PATCH_LIMIT", "THEMEON_PATCH_POLICY", "THEMEON_PATCH_UNICODE", "THEMEON_PATCH_CYCLE", "THEMEON_PATCH_PARSE", "THEMEON_CONTRAST_WCAG_AA", "THEMEON_CONTRAST_WCAG_INDETERMINATE", "THEMEON_CONTRAST_APCA_ADVISORY", "THEMEON_CONTRAST_BAD_COLOR", "THEMEON_CHECK_COVERAGE", "THEMEON_CHECK_HARDCODE", "THEMEON_SYS_LITERAL_FORBIDDEN", "THEMEON_COMPONENT_USES_PRIMITIVE", "THEMEON_INTERNAL", "THEMEON_EXTENSION_COLLISION", "THEMEON_EXTENSION_CACHE", "THEMEON_EXTENSION_ASYNC", "THEMEON_VALIDATION_FAILED", "THEMEON_QUERY_UNKNOWN_TOKEN", "THEMEON_QUERY_GRAPH_TRUNCATED"];
+declare const DIAGNOSTIC_CODES: readonly ["THEMEPLY_REF_CYCLE", "THEMEPLY_REF_NOT_FOUND", "THEMEPLY_REF_DEPTH", "THEMEPLY_NAME_COLLISION", "THEMEPLY_BAD_VALUE", "THEMEPLY_DTCG_PARSE", "THEMEPLY_DTCG_UNKNOWN_TYPE", "THEMEPLY_DTCG_UNSUPPORTED_REF", "THEMEPLY_DTCG_UNSUPPORTED_ROOT", "THEMEPLY_DTCG_UNSUPPORTED_EXTENDS", "THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED", "THEMEPLY_DTCG_LOSSY_IMPORT", "THEMEPLY_DTCG_UNRESOLVED_ALIAS", "THEMEPLY_DTCG_EMPTY_IMPORT", "THEMEPLY_DTCG_UNRECOGNIZED_VALUE", "THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED", "THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL", "THEMEPLY_DTCG_UNSAFE_KEY", "THEMEPLY_DTCG_UNEXPECTED_NODE", "THEMEPLY_DTCG_BUNDLE_RESOLVER", "THEMEPLY_DTCG_BUNDLE_HEURISTIC", "THEMEPLY_DTCG_THEME_UNKNOWN_PATH", "THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE", "THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED", "THEMEPLY_DTCG_NAME_COLLISION", "THEMEPLY_UNSAFE_PATH", "THEMEPLY_UNSAFE_CSS_TOKEN", "THEMEPLY_BAD_COLOR", "THEMEPLY_PATCH_UNSAFE_VALUE", "THEMEPLY_PATCH_LIMIT", "THEMEPLY_PATCH_POLICY", "THEMEPLY_PATCH_UNICODE", "THEMEPLY_PATCH_CYCLE", "THEMEPLY_PATCH_PARSE", "THEMEPLY_CONTRAST_WCAG_AA", "THEMEPLY_CONTRAST_WCAG_INDETERMINATE", "THEMEPLY_CONTRAST_APCA_ADVISORY", "THEMEPLY_CONTRAST_BAD_COLOR", "THEMEPLY_CHECK_COVERAGE", "THEMEPLY_CHECK_HARDCODE", "THEMEPLY_SYS_LITERAL_FORBIDDEN", "THEMEPLY_COMPONENT_USES_PRIMITIVE", "THEMEPLY_INTERNAL", "THEMEPLY_EXTENSION_COLLISION", "THEMEPLY_EXTENSION_CACHE", "THEMEPLY_EXTENSION_ASYNC", "THEMEPLY_VALIDATION_FAILED", "THEMEPLY_QUERY_UNKNOWN_TOKEN", "THEMEPLY_QUERY_GRAPH_TRUNCATED"];
 //#endregion
 export { DIAGNOSTIC_CODES };
 ```
@@ -1521,10 +1521,10 @@ export { formatDiagnostics };
 import { GraphIssue } from "../graph/build.js";
 import { DTCGDiagnostic } from "../dtcg/diagnostics.js";
 import { Diagnostic, DiagnosticProvenance } from "./types.js";
-import { ThemeonError } from "../errors.js";
+import { ThemeplyError } from "../errors.js";
 
 //#region src/diagnostics/from-legacy.d.ts
-declare function diagnosticFromThemeonError(error: ThemeonError, extras?: {
+declare function diagnosticFromThemeplyError(error: ThemeplyError, extras?: {
   readonly provenance?: DiagnosticProvenance;
   readonly source?: Diagnostic['source'];
 }): Diagnostic;
@@ -1539,7 +1539,7 @@ declare function diagnosticFromUnknown(error: unknown, extras?: {
   readonly source?: Diagnostic['source'];
 }): Diagnostic;
 //#endregion
-export { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeonError, diagnosticFromUnknown, diagnosticsFromGraphIssues };
+export { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues };
 ```
 
 ### File `dist/diagnostics/types.d.ts`
@@ -1601,7 +1601,7 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
  * Emitters record explicit codes directly without regex message scraping.
  */
 type DTCGDiagnosticSeverity = 'error' | 'warning' | 'info';
-type DTCGDiagnosticCode = 'THEMEON_DTCG_UNKNOWN_TYPE' | 'THEMEON_DTCG_UNSUPPORTED_REF' | 'THEMEON_DTCG_UNSUPPORTED_ROOT' | 'THEMEON_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEON_DTCG_LOSSY_IMPORT' | 'THEMEON_DTCG_UNRESOLVED_ALIAS' | 'THEMEON_DTCG_EMPTY_IMPORT' | 'THEMEON_DTCG_UNRECOGNIZED_VALUE' | 'THEMEON_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEON_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEON_DTCG_UNSAFE_KEY' | 'THEMEON_DTCG_UNEXPECTED_NODE' | 'THEMEON_DTCG_BUNDLE_RESOLVER' | 'THEMEON_DTCG_BUNDLE_HEURISTIC' | 'THEMEON_DTCG_THEME_UNKNOWN_PATH' | 'THEMEON_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEON_DTCG_EXPORT_TEXT_DEGRADED';
+type DTCGDiagnosticCode = 'THEMEPLY_DTCG_UNKNOWN_TYPE' | 'THEMEPLY_DTCG_UNSUPPORTED_REF' | 'THEMEPLY_DTCG_UNSUPPORTED_ROOT' | 'THEMEPLY_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEPLY_DTCG_LOSSY_IMPORT' | 'THEMEPLY_DTCG_UNRESOLVED_ALIAS' | 'THEMEPLY_DTCG_EMPTY_IMPORT' | 'THEMEPLY_DTCG_UNRECOGNIZED_VALUE' | 'THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEPLY_DTCG_UNSAFE_KEY' | 'THEMEPLY_DTCG_UNEXPECTED_NODE' | 'THEMEPLY_DTCG_BUNDLE_RESOLVER' | 'THEMEPLY_DTCG_BUNDLE_HEURISTIC' | 'THEMEPLY_DTCG_THEME_UNKNOWN_PATH' | 'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED';
 interface DTCGDiagnostic {
   readonly code: DTCGDiagnosticCode;
   readonly severity: DTCGDiagnosticSeverity;
@@ -1618,25 +1618,25 @@ export { DTCGDiagnostic, DTCGDiagnosticCode, DTCGDiagnosticSeverity };
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/graph/build.d.ts`
@@ -1749,11 +1749,11 @@ interface NamingOptions {
   prefix?: string | undefined;
 }
 /**
- * Namespace-таблица: группа модели ThemeOn → CSS-namespace (канон Tailwind v4 + расширения).
+ * Namespace-таблица: группа модели Themeply → CSS-namespace (канон Tailwind v4 + расширения).
  * Данные, не if-каскад — единственный источник соответствия. Проверено по
  * https://tailwindcss.com/docs/theme (namespaces `--color-*`/`--spacing-*`/`--text-*`/
  * `--font-weight-*`/`--tracking-*`/`--leading-*`/`--radius-*`/`--shadow-*`/`--ease-*`/
- * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения ThemeOn (в Tailwind
+ * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения Themeply (в Tailwind
  * отдельного namespace нет).
  */
 declare const NAMESPACE_TABLE: Readonly<Record<string, string>>;
@@ -1962,7 +1962,7 @@ import { ResolvedTheme } from "./types.js";
 //#region src/serialize.d.ts
 /** Опции сериализатора. Все значения по умолчанию воспроизводят канон D6/D8/D14. */
 interface SerializeCssOptions {
-  /** Cascade layer name of the wrapper; `false` disables `@layer`. Default `'themeon.tokens'` (D8). */
+  /** Cascade layer name of the wrapper; `false` disables `@layer`. Default `'themeply.tokens'` (D8). */
   layer?: string | false | undefined;
   /** Selector of the base block. Default `':root'`. */
   selector?: string | undefined;
@@ -1984,7 +1984,7 @@ interface SerializeCssOptions {
    * for smoothly animatable theme swaps.
    */
   emitProperty?: 'none' | 'color' | undefined;
-  /** Leading banner comment; `false` omits it. Default `'/* generated by @themeon/core *​/'`. */
+  /** Leading banner comment; `false` omits it. Default `'/* generated by @themeply/core *​/'`. */
   banner?: string | false | undefined;
 }
 /**
@@ -1999,8 +1999,8 @@ interface SerializeCssOptions {
  * @param opts layer/selector/attribute names and at-rule toggles
  * @example
  * ```ts
- * const css = serializeThemeCss(resolved, { layer: 'themeon.tokens' })
- * // "@layer themeon.tokens { :root { color-scheme: light; --color-bg-page: … } }"
+ * const css = serializeThemeCss(resolved, { layer: 'themeply.tokens' })
+ * // "@layer themeply.tokens { :root { color-scheme: light; --color-bg-page: … } }"
  * ```
  */
 declare function serializeThemeCss(resolved: ResolvedTheme, opts?: SerializeCssOptions): string;
@@ -2013,7 +2013,7 @@ export { SerializeCssOptions, serializeThemeCss };
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -2155,9 +2155,9 @@ export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType
 ### File `dist/public/delivery.d.ts`
 
 ```dts
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
-import { BuildCspArtifactInput, BuildViteManifestInput, THEMEON_CSP_ARTIFACT_SCHEMA_VERSION, THEMEON_VITE_ARTIFACT_OWNER, THEMEON_VITE_MANIFEST_SCHEMA_VERSION, ThemeonCspArtifactV1, ThemeonViteManifestCssBaseV1, ThemeonViteManifestCssV1, ThemeonViteManifestDeprecatedVarV1, ThemeonViteManifestFileCssV1, ThemeonViteManifestV1, ThemeonViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames } from "../formats/vite-delivery.js";
-export { type BuildCspArtifactInput, type BuildViteManifestInput, THEMEON_CSP_ARTIFACT_SCHEMA_VERSION, THEMEON_ERROR_CODES, THEMEON_VITE_ARTIFACT_OWNER, THEMEON_VITE_MANIFEST_SCHEMA_VERSION, type ThemeonCspArtifactV1, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, type ThemeonViteManifestCssBaseV1, type ThemeonViteManifestCssV1, type ThemeonViteManifestDeprecatedVarV1, type ThemeonViteManifestFileCssV1, type ThemeonViteManifestV1, type ThemeonViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames };
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
+import { BuildCspArtifactInput, BuildViteManifestInput, THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION, THEMEPLY_VITE_ARTIFACT_OWNER, THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION, ThemeplyCspArtifactV1, ThemeplyViteManifestCssBaseV1, ThemeplyViteManifestCssV1, ThemeplyViteManifestDeprecatedVarV1, ThemeplyViteManifestFileCssV1, ThemeplyViteManifestV1, ThemeplyViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames } from "../formats/vite-delivery.js";
+export { type BuildCspArtifactInput, type BuildViteManifestInput, THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION, THEMEPLY_ERROR_CODES, THEMEPLY_VITE_ARTIFACT_OWNER, THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION, type ThemeplyCspArtifactV1, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type ThemeplyViteManifestCssBaseV1, type ThemeplyViteManifestCssV1, type ThemeplyViteManifestDeprecatedVarV1, type ThemeplyViteManifestFileCssV1, type ThemeplyViteManifestV1, type ThemeplyViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames };
 ```
 
 ### File `dist/diagnostics/types.d.ts`
@@ -2216,25 +2216,25 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/formats/vite-delivery.d.ts`
@@ -2245,48 +2245,48 @@ import { IrDocument } from "../model/ir.js";
 
 //#region src/formats/vite-delivery.d.ts
 /** Machine contract version for PHP-readable Vite delivery manifests. */
-declare const THEMEON_VITE_MANIFEST_SCHEMA_VERSION: 1;
-/** Ownership marker written into every ThemeOn Vite artifact directory. */
-declare const THEMEON_VITE_ARTIFACT_OWNER = "@themeon/vite";
-declare const THEMEON_CSP_ARTIFACT_SCHEMA_VERSION: 1;
+declare const THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION: 1;
+/** Ownership marker written into every Themeply Vite artifact directory. */
+declare const THEMEPLY_VITE_ARTIFACT_OWNER = "@themeply/vite";
+declare const THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION: 1;
 /** Fields shared by every CSS delivery mode of the manifest. */
-interface ThemeonViteManifestCssBaseV1 {
+interface ThemeplyViteManifestCssBaseV1 {
   readonly sha256: string;
   readonly bytes: number;
   /** Subresource-integrity form (`sha256-<base64>`). */
   readonly integrity: string;
 }
-/** CSS served by the Vite virtual module (`import 'virtual:themeon.css'`). */
-interface ThemeonViteManifestVirtualCssV1 extends ThemeonViteManifestCssBaseV1 {
+/** CSS served by the Vite virtual module (`import 'virtual:themeply.css'`). */
+interface ThemeplyViteManifestVirtualCssV1 extends ThemeplyViteManifestCssBaseV1 {
   readonly delivery: 'virtual';
   /** Public virtual module id. */
   readonly virtualModuleId: string;
 }
 /** CSS written to disk (`cssImport`), e.g. for server templates or a `<link>`. */
-interface ThemeonViteManifestFileCssV1 extends ThemeonViteManifestCssBaseV1 {
+interface ThemeplyViteManifestFileCssV1 extends ThemeplyViteManifestCssBaseV1 {
   readonly delivery: 'file';
   /** Project-root-relative POSIX path. */
   readonly relativePath: string;
 }
-type ThemeonViteManifestCssV1 = ThemeonViteManifestVirtualCssV1 | ThemeonViteManifestFileCssV1;
-interface ThemeonViteManifestDeprecatedVarV1 {
+type ThemeplyViteManifestCssV1 = ThemeplyViteManifestVirtualCssV1 | ThemeplyViteManifestFileCssV1;
+interface ThemeplyViteManifestDeprecatedVarV1 {
   readonly name: CssVarName;
   /** DTCG `$deprecated` string when provided; omitted when boolean `true`. */
   readonly message?: string;
 }
-interface ThemeonViteManifestV1 {
-  readonly schemaVersion: typeof THEMEON_VITE_MANIFEST_SCHEMA_VERSION;
+interface ThemeplyViteManifestV1 {
+  readonly schemaVersion: typeof THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION;
   readonly owner: string;
   readonly compilerVersion: string;
   readonly fingerprint: string;
-  readonly css: ThemeonViteManifestCssV1;
+  readonly css: ThemeplyViteManifestCssV1;
   readonly themes: readonly string[];
   readonly cssVariables: readonly string[];
   /** Present when compile IR carries `$deprecated` metadata for emitted variables. */
-  readonly deprecatedCssVariables?: readonly ThemeonViteManifestDeprecatedVarV1[];
+  readonly deprecatedCssVariables?: readonly ThemeplyViteManifestDeprecatedVarV1[];
 }
-interface ThemeonCspArtifactV1 {
-  readonly schemaVersion: typeof THEMEON_CSP_ARTIFACT_SCHEMA_VERSION;
+interface ThemeplyCspArtifactV1 {
+  readonly schemaVersion: typeof THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION;
   readonly owner: string;
   readonly storageKey: string | null;
   readonly attribute: string;
@@ -2304,7 +2304,7 @@ declare function cspSha256Base64(script: string): string;
 declare function sortedThemeNames(resolved: ResolvedTheme): readonly string[];
 declare function sortedCssVariables(resolved: ResolvedTheme): readonly string[];
 /** Collects deprecated CSS variables from canonical IR + resolved var names (skips `$deprecated: false`). */
-declare function deprecatedCssVariablesFromIr(document: IrDocument, resolved: ResolvedTheme): readonly ThemeonViteManifestDeprecatedVarV1[];
+declare function deprecatedCssVariablesFromIr(document: IrDocument, resolved: ResolvedTheme): readonly ThemeplyViteManifestDeprecatedVarV1[];
 interface BuildViteManifestCommonInput {
   readonly owner?: string;
   readonly compilerVersion?: string;
@@ -2321,18 +2321,18 @@ type BuildViteManifestInput = BuildViteManifestCommonInput & ({
   readonly cssRelativePath: string;
 });
 /** Deterministic manifest object (stable field order for JSON.stringify). */
-declare function buildViteManifest(input: BuildViteManifestInput): ThemeonViteManifestV1;
-declare function serializeViteManifest(manifest: ThemeonViteManifestV1): string;
+declare function buildViteManifest(input: BuildViteManifestInput): ThemeplyViteManifestV1;
+declare function serializeViteManifest(manifest: ThemeplyViteManifestV1): string;
 interface BuildCspArtifactInput {
   readonly owner?: string;
   readonly script: string;
   readonly storageKey: string | null;
   readonly attribute: string;
 }
-declare function buildCspArtifact(input: BuildCspArtifactInput): ThemeonCspArtifactV1;
-declare function serializeCspArtifact(artifact: ThemeonCspArtifactV1): string;
+declare function buildCspArtifact(input: BuildCspArtifactInput): ThemeplyCspArtifactV1;
+declare function serializeCspArtifact(artifact: ThemeplyCspArtifactV1): string;
 //#endregion
-export { BuildCspArtifactInput, BuildViteManifestInput, THEMEON_CSP_ARTIFACT_SCHEMA_VERSION, THEMEON_VITE_ARTIFACT_OWNER, THEMEON_VITE_MANIFEST_SCHEMA_VERSION, ThemeonCspArtifactV1, ThemeonViteManifestCssBaseV1, ThemeonViteManifestCssV1, ThemeonViteManifestDeprecatedVarV1, ThemeonViteManifestFileCssV1, ThemeonViteManifestV1, ThemeonViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames };
+export { BuildCspArtifactInput, BuildViteManifestInput, THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION, THEMEPLY_VITE_ARTIFACT_OWNER, THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION, ThemeplyCspArtifactV1, ThemeplyViteManifestCssBaseV1, ThemeplyViteManifestCssV1, ThemeplyViteManifestDeprecatedVarV1, ThemeplyViteManifestFileCssV1, ThemeplyViteManifestV1, ThemeplyViteManifestVirtualCssV1, buildCspArtifact, buildViteManifest, cspSha256Base64, deprecatedCssVariablesFromIr, serializeCspArtifact, serializeViteManifest, sha256Hex, sha256Integrity, sortedCssVariables, sortedThemeNames };
 ```
 
 ### File `dist/model/ir.d.ts`
@@ -2392,7 +2392,7 @@ export { IrDocument, IrMetadata, IrPath, IrSource, IrToken, IrValue, canonicalId
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -2538,8 +2538,8 @@ import { ThemeDefinition } from "../types.js";
 import { DTCGExport, ToDTCGOptions, toDTCG } from "../dtcg/to-dtcg.js";
 import { FromDTCGOptions, FromDTCGResult, fromDTCG } from "../dtcg/from-dtcg.js";
 import { formatColor, parseColor } from "../dtcg/color.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
-export { type DTCGExport, type FromDTCGOptions, type FromDTCGResult, THEMEON_ERROR_CODES, type ThemeDefinition, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, type ToDTCGOptions, formatColor, fromDTCG, parseColor, toDTCG };
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
+export { type DTCGExport, type FromDTCGOptions, type FromDTCGResult, THEMEPLY_ERROR_CODES, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type ToDTCGOptions, formatColor, fromDTCG, parseColor, toDTCG };
 ```
 
 ### File `dist/diagnostics/types.d.ts`
@@ -2623,7 +2623,7 @@ export { formatColor, parseColor };
  * Emitters record explicit codes directly without regex message scraping.
  */
 type DTCGDiagnosticSeverity = 'error' | 'warning' | 'info';
-type DTCGDiagnosticCode = 'THEMEON_DTCG_UNKNOWN_TYPE' | 'THEMEON_DTCG_UNSUPPORTED_REF' | 'THEMEON_DTCG_UNSUPPORTED_ROOT' | 'THEMEON_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEON_DTCG_LOSSY_IMPORT' | 'THEMEON_DTCG_UNRESOLVED_ALIAS' | 'THEMEON_DTCG_EMPTY_IMPORT' | 'THEMEON_DTCG_UNRECOGNIZED_VALUE' | 'THEMEON_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEON_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEON_DTCG_UNSAFE_KEY' | 'THEMEON_DTCG_UNEXPECTED_NODE' | 'THEMEON_DTCG_BUNDLE_RESOLVER' | 'THEMEON_DTCG_BUNDLE_HEURISTIC' | 'THEMEON_DTCG_THEME_UNKNOWN_PATH' | 'THEMEON_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEON_DTCG_EXPORT_TEXT_DEGRADED';
+type DTCGDiagnosticCode = 'THEMEPLY_DTCG_UNKNOWN_TYPE' | 'THEMEPLY_DTCG_UNSUPPORTED_REF' | 'THEMEPLY_DTCG_UNSUPPORTED_ROOT' | 'THEMEPLY_DTCG_UNSUPPORTED_EXTENDS' | 'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED' | 'THEMEPLY_DTCG_LOSSY_IMPORT' | 'THEMEPLY_DTCG_UNRESOLVED_ALIAS' | 'THEMEPLY_DTCG_EMPTY_IMPORT' | 'THEMEPLY_DTCG_UNRECOGNIZED_VALUE' | 'THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED' | 'THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL' | 'THEMEPLY_DTCG_UNSAFE_KEY' | 'THEMEPLY_DTCG_UNEXPECTED_NODE' | 'THEMEPLY_DTCG_BUNDLE_RESOLVER' | 'THEMEPLY_DTCG_BUNDLE_HEURISTIC' | 'THEMEPLY_DTCG_THEME_UNKNOWN_PATH' | 'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE' | 'THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED';
 interface DTCGDiagnostic {
   readonly code: DTCGDiagnosticCode;
   readonly severity: DTCGDiagnosticSeverity;
@@ -2649,7 +2649,7 @@ interface FromDTCGOptions {
   base?: string | undefined;
   /** Explicit map `themeName -> filename` in multi-file bundles. */
   themes?: Record<string, string> | undefined;
-  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeonError('DTCG_PARSE')`). */
+  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeplyError('DTCG_PARSE')`). */
   onEmpty?: 'warn' | 'error' | undefined;
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined;
@@ -2683,7 +2683,7 @@ import { DTCGDocument } from "./types.js";
 interface ToDTCGOptions {
   /** Emit one patch file per theme (`<theme>.tokens.json`). Default `true`; `false` emits base only. */
   splitThemes?: boolean | undefined;
-  /** Emit `themeon.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
+  /** Emit `themeply.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
   resolverFile?: boolean | undefined;
 }
 /** Export bundle: `<filename> -> DTCGDocument` + structured warnings/diagnostics. */
@@ -2735,25 +2735,25 @@ export { DTCGColorValue, DTCGDocument };
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/model/ir.d.ts`
@@ -2813,7 +2813,7 @@ export { IrDocument, IrMetadata, IrPath, IrSource, IrToken, IrValue, canonicalId
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -2957,8 +2957,8 @@ export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType
 ```dts
 import { CssVarName, ResolvedTheme } from "../types.js";
 import { ElementLike, StyleApplier, applyTheme, clearTheme, createStyleApplier, themeVars } from "../apply.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
-export { type CssVarName, type ElementLike, type ResolvedTheme, type StyleApplier, THEMEON_ERROR_CODES, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, applyTheme, clearTheme, createStyleApplier, themeVars };
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
+export { type CssVarName, type ElementLike, type ResolvedTheme, type StyleApplier, THEMEPLY_ERROR_CODES, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, applyTheme, clearTheme, createStyleApplier, themeVars };
 ```
 
 ### File `dist/apply.d.ts`
@@ -3056,25 +3056,25 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/types.d.ts`
@@ -3082,7 +3082,7 @@ export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOption
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
@@ -3229,8 +3229,8 @@ import { DEFAULT_TENANT_TRUST, TENANT_PATCH_POLICIES, TenantPatchPolicy, TenantP
 import { ApplyPatchOptions, ApplyPatchResult, ComposeTenantOptions, ComposeTenantResult, SerializePatchOptions, TenantThemePatch, applyTenantThemePatch, applyThemePatch, composeTenantTheme, serializeThemePatch } from "../patch.js";
 import { ALLOWED_TENANT_TYPES, TextStyleTenantValue } from "../patch-grammar.js";
 import { JsonSchema, JsonSchemaNode, TenantSchemaOptions, tenantThemeSchema } from "../schema.js";
-import { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions } from "../errors.js";
-export { ALLOWED_TENANT_TYPES, type ApplyPatchOptions, type ApplyPatchResult, type ComposeTenantOptions, type ComposeTenantResult, DEFAULT_TENANT_TRUST, type JsonSchema, type JsonSchemaNode, type ResolvedTheme, type SerializePatchOptions, TENANT_PATCH_POLICIES, THEMEON_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, ThemeonError, type ThemeonErrorCode, type ThemeonErrorOptions, applyTenantThemePatch, applyThemePatch, composeTenantTheme, resolveTenantPatchPolicy, serializeThemePatch, tenantThemeSchema };
+import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
+export { ALLOWED_TENANT_TYPES, type ApplyPatchOptions, type ApplyPatchResult, type ComposeTenantOptions, type ComposeTenantResult, DEFAULT_TENANT_TRUST, type JsonSchema, type JsonSchemaNode, type ResolvedTheme, type SerializePatchOptions, TENANT_PATCH_POLICIES, THEMEPLY_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, applyTenantThemePatch, applyThemePatch, composeTenantTheme, resolveTenantPatchPolicy, serializeThemePatch, tenantThemeSchema };
 ```
 
 ### File `dist/diagnostics/types.d.ts`
@@ -3289,25 +3289,25 @@ export { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticForm
 import { Diagnostic } from "./diagnostics/types.js";
 
 //#region src/errors.d.ts
-/** Коды ошибок ядра ThemeOn (P1.1) — расширяются по мере реализации P1.2–P1.7. */
-declare const THEMEON_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
-type ThemeonErrorCode = (typeof THEMEON_ERROR_CODES)[number];
-interface ThemeonErrorOptions {
+/** Коды ошибок ядра Themeply (P1.1) — расширяются по мере реализации P1.2–P1.7. */
+declare const THEMEPLY_ERROR_CODES: readonly ["CYCLE", "UNKNOWN_PATH", "BAD_VALUE", "NAME_COLLISION", "DTCG_PARSE", "UNSAFE_PATH", "UNSAFE_CSS_TOKEN", "BAD_COLOR", "DTCG_NAME_COLLISION", "DTCG_LOSSY_IMPORT", "UNSUPPORTED_TENANT_TYPE", "PATCH_LIMIT", "PATCH_POLICY", "PATCH_UNICODE", "PATCH_CYCLE", "EXTENSION_COLLISION", "EXTENSION_CACHE", "EXTENSION_ASYNC", "VALIDATION_FAILED"];
+type ThemeplyErrorCode = (typeof THEMEPLY_ERROR_CODES)[number];
+interface ThemeplyErrorOptions {
   readonly path?: readonly string[] | undefined;
   readonly hint?: string | undefined;
   readonly cause?: unknown | undefined;
   readonly diagnostics?: readonly Diagnostic[] | undefined;
 }
 /** Единая ошибка пакета: код + сообщение (публичная поверхность — сообщение на английском). */
-declare class ThemeonError extends Error {
-  readonly code: ThemeonErrorCode;
+declare class ThemeplyError extends Error {
+  readonly code: ThemeplyErrorCode;
   readonly path?: readonly string[];
   readonly hint?: string;
   readonly diagnostics?: readonly Diagnostic[];
-  constructor(code: ThemeonErrorCode, message: string, options?: ThemeonErrorOptions);
+  constructor(code: ThemeplyErrorCode, message: string, options?: ThemeplyErrorOptions);
 }
 //#endregion
-export { THEMEON_ERROR_CODES, ThemeonError, ThemeonErrorCode, ThemeonErrorOptions };
+export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
 ### File `dist/patch-grammar.d.ts`
@@ -3473,7 +3473,7 @@ export { JsonSchema, JsonSchemaNode, TenantSchemaOptions, tenantThemeSchema };
 ```dts
 //#region src/types.d.ts
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded

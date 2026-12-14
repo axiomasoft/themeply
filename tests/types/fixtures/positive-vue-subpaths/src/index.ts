@@ -1,8 +1,8 @@
-import type { UseThemeReturn } from '@themeon/vue'
-import { themeonPlugin, useTheme } from '@themeon/vue'
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+import type { UseThemeReturn } from '@themeply/vue'
+import { themeplyPlugin, useTheme } from '@themeply/vue'
+import { themeInitScript } from '@themeply/vue/anti-fouc'
 
 export type ThemeReturn = UseThemeReturn
-export const plugin = themeonPlugin
+export const plugin = themeplyPlugin
 export const hook = useTheme
 export const script = themeInitScript

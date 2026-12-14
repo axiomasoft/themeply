@@ -1,11 +1,11 @@
 /**
- * `@themeon/naive` — public entry `.`.
+ * `@themeply/naive` — public entry `.`.
  */
 
 export { toHex, deriveInteractionStates } from './color'
 export { mergeOverrides } from './merge'
-export { toNaive, toNative } from './to-native'
+export { toNaive } from './to-naive'
 export { resolveResponsiveOverrides } from './responsive'
 
 export type { DeriveInput } from './color'
-export type { ToNaiveOptions, ToNativeOptions, BreakpointOverrides } from './types'
+export type { ToNaiveOptions, BreakpointOverrides } from './types'

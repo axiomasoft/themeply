@@ -8,7 +8,7 @@ const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url))
 const REPLAY_DIR = join(REPO_ROOT, 'tests/fixtures/generated/replay')
 
 export interface ReplayRecord {
-  schema: 'themeon-property-replay/v1'
+  schema: 'themeply-property-replay/v1'
   law: string
   seed: number
   counterexample: unknown
@@ -18,7 +18,7 @@ export interface ReplayRecord {
 export function persistFailureReplay(law: string, counterexample: unknown, message: string): string {
   mkdirSync(REPLAY_DIR, { recursive: true })
   const record: ReplayRecord = {
-    schema: 'themeon-property-replay/v1',
+    schema: 'themeply-property-replay/v1',
     law,
     seed: PROPERTY_SEED,
     counterexample,

@@ -1,5 +1,5 @@
 import Color from 'colorjs.io'
-import { STEP10_DELTA } from '@themeon/colors'
+import { STEP10_DELTA } from '@themeply/colors'
 
 function clampUnit(n: number): number {
   return Math.min(1, Math.max(0, n))
@@ -93,7 +93,7 @@ export interface DeriveInput {
 }
 
 /**
- * Derives missing `*Hover`, `*Pressed`, and `*Suppl` colors consistent with ThemeOn's OKLCH scale.
+ * Derives missing `*Hover`, `*Pressed`, and `*Suppl` colors consistent with Themeply's OKLCH scale.
  */
 export function deriveInteractionStates(i: DeriveInput): { hover: string; pressed: string; suppl: string } {
   const delta = STEP10_DELTA[i.appearance]

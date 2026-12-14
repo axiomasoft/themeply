@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@themeon/core/compiler'
+import type { Diagnostic } from '@themeply/core/compiler'
 
 /** Versioned machine contract for inspect/explain/graph JSON output (P3.1). */
 export const CLI_QUERY_SCHEMA_VERSION = 1 as const

@@ -1,7 +1,7 @@
-import { defineTheme } from '@themeon/core'
-import { compileTheme } from '@themeon/core/compiler'
-import { resolveThemePreference, themeInitScript } from '@themeon/core/anti-fouc'
-import { buildCspArtifact, buildViteManifest } from '@themeon/core/delivery'
+import { defineTheme } from '@themeply/core'
+import { compileTheme } from '@themeply/core/compiler'
+import { resolveThemePreference, themeInitScript } from '@themeply/core/anti-fouc'
+import { buildCspArtifact, buildViteManifest } from '@themeply/core/delivery'
 
 const theme = defineTheme({
   base: { color: { bg: { page: 'oklch(1 0 0)' } } },
@@ -11,7 +11,7 @@ if (!compiled.css.includes('--color-bg-page')) {
   throw new Error('expected resolved token in CSS output')
 }
 const script = themeInitScript({ themes: ['light', 'dark'] })
-const csp = buildCspArtifact({ script, storageKey: 'themeon-theme', attribute: 'data-theme' })
+const csp = buildCspArtifact({ script, storageKey: 'themeply-theme', attribute: 'data-theme' })
 const pref = resolveThemePreference({
   stored: 'dark',
   default: 'light',

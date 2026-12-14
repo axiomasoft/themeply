@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * `themeon` CLI entrypoint. Lazily delegates subcommands through citty.
+ * `themeply` CLI entrypoint. Lazily delegates subcommands through citty.
  */
 import { defineCommand, runMain } from 'citty'
 import { readCliVersion } from './cli-flags'
 
 const main = defineCommand({
   meta: {
-    name: 'themeon',
+    name: 'themeply',
     version: readCliVersion(),
-    description: 'ThemeOn design-token CLI',
+    description: 'Themeply design-token CLI',
   },
   subCommands: {
     init: () => import('./commands/init').then((m) => m.initCommand),

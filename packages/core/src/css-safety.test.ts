@@ -6,7 +6,7 @@ import {
 } from './css-safety'
 import { defineTheme } from './define'
 import { fromDTCG } from './dtcg/from-dtcg'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { resolveTheme } from './resolve'
 import { serializeThemeCss } from './serialize'
 import { compileTheme } from './pipeline/compile'
@@ -15,7 +15,7 @@ function codeOf(fn: () => unknown): string | undefined {
   try {
     fn()
   } catch (e) {
-    return e instanceof ThemeonError ? e.code : 'NOT_THEMEON_ERROR'
+    return e instanceof ThemeplyError ? e.code : 'NOT_THEMEPLY_ERROR'
   }
   return undefined
 }

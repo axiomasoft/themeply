@@ -1,18 +1,18 @@
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'
-import { themeonPlugin, useTheme } from '@themeon/vue'
-import type { UseThemeOptions } from '@themeon/vue'
+import { themeplyPlugin, useTheme } from '@themeply/vue'
+import type { UseThemeOptions } from '@themeply/vue'
 
 /**
- * Installs per-app (`themeonPlugin`) state and schedules client `init()` cleanly at `app:mounted`
+ * Installs per-app (`themeplyPlugin`) state and schedules client `init()` cleanly at `app:mounted`
  * so SSR markup and post-mount client state stay hydration-safe.
  */
 export default defineNuxtPlugin({
-  name: 'themeon',
+  name: 'themeply',
   enforce: 'pre',
   setup(nuxtApp) {
-    const cfg = useRuntimeConfig().public.themeon as UseThemeOptions
+    const cfg = useRuntimeConfig().public.themeply as UseThemeOptions
 
-    nuxtApp.vueApp.use(themeonPlugin, cfg)
+    nuxtApp.vueApp.use(themeplyPlugin, cfg)
 
     if (import.meta.client) {
       nuxtApp.hook('app:mounted', () => {

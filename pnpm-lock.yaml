@@ -140,10 +140,19 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: 'catalog:'
         version: 10.0.0(@stryker-mutator/core@10.0.0(@types/node@24.13.3))(vitest@4.1.10)
-      '@themeon/core':
+      '@themeply/colors':
+        specifier: workspace:*
+        version: link:packages/colors
+      '@themeply/core':
         specifier: workspace:*
         version: link:packages/core
-      '@themeon/vite':
+      '@themeply/naive':
+        specifier: workspace:*
+        version: link:packages/naive
+      '@themeply/tailwind':
+        specifier: workspace:*
+        version: link:packages/tailwind
+      '@themeply/vite':
         specifier: workspace:*
         version: link:packages/vite
       '@vitest/coverage-v8':
@@ -170,29 +179,29 @@ importers:
 
   apps/playground:
     dependencies:
-      '@themeon/nuxt':
+      '@themeply/nuxt':
         specifier: workspace:*
         version: link:../../packages/nuxt
       nuxt:
         specifier: 4.4.8
         version: 4.4.8(@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.7))(@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.7))(@parcel/watcher@2.5.6)(@types/node@24.13.3)(@vue/compiler-sfc@3.5.39)(cac@6.7.14)(db0@0.3.4)(esbuild@0.28.1)(ioredis@5.11.1)(lightningcss@1.32.0)(magicast@0.5.3)(meow@13.2.0)(oxlint@1.73.0)(rolldown@1.1.4)(rollup-plugin-visualizer@7.0.1(rolldown@1.1.4)(rollup@4.62.2))(rollup@4.62.2)(srvx@0.11.21)(stylelint@16.26.1(typescript@6.0.3))(terser@5.48.0)(typescript@6.0.3)(vite@8.1.4(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.0))(vue-tsc@3.1.4(typescript@6.0.3))(yaml@2.9.0)
     devDependencies:
-      '@themeon/colors':
+      '@themeply/colors':
         specifier: workspace:*
         version: link:../../packages/colors
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../../packages/core
 
   packages/cli:
     dependencies:
-      '@themeon/colors':
+      '@themeply/colors':
         specifier: workspace:*
         version: link:../colors
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
-      '@themeon/tailwind':
+      '@themeply/tailwind':
         specifier: workspace:*
         version: link:../tailwind
       '@vue/compiler-sfc':
@@ -278,10 +287,10 @@ importers:
 
   packages/css:
     devDependencies:
-      '@themeon/colors':
+      '@themeply/colors':
         specifier: workspace:*
         version: link:../colors
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
       '@types/node':
@@ -302,10 +311,10 @@ importers:
 
   packages/naive:
     dependencies:
-      '@themeon/colors':
+      '@themeply/colors':
         specifier: workspace:*
         version: link:../colors
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
       colorjs.io:
@@ -333,13 +342,13 @@ importers:
       '@nuxt/kit':
         specifier: 'catalog:'
         version: 4.4.8(magicast@0.5.3)
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
-      '@themeon/css':
+      '@themeply/css':
         specifier: workspace:*
         version: link:../css
-      '@themeon/vue':
+      '@themeply/vue':
         specifier: workspace:*
         version: link:../vue
       jiti:
@@ -367,7 +376,7 @@ importers:
 
   packages/tailwind:
     dependencies:
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -395,7 +404,7 @@ importers:
 
   packages/vite:
     dependencies:
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -417,7 +426,7 @@ importers:
 
   packages/vue:
     dependencies:
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -472,31 +481,31 @@ importers:
       '@tailwindcss/node':
         specifier: 'catalog:'
         version: 4.3.2
-      '@themeon/cli':
+      '@themeply/cli':
         specifier: workspace:*
         version: link:../../packages/cli
-      '@themeon/colors':
+      '@themeply/colors':
         specifier: workspace:*
         version: link:../../packages/colors
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@themeon/css':
+      '@themeply/css':
         specifier: workspace:*
         version: link:../../packages/css
-      '@themeon/naive':
+      '@themeply/naive':
         specifier: workspace:*
         version: link:../../packages/naive
-      '@themeon/nuxt':
+      '@themeply/nuxt':
         specifier: workspace:*
         version: link:../../packages/nuxt
-      '@themeon/tailwind':
+      '@themeply/tailwind':
         specifier: workspace:*
         version: link:../../packages/tailwind
-      '@themeon/vite':
+      '@themeply/vite':
         specifier: workspace:*
         version: link:../../packages/vite
-      '@themeon/vue':
+      '@themeply/vue':
         specifier: workspace:*
         version: link:../../packages/vue
       colorjs.io:
@@ -538,7 +547,7 @@ importers:
 
   tests/stylelint-internal:
     devDependencies:
-      '@themeon/core':
+      '@themeply/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@types/node':

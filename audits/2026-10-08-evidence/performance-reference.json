@@ -1,5 +1,5 @@
 {
-  "schema_version": "themeon/benchmark-report/v1",
+  "schema_version": "themeply/benchmark-report/v1",
   "recordedAt": "2026-10-08T17:15:30.111Z",
   "nodeVersion": "v24.12.0",
   "platform": "linux",

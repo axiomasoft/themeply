@@ -1,23 +1,23 @@
 {
-  "name": "@themeon/naive",
+  "name": "@themeply/naive",
   "version": "0.0.0",
-  "description": "Naive UI adapter for ThemeOn: toNaive(resolved) (plus deprecated toNative alias) builds GlobalThemeOverrides, interaction states, deep merge, and breakpoint-aware overrides.",
+  "description": "Naive UI adapter for Themeply: toNaive(resolved) builds GlobalThemeOverrides, interaction states, deep merge, and breakpoint-aware overrides.",
   "keywords": [
     "design-tokens",
     "naive-ui",
     "theming",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/naive"
   },
   "type": "module",
@@ -37,11 +37,11 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/naive"
+    "test": "vitest run --root ../.. --project @themeply/naive"
   },
   "dependencies": {
-    "@themeon/colors": "workspace:*",
-    "@themeon/core": "workspace:*",
+    "@themeply/colors": "workspace:*",
+    "@themeply/core": "workspace:*",
     "colorjs.io": "catalog:"
   },
   "peerDependencies": {

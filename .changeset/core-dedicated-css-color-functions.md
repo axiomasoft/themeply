@@ -1,5 +1,5 @@
 ---
-"@themeon/core": patch
+"@themeply/core": patch
 ---
 
 Preserve valid CSS functions when formatting HSL, HWB, Lab, LCH and OKLab colors,

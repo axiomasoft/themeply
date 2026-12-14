@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect } from 'vitest'
-import { defineTheme, resolveTheme, serializeThemeCss, type ResolvedTheme } from '@themeon/core'
+import { defineTheme, resolveTheme, serializeThemeCss, type ResolvedTheme } from '@themeply/core'
 
 /**
  * Single canonical theme for adapter conformance (P2.6). Every adapter under test must derive

@@ -9,7 +9,7 @@ function tarballRef(packDir: string, manifest: PackManifest, packageName: string
   return `file:${join(packDir, pkg.tarball)}`
 }
 
-export function themeonInstallSpec(
+export function themeplyInstallSpec(
   packDir: string,
   manifest: PackManifest,
   dependencies: Record<string, string>,
@@ -17,7 +17,7 @@ export function themeonInstallSpec(
 ): { dependencies: Record<string, string>; overrides?: Record<string, string> } {
   const deps: Record<string, string> = { ...dependencies }
   for (const name of Object.keys(deps)) {
-    if (name.startsWith('@themeon/')) {
+    if (name.startsWith('@themeply/')) {
       deps[name] = tarballRef(packDir, manifest, name)
     }
   }

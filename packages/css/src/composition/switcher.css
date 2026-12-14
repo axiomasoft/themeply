@@ -1,4 +1,4 @@
-@layer themeon.composition {
+@layer themeply.composition {
   .switcher {
     box-sizing: border-box;
     display: flex;

@@ -7,23 +7,23 @@ import type { BuildOptions, BuildResult } from './commands/build'
 import type { CheckOptions } from './commands/check'
 
 /**
- * `themeon init → build → check` на РЕАЛЬНОМ скаффолде (P8.13, `findings/
+ * `themeply init → build → check` на РЕАЛЬНОМ скаффолде (P8.13, `findings/
  * P8-css-layers-cli-checks.md` §4.1, Major #22/#23) — воспроизводит и закрывает:
  * - Major #22: дефолтная тема пакета проваливала собственный `check` (пороги CLI расходились
- *   с SSOT `@themeon/colors`);
+ *   с SSOT `@themeply/colors`);
  * - Major #23: сгенерированные `--out`/`--tailwind` файлы давали ложные hardcode-находки и
  *   съедали unused-детект coverage (`unused = 0` всегда).
  * Code Guidance P8.13: запрещено тестировать `check` на синтетической теме — здесь всегда
  * реальный `runInit`-скаффолд, реальный `resolveTheme`/`checkThemeContrast`.
  *
  * `runBuild`/`runCheck` — через jiti (тот же Known Deviation, что `build.test.ts`/`check.test.ts`
- * P4.4/P4.5): прямой ESM-импорт этого тестового файла создал бы ВТОРОЙ экземпляр `@themeon/core`
+ * P4.4/P4.5): прямой ESM-импорт этого тестового файла создал бы ВТОРОЙ экземпляр `@themeply/core`
  * с несовпадающим `TOKEN_BRAND` относительно jiti-native загрузки `theme/theme.config.ts`,
- * которую делает `loadThemeConfig` изнутри команд. `runInit` не грузит `@themeon/core` в рантайме
+ * которую делает `loadThemeConfig` изнутри команд. `runInit` не грузит `@themeply/core` в рантайме
  * (пишет шаблон строкой) — обычный ESM-импорт для него безопасен.
  */
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
   sourceMaps: true,
 })
 

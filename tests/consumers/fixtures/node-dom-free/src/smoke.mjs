@@ -1,6 +1,6 @@
-import { defineTheme } from '@themeon/core/authoring'
-import { compileTheme } from '@themeon/core/compiler'
-import { contrastWCAG22Ratio } from '@themeon/colors'
+import { defineTheme } from '@themeply/core/authoring'
+import { compileTheme } from '@themeply/core/compiler'
+import { contrastWCAG22Ratio } from '@themeply/colors'
 
 if (typeof globalThis.document !== 'undefined') {
   throw new Error('DOM must not be required for this cell')

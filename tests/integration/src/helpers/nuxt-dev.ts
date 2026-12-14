@@ -83,7 +83,7 @@ function stopProcess(proc: ChildProcessWithoutNullStreams): Promise<void> {
 /**
  * Тонкий хелпер: поднимает настоящий `nuxt dev` на fixture-директории на заранее выбранном
  * свободном порте, ждёт первого 200 и возвращает URL + путь к сгенерированному
- * `.nuxt/themeon-tokens.css` + функцию остановки. `NUXT_IGNORE_LOCK=1` — иначе конфликт с
+ * `.nuxt/themeply-tokens.css` + функцию остановки. `NUXT_IGNORE_LOCK=1` — иначе конфликт с
  * dev-сервером разработчика (findings/P8-integration-harness.md §6e).
  */
 export async function spawnNuxtDev(fixtureDir: string): Promise<NuxtDevHandle> {
@@ -110,7 +110,7 @@ export async function spawnNuxtDev(fixtureDir: string): Promise<NuxtDevHandle> {
 
   return {
     url,
-    tokensCssPath: join(fixtureDir, '.nuxt', 'themeon-tokens.css'),
+    tokensCssPath: join(fixtureDir, '.nuxt', 'themeply-tokens.css'),
     stop: () => stopProcess(proc),
   }
 }

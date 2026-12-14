@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Pack all publishable @themeon/* workspace packages for external-consumer matrix (P2.3).
+ * Pack all publishable @themeply/* workspace packages for external-consumer matrix (P2.3).
  * Rewrites workspace:* to semver in tarballs (pnpm pack). Never use workspace links in consumers.
  */
 import { createHash } from 'node:crypto'
@@ -28,7 +28,7 @@ export function packConsumerTarballs(destDir) {
       continue
     }
     if (manifest.private) continue
-    if (!manifest.name?.startsWith('@themeon/')) continue
+    if (!manifest.name?.startsWith('@themeply/')) continue
 
     const pack = spawnSync(
       'pnpm',
@@ -42,7 +42,7 @@ export function packConsumerTarballs(destDir) {
     }
 
     const version = manifest.version ?? '0.0.0'
-    const tarball = `${manifest.name.replace('@themeon/', 'themeon-')}-${version}.tgz`
+    const tarball = `${manifest.name.replace('@themeply/', 'themeply-')}-${version}.tgz`
     const tarballPath = join(destDir, tarball)
     const sha256 = createHash('sha256').update(readFileSync(tarballPath)).digest('hex')
     entries.push({ name: manifest.name, version, tarball, sha256, dir: dirent.name })

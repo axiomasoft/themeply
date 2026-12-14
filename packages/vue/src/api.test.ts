@@ -8,9 +8,9 @@ test('публичная поверхность заморожена (ранта
     [
       "SYSTEM_PREFERENCE",
       "THEME_INJECTION_KEY",
-      "ThemeonVueError",
+      "ThemeplyVueError",
       "createThemeState",
-      "themeonPlugin",
+      "themeplyPlugin",
       "useTheme",
     ]
   `)

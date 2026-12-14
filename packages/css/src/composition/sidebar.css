@@ -3,7 +3,7 @@
  * (D9, Every Layout Sidebar: flex-basis-трюк). Приватный примитив-файл (не entry) —
  * см. пояснение в `container.css`.
  */
-@layer themeon.composition {
+@layer themeply.composition {
   /* P8.7 (аудит #26): без явного border-box .with-sidebar молча зависел от reset.css —
      импорт только composition.css давал 368px вместо 320px у первого ребёнка при
      `padding` на самом ребёнке (--sidebar-width означает ВНЕШНИЙ размер). */

@@ -1,7 +1,7 @@
 /*
  * Base element typography driven strictly by `CSS_CONTRACT` variables and literal fallbacks.
  */
-@layer themeon.base {
+@layer themeply.base {
   body {
     font-family: var(--font-sans, system-ui, sans-serif);
     font-size: var(--text-base, 1rem);

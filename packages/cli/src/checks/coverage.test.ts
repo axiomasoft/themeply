@@ -1,4 +1,4 @@
-import type { CssVarName, ResolvedTheme, ResolvedToken } from '@themeon/core'
+import type { CssVarName, ResolvedTheme, ResolvedToken } from '@themeply/core'
 import { describe, expect, it } from 'vitest'
 import { checkCoverage } from './coverage'
 import type { SourceFile } from './types'

@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineTheme } from '@themeon/core'
-import { themeInitScript } from '@themeon/core/anti-fouc'
-import { themeon } from './index'
+import { defineTheme } from '@themeply/core'
+import { themeInitScript } from '@themeply/core/anti-fouc'
+import { themeply } from './index'
 import { toPosixPath } from './artifacts'
 
 function makeTheme() {
@@ -26,9 +26,9 @@ describe('delivery artifacts (P3.3)', () => {
   })
 
   it('writes PHP-readable manifest and CSP when artifacts enabled', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'themeon-manifest-'))
+    const root = mkdtempSync(join(tmpdir(), 'themeply-manifest-'))
     dirs.push(root)
-    const plugin = themeon({
+    const plugin = themeply({
       theme: makeTheme(),
       artifacts: true,
       injectFouc: true,
@@ -38,13 +38,13 @@ describe('delivery artifacts (P3.3)', () => {
     await callWith(plugin.buildStart, { error: vi.fn() })
 
     const manifest = JSON.parse(
-      readFileSync(join(root, '.themeon/manifest.json'), 'utf8'),
+      readFileSync(join(root, '.themeply/manifest.json'), 'utf8'),
     ) as { schemaVersion: number; owner: string; fingerprint: string; css: { sha256: string } }
     expect(manifest.schemaVersion).toBe(1)
-    expect(manifest.owner).toBe('@themeon/vite')
+    expect(manifest.owner).toBe('@themeply/vite')
     expect(manifest.fingerprint).toMatch(/^[0-9a-f]{16}$/)
 
-    const csp = JSON.parse(readFileSync(join(root, '.themeon/csp.json'), 'utf8')) as {
+    const csp = JSON.parse(readFileSync(join(root, '.themeply/csp.json'), 'utf8')) as {
       script: { cspSha256: string; content: string; directive: string }
     }
     expect(csp.script.cspSha256).toBeTruthy()
@@ -54,9 +54,9 @@ describe('delivery artifacts (P3.3)', () => {
   })
 
   it('emits csp.json when artifacts.csp is enabled even with injectFouc: false', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'themeon-csp-no-inject-'))
+    const root = mkdtempSync(join(tmpdir(), 'themeply-csp-no-inject-'))
     dirs.push(root)
-    const plugin = themeon({
+    const plugin = themeply({
       theme: makeTheme(),
       injectFouc: false,
       artifacts: { csp: { attribute: 'data-mode', storageKey: null } },
@@ -67,7 +67,7 @@ describe('delivery artifacts (P3.3)', () => {
     expect(plugin.transformIndexHtml).toBeTypeOf('function')
     expect(callWith(plugin.transformIndexHtml, undefined)).toBeUndefined()
 
-    const csp = JSON.parse(readFileSync(join(root, '.themeon/csp.json'), 'utf8')) as {
+    const csp = JSON.parse(readFileSync(join(root, '.themeply/csp.json'), 'utf8')) as {
       storageKey: string | null
       attribute: string
       script: { content: string; directive: string }
@@ -79,11 +79,11 @@ describe('delivery artifacts (P3.3)', () => {
   })
 
   it('HMR refresh updates manifest fingerprint after theme change', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'themeon-hmr-manifest-'))
+    const root = mkdtempSync(join(tmpdir(), 'themeply-hmr-manifest-'))
     dirs.push(root)
     const tokenPath = join(root, 'theme.config.ts')
     let generation = 0
-    const plugin = themeon({
+    const plugin = themeply({
       theme: () => {
         generation += 1
         return defineTheme({
@@ -101,11 +101,11 @@ describe('delivery artifacts (P3.3)', () => {
     await callWith(plugin.buildStart, { error: vi.fn() })
 
     const readFingerprint = () =>
-      JSON.parse(readFileSync(join(root, '.themeon/manifest.json'), 'utf8')).fingerprint as string
+      JSON.parse(readFileSync(join(root, '.themeply/manifest.json'), 'utf8')).fingerprint as string
 
     const first = readFingerprint()
     generation = 1
-    const mod = { url: '/virtual:themeon.css' }
+    const mod = { url: '/virtual:themeply.css' }
     const environment = {
       moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() },
     }
@@ -117,7 +117,7 @@ describe('delivery artifacts (P3.3)', () => {
 
 describe('toPosixPath', () => {
   it('converts Windows separators so the manifest is platform independent', () => {
-    expect(toPosixPath('.themeon\\theme.css', '\\')).toBe('.themeon/theme.css')
-    expect(toPosixPath('.themeon/theme.css', '/')).toBe('.themeon/theme.css')
+    expect(toPosixPath('.themeply\\theme.css', '\\')).toBe('.themeply/theme.css')
+    expect(toPosixPath('.themeply/theme.css', '/')).toBe('.themeply/theme.css')
   })
 })

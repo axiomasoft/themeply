@@ -1,7 +1,7 @@
 /*
  * Zero-specificity button primitives configured through local custom properties.
  */
-@layer themeon.components {
+@layer themeply.components {
   :where(.btn) {
     --btn-bg: var(--color-action-primary, oklch(0.55 0.15 155));
     --btn-bg-hover: var(--color-action-primary-hover, oklch(0.51 0.15 155));

@@ -1,41 +1,50 @@
 # Quick Start
 
-Every target follows the same three steps — **Define** a theme with `@themeon/core`, **Build**
-it into CSS (via the CLI or a bundler plugin), **Consume** the result. Pick your target below.
+Every target follows the same three steps — **Define** a theme with `@themeply/core`, **Build**
+it into CSS (via the CLI or a bundler plugin), and **Consume** the result. Pick your stack below.
 
 ::: code-group
 
-```ts [Vue]
-// 1. Define — theme.config.ts
-import { defineTokens, defineTheme } from '@themeon/core'
+```ts [Vue — 1. Define]
+// theme/theme.config.ts
+import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', {
-  forest: { 600: 'oklch(0.55 0.13 155)' },
+  forest: { 600: 'oklch(0.55 0.13 155)', 500: 'oklch(0.62 0.15 155)' },
   neutral: { 0: 'oklch(0.99 0 0)', 900: 'oklch(0.15 0 0)' },
 })
 
-const theme = defineTheme({
+export default defineTheme({
   base: {
     color: {
       bg: { page: palette.neutral[0] },
-      action: { primary: palette.forest[600] },
+      text: palette.neutral[900],
+      action: { primary: palette.forest[600], primaryHover: palette.forest[500] },
     },
     space: { 4: '1rem' },
     text: { '2xl': { size: '1.5rem', lineHeight: 1.33 } },
   },
   themes: {
-    dark: { color: { bg: { page: palette.neutral[900] } } },
+    dark: {
+      color: {
+        bg: { page: palette.neutral[900] },
+        text: palette.neutral[0],
+      },
+    },
   },
+  schemes: { dark: 'dark' },
 })
 ```
 
 ```sh [Vue — 2. Build]
-themeon build
-# compiles theme/theme.config.ts → tokens.css (defaults; see the CLI page for --config/--out/--tailwind)
+npx themeply build
+# compiles theme/theme.config.ts → tokens.css
+# pass --tailwind ./theme-bridge.css to also emit a Tailwind v4 @theme bridge
 ```
 
 ```ts [Vue — 3. Consume]
-import { useTheme } from '@themeon/vue'
+import { onMounted } from 'vue'
+import { useTheme } from '@themeply/vue'
 
 const { theme, isDark, set, toggle, init } = useTheme({ themes: ['light', 'dark'] })
 onMounted(() => init())
@@ -43,32 +52,50 @@ onMounted(() => init())
 
 ```ts [Nuxt — 1. Define]
 // theme.config.ts
-import { defineTheme } from '@themeon/core'
+import { defineTheme } from '@themeply/core'
 
-export default defineTheme({ /* … */ })
+export default defineTheme({
+  base: {
+    color: {
+      bg: { page: '#ffffff' },
+      text: '#111827',
+      action: { primary: 'oklch(0.55 0.13 155)' },
+    },
+  },
+  themes: {
+    dark: {
+      color: { bg: { page: '#09090b' }, text: '#fafafa' },
+    },
+  },
+  schemes: { dark: 'dark' },
+})
 ```
 
 ```ts [Nuxt — 2. Build]
-// nuxt.config.ts — the module generates tokens.css from your theme automatically
+// nuxt.config.ts — generates tokens.css, injects anti-FOUC script, and watches tokensDir in dev
 export default defineNuxtConfig({
-  modules: ['@themeon/nuxt'],
-  themeon: {
+  modules: ['@themeply/nuxt'],
+  themeply: {
     theme: './theme.config.ts',
-    tokensDir: './theme', // optional — defaults to the theme file's directory
+    themes: ['light', 'dark'],
   },
 })
 ```
 
 ```vue [Nuxt — 3. Consume]
-<!-- any component, useTheme is auto-imported -->
+<!-- any component — useTheme is auto-imported -->
 <script setup lang="ts">
-const theme = useTheme()
+const { theme, isDark, toggle } = useTheme()
 </script>
+
+<template>
+  <button @click="toggle()">Theme: {{ theme }} ({{ isDark ? 'dark' : 'light' }})</button>
+</template>
 ```
 
 ```ts [Vite — 1. Define]
-// resources/theme.config.ts (or theme.config.ts for a plain SPA)
-import { defineTokens, defineTheme } from '@themeon/core'
+// theme.config.ts
+import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', {
   forest: { 600: 'oklch(0.55 0.13 155)' },
@@ -87,18 +114,19 @@ export const theme = defineTheme({
   themes: {
     dark: { color: { bg: { page: palette.neutral[900] } } },
   },
+  schemes: { dark: 'dark' },
 })
 ```
 
 ```ts [Vite — 2. Build]
 // vite.config.ts
 import { defineConfig } from 'vite'
-import { themeon } from '@themeon/vite'
+import { themeply } from '@themeply/vite'
 import { theme } from './theme.config'
 
 export default defineConfig({
   plugins: [
-    themeon({
+    themeply({
       theme,
       tokensFiles: ['./theme.config.ts'],
       injectFouc: true, // inserts the anti-FOUC script into index.html
@@ -109,36 +137,33 @@ export default defineConfig({
 
 ```ts [Vite — 3. Consume]
 // src/main.ts
-import 'virtual:themeon.css'
-import '@themeon/css/index.css'
+import 'virtual:themeply.css'
+import '@themeply/css/index.css'
 ```
 
-```js [Laravel — 1+2. Define + Build]
+```js [Laravel + Vite]
 // vite.config.js
 import laravel from 'laravel-vite-plugin'
 import { defineConfig } from 'vite'
-import { themeon } from '@themeon/vite'
+import { themeply } from '@themeply/vite'
 import { theme } from './resources/theme.config'
 
 export default defineConfig({
   plugins: [
     laravel({ input: ['resources/css/app.css', 'resources/js/app.js'] }),
-    themeon({ theme, tokensFiles: ['./resources/theme.config.ts'], injectFouc: true }),
+    themeply({ theme, tokensFiles: ['./resources/theme.config.ts'], injectFouc: true }),
   ],
 })
-```
 
-```js [Laravel — 3. Consume]
 // resources/js/app.js
-import 'virtual:themeon.css'
+// import 'virtual:themeply.css'
 ```
 
 :::
 
-**Do not** add `@import 'virtual:themeon.css'` to a CSS file (Vite or Laravel) — the virtual
-module is JS-import only, `postcss-import`'s resolver never consults plugin `resolveId`/`load`
-hooks. The Recipes section covers the full picture (all three Laravel-facing channels, including
-the pure-Blade CSS-only path) and the `@themeon/vite` Basic Usage page covers HMR and the
-reasoning in full.
+**Do not** add `@import 'virtual:themeply.css'` inside a CSS file — Vite virtual modules must be
+imported from JS/TS (`import 'virtual:themeply.css'`). For pure-Blade CSS imports without JS entry
+points, use the `cssImport` / `cssOut` options covered in the [Laravel + Vite recipe](/recipes/laravel-vite)
+and [`@themeply/vite` guide](/basic-usage/vite).
 
-Next: pick your package in Basic Usage for the full API, or read Best Practices before you ship.
+Next: explore the [Token model](/concepts/token-model) or experiment in the [Live Playground](/playground).

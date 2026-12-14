@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 
-const SELF_CHECK = process.env.THEMEON_PROPERTY_SELF_CHECK === '1'
+const SELF_CHECK = process.env.THEMEPLY_PROPERTY_SELF_CHECK === '1'
 
 describe.runIf(SELF_CHECK)('P2.1 optional shrinking smoke', () => {
   test('fast-check shrinks integer counterexamples', () => {

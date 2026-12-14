@@ -1,5 +1,5 @@
-import { defineTheme, resolveTheme } from '@themeon/core'
-import { tailwindBridge } from '@themeon/tailwind'
+import { defineTheme, resolveTheme } from '@themeply/core'
+import { tailwindBridge } from '@themeply/tailwind'
 import { compile } from '@tailwindcss/node'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

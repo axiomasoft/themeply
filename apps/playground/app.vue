@@ -5,7 +5,7 @@ const theme = useTheme()
 <template>
   <div class="page-shell">
     <header class="site-header">
-      <a href="/">ThemeOn</a>
+      <a href="/">Themeply</a>
       <nav class="site-nav" aria-label="Primary">
         <a href="#foundation">Foundation</a>
         <a href="#components">Components</a>
@@ -20,7 +20,7 @@ const theme = useTheme()
     </header>
     <main>
       <section class="hero">
-        <h1>ThemeOn playground</h1>
+        <h1>Themeply playground</h1>
         <p>Typed tokens → CSS variables → adapters, in one package.</p>
       </section>
       <section id="foundation" class="section stack">
@@ -28,7 +28,7 @@ const theme = useTheme()
         <p>CSS layers and semantic custom properties generated from typed tokens.</p>
       </section>
       <section id="components" class="section stack">
-        <p>CSS foundation pushed by <code>@themeon/nuxt</code> (tokens + layers).</p>
+        <p>CSS foundation pushed by <code>@themeply/nuxt</code> (tokens + layers).</p>
         <div class="cluster">
           <button class="btn">Primary</button>
           <button class="btn btn--outline">Outline</button>
@@ -52,7 +52,7 @@ const theme = useTheme()
       </section>
     </main>
     <footer class="site-footer">
-      <p>ThemeOn playground</p>
+      <p>Themeply playground</p>
     </footer>
   </div>
 </template>

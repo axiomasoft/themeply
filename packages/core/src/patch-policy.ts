@@ -7,7 +7,7 @@
  * (`trusted` is opt-in owner configuration, never implicit).
  */
 
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { frozenSet } from './internal/collections'
 
 export const TENANT_TRUST_LEVELS = ['branding', 'extended', 'trusted'] as const
@@ -141,7 +141,7 @@ export function resolveTenantPatchPolicy(
       ? trustOrOptions
       : (trustOrOptions.trust ?? DEFAULT_TENANT_TRUST)
   if (typeof trust !== 'string' || !Object.hasOwn(TENANT_PATCH_POLICIES, trust)) {
-    throw new ThemeonError('BAD_VALUE', `Unknown tenant trust policy "${String(trust)}"`)
+    throw new ThemeplyError('BAD_VALUE', `Unknown tenant trust policy "${String(trust)}"`)
   }
   const basePolicy = TENANT_PATCH_POLICIES[trust]
   if (typeof trustOrOptions === 'string') return basePolicy

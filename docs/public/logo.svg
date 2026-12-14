@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="tp-grad-1" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="tp-grad-2" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="100" height="100" rx="24" fill="#09090b"/>
+  <rect x="14.75" y="14.75" width="98.5" height="98.5" rx="23.25" stroke="url(#tp-grad-1)" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Three stacked token layers -->
+  <rect x="30" y="76" width="68" height="18" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="30" y="54" width="68" height="18" rx="6" fill="url(#tp-grad-2)" fill-opacity="0.24" stroke="url(#tp-grad-2)" stroke-width="1.5"/>
+  <rect x="30" y="32" width="68" height="18" rx="6" fill="url(#tp-grad-1)"/>
+  <!-- Color swatch dots inside top layer -->
+  <circle cx="43" cy="41" r="4" fill="#ecfdf5"/>
+  <circle cx="56" cy="41" r="4" fill="#a7f3d0"/>
+  <circle cx="69" cy="41" r="4" fill="#bae6fd"/>
+  <rect x="78" y="38.5" width="12" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.85"/>
+</svg>

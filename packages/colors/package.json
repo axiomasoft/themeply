@@ -1,7 +1,7 @@
 {
-  "name": "@themeon/colors",
+  "name": "@themeply/colors",
   "version": "0.0.0",
-  "description": "Seed → 12-step OKLCH color scale generator and fail-closed WCAG 2.2 AA + advisory APCA contrast gate for ThemeOn.",
+  "description": "Seed → 12-step OKLCH color scale generator and fail-closed WCAG 2.2 AA + advisory APCA contrast gate for Themeply.",
   "keywords": [
     "design-tokens",
     "oklch",
@@ -11,16 +11,16 @@
     "contrast",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/colors"
   },
   "type": "module",
@@ -40,7 +40,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/colors"
+    "test": "vitest run --root ../.. --project @themeply/colors"
   },
   "dependencies": {
     "colorjs.io": "catalog:",

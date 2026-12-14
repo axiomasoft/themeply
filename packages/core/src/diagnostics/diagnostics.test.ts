@@ -3,14 +3,14 @@ import pkg from '../../package.json'
 import { canonicalId } from '../model/ir'
 import { GRAPH_MAX_DEPTH } from '../graph/build'
 import type { GraphIssue } from '../graph/build'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import {
   DIAGNOSTIC_CODES,
   DIAGNOSTIC_SCHEMA_VERSION,
   aggregateDiagnostics,
   diagnosticFromDtcg,
   diagnosticFromGraphIssue,
-  diagnosticFromThemeonError,
+  diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   diagnosticsFromGraphIssues,
   formatDiagnostics,
@@ -19,7 +19,7 @@ import type { Diagnostic } from './types'
 
 function sample(overrides: Partial<Diagnostic> = {}): Diagnostic {
   return {
-    code: 'THEMEON_REF_CYCLE',
+    code: 'THEMEPLY_REF_CYCLE',
     severity: 'error',
     message: 'Circular token reference: color.a → color.b → color.a',
     path: ['color', 'a'],
@@ -28,27 +28,27 @@ function sample(overrides: Partial<Diagnostic> = {}): Diagnostic {
 }
 
 describe('diagnostic schema (P1.4)', () => {
-  test('schema version is 1 and catalog codes are THEMEON_*', () => {
+  test('schema version is 1 and catalog codes are THEMEPLY_*', () => {
     expect(DIAGNOSTIC_SCHEMA_VERSION).toBe(1)
     expect(DIAGNOSTIC_CODES.length).toBeGreaterThan(10)
-    for (const code of DIAGNOSTIC_CODES) expect(code.startsWith('THEMEON_')).toBe(true)
+    for (const code of DIAGNOSTIC_CODES) expect(code.startsWith('THEMEPLY_')).toBe(true)
   })
 
   test('unknown additive codes round-trip without catalog membership', () => {
-    const diagnostic = sample({ code: 'THEMEON_FUTURE_CODE' })
+    const diagnostic = sample({ code: 'THEMEPLY_FUTURE_CODE' })
     const [frozen] = aggregateDiagnostics([diagnostic])
-    expect(frozen?.code).toBe('THEMEON_FUTURE_CODE')
+    expect(frozen?.code).toBe('THEMEPLY_FUTURE_CODE')
     const parsed = JSON.parse(formatDiagnostics([frozen!], 'json')) as {
       diagnostics: Array<{ code: string }>
     }
-    expect(parsed.diagnostics[0]?.code).toBe('THEMEON_FUTURE_CODE')
+    expect(parsed.diagnostics[0]?.code).toBe('THEMEPLY_FUTURE_CODE')
   })
 
   test('structured object snapshot is independent of pretty text', () => {
     const diagnostics = aggregateDiagnostics([
       sample(),
       sample({
-        code: 'THEMEON_REF_NOT_FOUND',
+        code: 'THEMEPLY_REF_NOT_FOUND',
         message: 'Missing token reference: color.missing',
         path: ['color', 'missing'],
         severity: 'error',
@@ -57,7 +57,7 @@ describe('diagnostic schema (P1.4)', () => {
     expect(diagnostics).toMatchInlineSnapshot(`
       [
         {
-          "code": "THEMEON_REF_CYCLE",
+          "code": "THEMEPLY_REF_CYCLE",
           "message": "Circular token reference: color.a → color.b → color.a",
           "path": [
             "color",
@@ -66,7 +66,7 @@ describe('diagnostic schema (P1.4)', () => {
           "severity": "error",
         },
         {
-          "code": "THEMEON_REF_NOT_FOUND",
+          "code": "THEMEPLY_REF_NOT_FOUND",
           "message": "Missing token reference: color.missing",
           "path": [
             "color",
@@ -77,8 +77,8 @@ describe('diagnostic schema (P1.4)', () => {
       ]
     `)
     const pretty = formatDiagnostics(diagnostics, 'pretty')
-    expect(pretty).toContain('error THEMEON_REF_CYCLE at color.a')
-    expect(pretty).toContain('error THEMEON_REF_NOT_FOUND at color.missing')
+    expect(pretty).toContain('error THEMEPLY_REF_CYCLE at color.a')
+    expect(pretty).toContain('error THEMEPLY_REF_NOT_FOUND at color.missing')
   })
 
   test('github formatter emits workflow commands', () => {
@@ -86,7 +86,7 @@ describe('diagnostic schema (P1.4)', () => {
       sample({ path: ['color', 'a'], source: { file: 'theme.config.ts', line: 3 } }),
     ])
     expect(formatDiagnostics(diagnostics, 'github')).toBe(
-      '::error file=theme.config.ts,line=3::THEMEON_REF_CYCLE: Circular token reference: color.a → color.b → color.a',
+      '::error file=theme.config.ts,line=3::THEMEPLY_REF_CYCLE: Circular token reference: color.a → color.b → color.a',
     )
   })
 
@@ -95,23 +95,23 @@ describe('diagnostic schema (P1.4)', () => {
     for (const path of [undefined, [] as string[]]) {
       const { path: _defaultPath, ...withoutPath } = sample()
       const bare = aggregateDiagnostics([path === undefined ? withoutPath : { ...withoutPath, path }])
-      expect(formatDiagnostics(bare, 'pretty')).toBe(`error THEMEON_REF_CYCLE\n  ${message}`)
-      expect(formatDiagnostics(bare, 'plain')).toBe(`error THEMEON_REF_CYCLE ${message}`)
+      expect(formatDiagnostics(bare, 'pretty')).toBe(`error THEMEPLY_REF_CYCLE\n  ${message}`)
+      expect(formatDiagnostics(bare, 'plain')).toBe(`error THEMEPLY_REF_CYCLE ${message}`)
     }
   })
 })
 
 describe('legacy mapping', () => {
-  test('ThemeonError maps at a single boundary by code, not message text', () => {
-    const error = new ThemeonError('CYCLE', 'human text can change', { path: ['color', 'a'] })
-    const diagnostic = diagnosticFromThemeonError(error, { provenance: { stage: 'resolve' } })
-    expect(diagnostic.code).toBe('THEMEON_REF_CYCLE')
+  test('ThemeplyError maps at a single boundary by code, not message text', () => {
+    const error = new ThemeplyError('CYCLE', 'human text can change', { path: ['color', 'a'] })
+    const diagnostic = diagnosticFromThemeplyError(error, { provenance: { stage: 'resolve' } })
+    expect(diagnostic.code).toBe('THEMEPLY_REF_CYCLE')
     expect(diagnostic.severity).toBe('error')
     expect(diagnostic.path).toEqual(['color', 'a'])
     expect(diagnostic.message).toBe('human text can change')
   })
 
-  test('graph CYCLE/MISSING_REF/DEPTH map to THEMEON_REF_* without parsing messages', () => {
+  test('graph CYCLE/MISSING_REF/DEPTH map to THEMEPLY_REF_* without parsing messages', () => {
     const cycle: GraphIssue = {
       code: 'CYCLE',
       nodes: [canonicalId(['color', 'a']), canonicalId(['color', 'b'])],
@@ -128,35 +128,35 @@ describe('legacy mapping', () => {
     const depth: GraphIssue = { code: 'DEPTH', from: canonicalId(['color', 'a']), depth: GRAPH_MAX_DEPTH + 1 }
     const mapped = diagnosticsFromGraphIssues([cycle, missing, depth])
     expect(mapped.map((item) => item.code)).toEqual([
-      'THEMEON_REF_CYCLE',
-      'THEMEON_REF_NOT_FOUND',
-      'THEMEON_REF_DEPTH',
+      'THEMEPLY_REF_CYCLE',
+      'THEMEPLY_REF_NOT_FOUND',
+      'THEMEPLY_REF_DEPTH',
     ])
     expect(diagnosticFromGraphIssue(missing).path).toEqual(['color', 'missing'])
   })
 
-  test('DTCG diagnostic codes stay THEMEON_DTCG_*', () => {
+  test('DTCG diagnostic codes stay THEMEPLY_DTCG_*', () => {
     const diagnostic = diagnosticFromDtcg({
-      code: 'THEMEON_DTCG_LOSSY_IMPORT',
+      code: 'THEMEPLY_DTCG_LOSSY_IMPORT',
       severity: 'warning',
       message: 'lossy',
       path: ['color'],
     })
-    expect(diagnostic.code).toBe('THEMEON_DTCG_LOSSY_IMPORT')
+    expect(diagnostic.code).toBe('THEMEPLY_DTCG_LOSSY_IMPORT')
     expect(diagnostic.severity).toBe('warning')
     expect(diagnostic.provenance?.stage).toBe('dtcg')
   })
 
-  test('unknown errors become THEMEON_INTERNAL without dropping the original text', () => {
+  test('unknown errors become THEMEPLY_INTERNAL without dropping the original text', () => {
     const diagnostic = diagnosticFromUnknown(new Error('boom'), { provenance: { stage: 'adapter' } })
-    expect(diagnostic.code).toBe('THEMEON_INTERNAL')
+    expect(diagnostic.code).toBe('THEMEPLY_INTERNAL')
     expect(diagnostic.message).toBe('boom')
   })
 })
 
 describe('redaction', () => {
   test('tenant diagnostics strip quoted payload, url() and javascript: from message and hint', () => {
-    const error = new ThemeonError(
+    const error = new ThemeplyError(
       'PATCH_POLICY',
       `Tenant value "url(https://evil.example/x.css)" javascript:alert(1) '{__proto__:1}' rejected`,
       {
@@ -164,7 +164,7 @@ describe('redaction', () => {
         hint: 'Do not send "constructor.prototype" or url(javascript:1)',
       },
     )
-    const diagnostic = diagnosticFromThemeonError(error, { provenance: { stage: 'tenant' } })
+    const diagnostic = diagnosticFromThemeplyError(error, { provenance: { stage: 'tenant' } })
     expect(diagnostic.path).toEqual(['color', 'bg', 'page'])
     expect(diagnostic.message).not.toContain('evil.example')
     expect(diagnostic.message).not.toContain('javascript:alert')
@@ -174,12 +174,12 @@ describe('redaction', () => {
     expect(diagnostic.hint).toContain('[redacted]')
     const json = formatDiagnostics([diagnostic], 'json')
     expect(json).not.toContain('evil.example')
-    expect(json).toContain('THEMEON_PATCH_POLICY')
+    expect(json).toContain('THEMEPLY_PATCH_POLICY')
   })
 
   test('non-tenant diagnostics keep quoted text', () => {
-    const diagnostic = diagnosticFromThemeonError(
-      new ThemeonError('NAME_COLLISION', 'Collision between "color.bg.base" and "color.bgBase"'),
+    const diagnostic = diagnosticFromThemeplyError(
+      new ThemeplyError('NAME_COLLISION', 'Collision between "color.bg.base" and "color.bgBase"'),
     )
     expect(diagnostic.message).toContain('"color.bg.base"')
   })
@@ -188,9 +188,9 @@ describe('redaction', () => {
 describe('formatters', () => {
   test('pretty/plain/json keep severity and input order', () => {
     const diagnostics = aggregateDiagnostics([
-      sample({ code: 'THEMEON_CONTRAST_APCA_ADVISORY', severity: 'warning', message: 'advisory' }),
-      sample({ code: 'THEMEON_REF_CYCLE', severity: 'error', message: 'cycle' }),
-      sample({ code: 'THEMEON_DTCG_EMPTY_IMPORT', severity: 'info', message: 'empty', path: ['meta'] }),
+      sample({ code: 'THEMEPLY_CONTRAST_APCA_ADVISORY', severity: 'warning', message: 'advisory' }),
+      sample({ code: 'THEMEPLY_REF_CYCLE', severity: 'error', message: 'cycle' }),
+      sample({ code: 'THEMEPLY_DTCG_EMPTY_IMPORT', severity: 'info', message: 'empty', path: ['meta'] }),
     ])
     const pretty = formatDiagnostics(diagnostics, 'pretty').split('\n')
     const plain = formatDiagnostics(diagnostics, 'plain').split('\n')
@@ -212,10 +212,10 @@ describe('formatters', () => {
 
   test('json key order is stable across insertion permutation of diagnostic fields', () => {
     const a = aggregateDiagnostics([
-      { severity: 'error', message: 'x', code: 'THEMEON_BAD_VALUE', path: ['a'] },
+      { severity: 'error', message: 'x', code: 'THEMEPLY_BAD_VALUE', path: ['a'] },
     ])
     const b = aggregateDiagnostics([
-      { path: ['a'], code: 'THEMEON_BAD_VALUE', message: 'x', severity: 'error' },
+      { path: ['a'], code: 'THEMEPLY_BAD_VALUE', message: 'x', severity: 'error' },
     ])
     expect(formatDiagnostics(a, 'json')).toBe(formatDiagnostics(b, 'json'))
   })

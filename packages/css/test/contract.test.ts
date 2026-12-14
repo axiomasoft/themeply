@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-import { compileTheme } from '@themeon/core/compiler'
-import { SEMANTIC_CONTRAST_PAIRS, checkThemeContrast } from '@themeon/colors'
+import { compileTheme } from '@themeply/core/compiler'
+import { SEMANTIC_CONTRAST_PAIRS, checkThemeContrast } from '@themeply/colors'
 
 import { buildCss } from '../scripts/build.mjs'
 import { genTokens } from '../scripts/gen-tokens.mjs'
@@ -100,7 +100,7 @@ function extractAllFallbacks(css: string): Map<string, Set<string>> {
 let tempRoot = ''
 
 beforeAll(() => {
-  tempRoot = mkdtempSync(join(tmpdir(), 'themeon-css-contract-'))
+  tempRoot = mkdtempSync(join(tmpdir(), 'themeply-css-contract-'))
   symlinkSync(join(PKG_ROOT, 'src'), join(tempRoot, 'src'), 'dir')
   buildCss(tempRoot)
 })
@@ -109,7 +109,7 @@ afterAll(() => {
   if (tempRoot) rmSync(tempRoot, { recursive: true, force: true })
 })
 
-describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
+describe('@themeply/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
   test('каждый sys-var из dist присутствует в CSS_CONTRACT (и наоборот)', () => {
     const usedInDist = new Set<string>()
     for (const entry of DIST_ENTRIES) {
@@ -165,7 +165,7 @@ describe('@themeon/css — контракт ↔ CSS ↔ CSS_CONTRACT', () => {
   })
 })
 
-describe('@themeon/css — дефолт-тема dist/tokens.css', () => {
+describe('@themeply/css — дефолт-тема dist/tokens.css', () => {
   test('genTokens: WCAG 2.2 AA и APCA гейты проходят на дефолт-теме, файл записывается во временную директорию', () => {
     const result = genTokens(defaultTheme, tempRoot)
     expect(result.ok, JSON.stringify(result.wcagReports?.filter((r) => r.result.status !== 'pass'))).toBe(true)
@@ -202,9 +202,9 @@ describe('@themeon/css — дефолт-тема dist/tokens.css', () => {
     }
   })
 
-  test('dist/tokens.css начинается с @layer themeon.tokens', () => {
+  test('dist/tokens.css начинается с @layer themeply.tokens', () => {
     const css = readFileSync(join(tempRoot, 'dist', 'tokens.css'), 'utf-8')
-    expect(css.startsWith('@layer themeon.tokens')).toBe(true)
+    expect(css.startsWith('@layer themeply.tokens')).toBe(true)
   })
 
   test('dist/tokens.css содержит [data-theme="dark"] и color-scheme: dark', () => {

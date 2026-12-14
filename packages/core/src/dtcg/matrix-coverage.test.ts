@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { fromDTCG } from './from-dtcg'
 import type { DTCGDocument } from './types'
 import aliasCurly from './fixtures/alias-curly.json' with { type: 'json' }
@@ -31,7 +31,7 @@ describe('DTCG 2025.10 matrix fixtures (P0.1)', () => {
       expect(doc).toBeDefined()
       if (doc === undefined) return
       if (row.import === 'reject-error') {
-        expect(() => fromDTCG(doc)).toThrow(ThemeonError)
+        expect(() => fromDTCG(doc)).toThrow(ThemeplyError)
         return
       }
       const opts = row.import === 'lossy' ? { allowLossy: true } : {}
@@ -39,10 +39,10 @@ describe('DTCG 2025.10 matrix fixtures (P0.1)', () => {
       expect(definition).toBeDefined()
       expect(diagnostics.length).toBeGreaterThanOrEqual(0)
       if (row.import === 'lossy') {
-        expect(diagnostics.some((d) => d.code === 'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED')).toBe(true)
+        expect(diagnostics.some((d) => d.code === 'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED')).toBe(true)
       }
       if (row.id === 'root-extends') {
-        expect(diagnostics.some((d) => d.code === 'THEMEON_DTCG_UNSUPPORTED_EXTENDS')).toBe(true)
+        expect(diagnostics.some((d) => d.code === 'THEMEPLY_DTCG_UNSUPPORTED_EXTENDS')).toBe(true)
       }
     })
   }

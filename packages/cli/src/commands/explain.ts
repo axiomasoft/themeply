@@ -1,6 +1,6 @@
 import { defineCommand } from 'citty'
 import { consola } from 'consola'
-import { diagnosticFromUnknown, formatDiagnostics } from '@themeon/core/compiler'
+import { diagnosticFromUnknown, formatDiagnostics } from '@themeply/core/compiler'
 import {
   EXIT_CLI_ERROR,
   emitCliError,
@@ -64,7 +64,7 @@ export const explainCommand = defineCommand({
     },
     'ref-layer': {
       type: 'string',
-      description: 'Passed to the compiler resolve step (same as themeon build)',
+      description: 'Passed to the compiler resolve step (same as themeply build)',
     },
     aliases: {
       type: 'string',

@@ -15,8 +15,8 @@ test('публичная поверхность заморожена (ранта
       "DIAGNOSTIC_SCHEMA_VERSION",
       "NAMESPACE_TABLE",
       "TENANT_PATCH_POLICIES",
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "aggregateDiagnostics",
       "applyTenantThemePatch",
       "applyTheme",
@@ -29,7 +29,7 @@ test('публичная поверхность заморожена (ранта
       "defineTokens",
       "diagnosticFromDtcg",
       "diagnosticFromGraphIssue",
-      "diagnosticFromThemeonError",
+      "diagnosticFromThemeplyError",
       "diagnosticFromUnknown",
       "diagnosticsFromGraphIssues",
       "formatColor",
@@ -54,5 +54,5 @@ test('публичная поверхность заморожена (ранта
 
 test('stub-экспорт P0.3 снесён', async () => {
   const mod = (await import('./index')) as Record<string, unknown>
-  expect('THEMEON_CORE_STUB' in mod).toBe(false)
+  expect('THEMEPLY_CORE_STUB' in mod).toBe(false)
 })

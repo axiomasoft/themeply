@@ -1,4 +1,4 @@
-import type { CssVarName } from '@themeon/core'
+import type { CssVarName } from '@themeply/core'
 
 /** Naive UI `common` override keys this adapter knows how to fill. */
 export type NaiveCommonKey =
@@ -53,17 +53,17 @@ export interface CommonMapEntry {
 }
 
 /**
- * ThemeOn sys-var → Naive `common`-ключ(и). Роли дефолт-темы (`packages/css/src/theme/
+ * Themeply sys-var → Naive `common`-ключ(и). Роли дефолт-темы (`packages/css/src/theme/
  * default.ts`) — отсутствующие в конкретной пользовательской теме var'ы просто
- * пропускаются `toNative` (не ошибка, D3-подобная толерантность к частичным темам).
+ * пропускаются `toNaive` (не ошибка, D3-подобная толерантность к частичным темам).
  *
- * Статусные роли (`--color-status-*`) в дефолт-теме `@themeon/css` отсутствуют, но карта
+ * Статусные роли (`--color-status-*`) в дефолт-теме `@themeply/css` отсутствуют, но карта
  * их держит для пользовательских тем, которые их вводят (P4.2 Rule 5).
  *
  * `common.baseColor` НЕ мапится (P8.8, Blocker #3, findings/P8-naive-color-canon.md §2.4):
  * он остаётся стоковым `neutralBase` (`#FFF`/`#000`) — корректная подложка `composite()` и
  * поверхность в light, корректные чернила для акцентных ролей, которых тема не задаёт
- * (D3-толерантность). Чернила ThemeOn (`--color-on-*`/`--color-link`) подаются точечно,
+ * (D3-толерантность). Чернила Themeply (`--color-on-*`/`--color-link`) подаются точечно,
  * per-component, через `ink-map.ts` — не через `common`.
  *
  * `*Hover`/`*Pressed`/`*Suppl` не входят в эту карту вообще — их читает и деривит `DERIVABLE_
@@ -96,7 +96,7 @@ export const NAIVE_COMMON_MAP: Readonly<Record<CssVarName, CommonMapEntry>> = {
 }
 
 export interface DerivableBase {
-  /** Базовая (solid) роль ThemeOn — источник деривации. */
+  /** Базовая (solid) роль Themeply — источник деривации. */
   readonly base: CssVarName
   /** Явная роль `<base>-hover` темы, если задана — победит деривацию (Rule 4). */
   readonly hoverVar: CssVarName

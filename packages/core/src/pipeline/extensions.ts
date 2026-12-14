@@ -1,4 +1,4 @@
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { compareCodeUnit } from '../internal/collections'
 import { identityTransform } from '../transforms/identity'
 import { formatCss } from '../formats/css'
@@ -31,7 +31,7 @@ function capabilityFor(stage: CompilerStage): ExtensionCapability {
     case 'emit':
       return 'format'
     case 'resolve':
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_CACHE',
         'Stage "resolve" is built-in; register a transform instead',
       )
@@ -47,7 +47,7 @@ export function builtinExtensions(): readonly CompilerExtension[] {
       apiVersion: 1,
       stage: 'normalize',
       capability: 'normalizer',
-      cacheKey: `themeon:normalize-dsl:${version}`,
+      cacheKey: `themeply:normalize-dsl:${version}`,
       deterministic: true,
       order: 0,
       async: false,
@@ -59,7 +59,7 @@ export function builtinExtensions(): readonly CompilerExtension[] {
       apiVersion: 1,
       stage: 'validate',
       capability: 'validator',
-      cacheKey: `themeon:validate-graph:${version}`,
+      cacheKey: `themeply:validate-graph:${version}`,
       deterministic: true,
       order: 0,
       async: false,
@@ -71,7 +71,7 @@ export function builtinExtensions(): readonly CompilerExtension[] {
       apiVersion: 1,
       stage: 'transform',
       capability: 'transform',
-      cacheKey: `themeon:identity:${version}`,
+      cacheKey: `themeply:identity:${version}`,
       deterministic: true,
       order: 0,
       async: false,
@@ -83,7 +83,7 @@ export function builtinExtensions(): readonly CompilerExtension[] {
       apiVersion: 1,
       stage: 'validate-output',
       capability: 'validator',
-      cacheKey: `themeon:validate-output:${version}`,
+      cacheKey: `themeply:validate-output:${version}`,
       deterministic: true,
       order: 0,
       async: false,
@@ -95,7 +95,7 @@ export function builtinExtensions(): readonly CompilerExtension[] {
       apiVersion: 1,
       stage: 'emit',
       capability: 'format',
-      cacheKey: `themeon:css:${version}`,
+      cacheKey: `themeply:css:${version}`,
       deterministic: true,
       order: 0,
       async: false,
@@ -127,45 +127,45 @@ export function declareExtensions(user: readonly CompilerExtension[]): {
 
   for (const ext of merged) {
     if (!EXTENSIBLE_STAGES.has(ext.stage)) {
-      throw new ThemeonError('EXTENSION_CACHE', `Unknown compiler stage: ${String(ext.stage)}`)
+      throw new ThemeplyError('EXTENSION_CACHE', `Unknown compiler stage: ${String(ext.stage)}`)
     }
     if (!CAPABILITIES.has(ext.capability) || ext.capability !== capabilityFor(ext.stage)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_CACHE',
         `Extension "${ext.name}" capability "${ext.capability}" does not match stage "${ext.stage}"`,
       )
     }
     if (ext.apiVersion !== 1) {
-      throw new ThemeonError('EXTENSION_CACHE', `Extension "${ext.name}" requires apiVersion 1`)
+      throw new ThemeplyError('EXTENSION_CACHE', `Extension "${ext.name}" requires apiVersion 1`)
     }
     if (ext.async === true) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_ASYNC',
         `Extension "${ext.name}" is async; the compiler is sync-first and rejects async hooks`,
       )
     }
     if (ext.deterministic !== true) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_CACHE',
         `Extension "${ext.name}" must be deterministic to contribute to the cache fingerprint`,
       )
     }
     const cacheKey = typeof ext.cacheKey === 'string' ? ext.cacheKey.trim() : ''
     if (cacheKey === '') {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_CACHE',
         `Extension "${ext.name}" is missing a cacheKey cache contribution`,
       )
     }
     if (!hookPresent(ext)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_CACHE',
         `Extension "${ext.name}" is missing a ${ext.capability} hook`,
       )
     }
     const key = `${ext.stage}\0${ext.capability}\0${ext.name}`
     if (seen.has(key)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'EXTENSION_COLLISION',
         `Duplicate extension "${ext.name}" at stage "${ext.stage}" (${ext.capability})`,
       )

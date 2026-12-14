@@ -1,4 +1,4 @@
-# @themeon/colors
+# @themeply/colors
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -10,9 +10,9 @@
 
 ```dts
 //#region src/errors.d.ts
-/** Коды ошибок @themeon/colors (P2.1; SEED_OUT_OF_BAND/CONTRAST_UNREACHABLE — P8.5; ALPHA_NEEDS_BASE — P8.6). */
+/** Коды ошибок @themeply/colors (P2.1; SEED_OUT_OF_BAND/CONTRAST_UNREACHABLE — P8.5; ALPHA_NEEDS_BASE — P8.6). */
 type ColorsErrorCode = 'BAD_COLOR' | 'BAD_SEED' | 'SEED_OUT_OF_BAND' | 'CONTRAST_UNREACHABLE' | 'ALPHA_NEEDS_BASE' | 'GRADIENT_UNSUPPORTED';
-/** Ошибка @themeon/colors. Гейт fail-closed: непарсибельный вход всегда бросает, не пропускает. */
+/** Ошибка @themeply/colors. Гейт fail-closed: непарсибельный вход всегда бросает, не пропускает. */
 declare class ColorsError extends Error {
   readonly code: ColorsErrorCode;
   constructor(code: ColorsErrorCode, message: string, options?: ErrorOptions);
@@ -144,7 +144,7 @@ interface SemanticPairSpec {
   readonly usage: ContrastUsage;
   readonly label: string;
 }
-/** Canonical semantic contrast pairs verified for ThemeOn themes. */
+/** Canonical semantic contrast pairs verified for Themeply themes. */
 declare const SEMANTIC_CONTRAST_PAIRS: readonly SemanticPairSpec[];
 /**
  * Evaluates semantic contrast pairs against a flat resolved variable map for a single theme.

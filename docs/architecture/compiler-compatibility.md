@@ -1,20 +1,20 @@
 # Compiler compatibility (P1.6)
 
-`@themeon/core` keeps the existing root entry. Advanced seams are additive
+`@themeply/core` keeps the existing root entry. Advanced seams are additive
 subpaths. Old and new imports resolve to the **same module instance**.
 
 ## Entries
 
 | Import | Role | Root? |
 |:--|:--|:--|
-| `@themeon/core` | Happy-path authoring, resolve, serialize, apply, tenant, DTCG, diagnostics | yes |
-| `@themeon/core/authoring` | `defineTheme` / `defineTokens`, token types, naming helpers | same functions |
-| `@themeon/core/compiler` | Staged `compileTheme` / `createCompiler`, `resolveTheme`, `serializeThemeCss` (browser-safe) | resolve/serialize only |
-| `@themeon/core/delivery` | Node artifact builders: `buildViteManifest`, `buildCspArtifact`, hashes | no |
-| `@themeon/core/runtime` | `applyTheme` / `clearTheme` / `themeVars` | same functions |
-| `@themeon/core/anti-fouc` | Pure zero-dep `themeInitScript`, `resolveThemePreference` | no |
-| `@themeon/core/dtcg` | `fromDTCG` / `toDTCG` / color parse | same functions |
-| `@themeon/core/tenant` | Tenant patch, policy, JSON Schema | same functions |
+| `@themeply/core` | Happy-path authoring, resolve, serialize, apply, tenant, DTCG, diagnostics | yes |
+| `@themeply/core/authoring` | `defineTheme` / `defineTokens`, token types, naming helpers | same functions |
+| `@themeply/core/compiler` | Staged `compileTheme` / `createCompiler`, `resolveTheme`, `serializeThemeCss` (browser-safe) | resolve/serialize only |
+| `@themeply/core/delivery` | Node artifact builders: `buildViteManifest`, `buildCspArtifact`, hashes | no |
+| `@themeply/core/runtime` | `applyTheme` / `clearTheme` / `themeVars` | same functions |
+| `@themeply/core/anti-fouc` | Pure zero-dep `themeInitScript`, `resolveThemePreference` | no |
+| `@themeply/core/dtcg` | `fromDTCG` / `toDTCG` / color parse | same functions |
+| `@themeply/core/tenant` | Tenant patch, policy, JSON Schema | same functions |
 
 The staged compiler is **new** public API. It is not re-exported from `.`.
 `serializeThemeCss` still does not resolve; `compileTheme` runs the staged
@@ -23,10 +23,10 @@ pipeline.
 ## Same implementation
 
 ```ts
-import { defineTheme as root } from '@themeon/core'
-import { defineTheme as sub } from '@themeon/core/authoring'
+import { defineTheme as root } from '@themeply/core'
+import { defineTheme as sub } from '@themeply/core/authoring'
 
-root === sub // true — one `ThemeonError` class, one `TOKEN_BRAND`
+root === sub // true — one `ThemeplyError` class, one `TOKEN_BRAND`
 ```
 
 Subpath files are export facades. They import the same source modules as the
@@ -59,8 +59,8 @@ Root imports keep working. Prefer a subpath when a file has a single seam:
 | DTCG interchange | `./dtcg` |
 | Tenant JSON / schema | `./tenant` |
 
-Do not mix two copies of `@themeon/core` in one process (for example a
-bundled copy next to a live workspace copy). `instanceof ThemeonError` and
+Do not mix two copies of `@themeply/core` in one process (for example a
+bundled copy next to a live workspace copy). `instanceof ThemeplyError` and
 `isToken` depend on module identity.
 
 ## Packaging

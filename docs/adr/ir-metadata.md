@@ -8,7 +8,7 @@
 The public `Token` type carries `type`, `path`, and `value` only. DTCG
 `$description`, `$deprecated`, and `$extensions` are dropped on import
 (P0.1 matrix). DSL authoring has no file or span. Diagnostics today attach an
-optional `path` on `ThemeonError` / `DTCGDiagnostic`.
+optional `path` on `ThemeplyError` / `DTCGDiagnostic`.
 
 ## Decision
 

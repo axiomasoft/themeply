@@ -2,7 +2,7 @@
  * center.css — контентная колонка по ширине текста (D9, Every Layout Center).
  * Приватный примитив-файл (не entry) — см. пояснение в `container.css`.
  */
-@layer themeon.composition {
+@layer themeply.composition {
   .center {
     box-sizing: content-box;
     max-inline-size: var(--center-max, 60ch);

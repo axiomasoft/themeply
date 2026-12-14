@@ -6,7 +6,7 @@
       "kind": "positive",
       "fixture": "positive-core-subpaths",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
         "typescript": "6.0.3"
       }
     },
@@ -15,7 +15,7 @@
       "kind": "positive",
       "fixture": "positive-colors",
       "dependencies": {
-        "@themeon/colors": "workspace-placeholder",
+        "@themeply/colors": "workspace-placeholder",
         "typescript": "6.0.3"
       }
     },
@@ -24,8 +24,8 @@
       "kind": "positive",
       "fixture": "positive-vue-subpaths",
       "dependencies": {
-        "@themeon/vue": "workspace-placeholder",
-        "@themeon/core": "workspace-placeholder",
+        "@themeply/vue": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
         "typescript": "6.0.3"
       }
     },
@@ -34,8 +34,8 @@
       "kind": "positive",
       "fixture": "positive-vite",
       "dependencies": {
-        "@themeon/vite": "workspace-placeholder",
-        "@themeon/core": "workspace-placeholder",
+        "@themeply/vite": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
         "typescript": "6.0.3"
       }
     },
@@ -44,8 +44,8 @@
       "kind": "positive",
       "fixture": "positive-typed-themes",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder",
-        "@themeon/vue": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
+        "@themeply/vue": "workspace-placeholder",
         "typescript": "5.4.5"
       }
     },
@@ -54,12 +54,12 @@
       "kind": "positive",
       "fixture": "positive-adapters",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder",
-        "@themeon/css": "workspace-placeholder",
-        "@themeon/naive": "workspace-placeholder",
-        "@themeon/tailwind": "workspace-placeholder",
-        "@themeon/cli": "workspace-placeholder",
-        "@themeon/nuxt": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
+        "@themeply/css": "workspace-placeholder",
+        "@themeply/naive": "workspace-placeholder",
+        "@themeply/tailwind": "workspace-placeholder",
+        "@themeply/cli": "workspace-placeholder",
+        "@themeply/nuxt": "workspace-placeholder",
         "naive-ui": "2.44.1",
         "vue": "3.5.39",
         "typescript": "6.0.3"
@@ -70,13 +70,13 @@
       "kind": "positive",
       "fixture": "positive-ts54-packages",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder",
-        "@themeon/colors": "workspace-placeholder",
-        "@themeon/css": "workspace-placeholder",
-        "@themeon/vite": "workspace-placeholder",
-        "@themeon/naive": "workspace-placeholder",
-        "@themeon/tailwind": "workspace-placeholder",
-        "@themeon/cli": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
+        "@themeply/colors": "workspace-placeholder",
+        "@themeply/css": "workspace-placeholder",
+        "@themeply/vite": "workspace-placeholder",
+        "@themeply/naive": "workspace-placeholder",
+        "@themeply/tailwind": "workspace-placeholder",
+        "@themeply/cli": "workspace-placeholder",
         "naive-ui": "2.44.1",
         "vue": "3.5.39",
         "typescript": "5.4.5"
@@ -87,7 +87,7 @@
       "kind": "negative",
       "fixture": "negative-unexported-subpath",
       "dependencies": {
-        "@themeon/core": "workspace-placeholder",
+        "@themeply/core": "workspace-placeholder",
         "typescript": "6.0.3"
       }
     }

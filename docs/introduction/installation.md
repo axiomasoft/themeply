@@ -1,87 +1,70 @@
 # Installation
 
-Every package requires **Node `>= 22.18.0`** (root `package.json` `engines.node`) and is
-ESM-only. Install only the packages your stack needs — the Basic Usage section (one page per
-package) covers what each one does.
+Every Themeply package is **ESM-only** and requires **Node `>= 22.18.0`** (and **TypeScript `>= 5.4`**
+if using TypeScript). Install only the packages your stack uses.
 
-## npm availability
+## Package availability (pre-1.0)
 
-Workspace manifests use **`0.0.0`** as a [Changesets](https://github.com/changesets/changesets)
-placeholder until `changeset version` assigns real semver. That **does not** mean the packages are
-already installable from npm: as of **2026-09-19**, `npm view @themeon/<package>` returns `E404`
-for every public workspace package. Use a git dependency or monorepo `workspace:*` link until the
-first release lands on npmjs.
+Themeply is currently **pre-1.0** (`0.0.0` workspace manifests) and has not yet been published to the
+public npm registry. Until the first `changeset version` publish lands on npmjs, install from a
+git dependency or monorepo `workspace:*` link.
 
-After publish, scoped installs look like:
-
-```sh
-pnpm add @themeon/core
-# or: npm add @themeon/core
-```
+Once published, package installs follow the scoped `@themeply/*` names below.
 
 ## Core (always needed)
 
 ```sh
-pnpm add @themeon/core
-# or: npm add @themeon/core
+pnpm add @themeply/core
 ```
 
-## CSS foundation and color scales
+## CSS foundation and OKLCH color scales
 
 ```sh
-pnpm add @themeon/css @themeon/colors
-# or: npm add @themeon/css @themeon/colors
+pnpm add @themeply/css @themeply/colors
 ```
 
-## Vue (plain SPA or SSR)
+## Vue (SPA or SSR)
 
 ```sh
-pnpm add @themeon/vue @themeon/core vue
-# or: npm add @themeon/vue @themeon/core vue
+pnpm add @themeply/vue @themeply/core vue
 ```
 
-## Nuxt
+## Nuxt 4
 
 ```sh
-pnpm add @themeon/nuxt
-# or: npm add @themeon/nuxt
+pnpm add @themeply/nuxt
 ```
 
-Requires `nuxt >= 4.0.0` as a peer.
+Requires `nuxt >= 4.0.0` as a peer dependency.
 
-## Vite (Laravel + Vite, plain Vue/vanilla SPAs — everything that isn't Nuxt)
+## Vite (plain Vue, vanilla SPAs, Laravel + Vite)
 
 ```sh
-pnpm add @themeon/vite @themeon/core vite
-# or: npm add @themeon/vite @themeon/core vite
+pnpm add @themeply/vite @themeply/core vite
 ```
 
-Requires `vite ^7 || ^8` as a peer. Does not require Vue.
-
-## Naive UI adapter
-
-```sh
-pnpm add @themeon/naive
-# or: npm add @themeon/naive
-```
-
-Requires `naive-ui ^2.44` and `vue ^3.5` as peers.
+Requires `vite ^7 || ^8` as a peer dependency. Does not depend on `@themeply/vue`.
 
 ## Tailwind v4 bridge
 
 ```sh
-pnpm add @themeon/tailwind
-# or: npm add @themeon/tailwind
+pnpm add @themeply/tailwind
 ```
 
-## CLI
-
-The CLI ships as **`@themeon/cli`** (binary name `themeon`) — not a bare `themeon` npm name until
-that package exists on the registry:
+## Naive UI adapter
 
 ```sh
-pnpm add -D @themeon/cli
-# or: npm add -D @themeon/cli
+pnpm add @themeply/naive
+```
+
+Requires `naive-ui ^2.44` and `vue ^3.5` as peer dependencies.
+
+## CLI (`themeply`)
+
+The CLI package is `@themeply/cli` and exposes the `themeply` binary:
+
+```sh
+pnpm add -D @themeply/cli
 ```
 
 Next: [Quick Start](/introduction/quick-start).

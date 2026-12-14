@@ -1,23 +1,23 @@
 {
-  "name": "@themeon/tailwind",
+  "name": "@themeply/tailwind",
   "version": "0.0.0",
-  "description": "Tailwind v4 CSS-first bridge for ThemeOn: generates @theme reference (unprefixed) or @theme inline (prefixed) CSS blocks so runtime theme swaps reach Tailwind utilities.",
+  "description": "Tailwind v4 CSS-first bridge for Themeply: generates @theme reference (unprefixed) or @theme inline (prefixed) CSS blocks so runtime theme swaps reach Tailwind utilities.",
   "keywords": [
     "design-tokens",
     "tailwindcss",
     "theme-inline",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/tailwind"
   },
   "type": "module",
@@ -37,10 +37,10 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/tailwind"
+    "test": "vitest run --root ../.. --project @themeply/tailwind"
   },
   "dependencies": {
-    "@themeon/core": "workspace:*"
+    "@themeply/core": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/node": "catalog:",

@@ -3,7 +3,7 @@
  */
 
 import { TOKEN_BRAND, isToken } from './types'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import {
   INTERNAL_UNSAFE_KEYS,
   canonicalPathKey,
@@ -94,7 +94,7 @@ function inferByValue(value: TokenLeafInput, path: readonly string[]): TokenType
     if (DURATION_RE.test(trimmed)) return 'duration'
   }
   console.warn(
-    `[themeon] cannot infer token type for ${path.join('.')}, defaulting to dimension`,
+    `[themeply] cannot infer token type for ${path.join('.')}, defaulting to dimension`,
   )
   return 'dimension'
 }
@@ -120,7 +120,7 @@ function assertValidLeaf(value: unknown, path: readonly string[], context: strin
       typeof lineHeight !== 'string' &&
       !(typeof lineHeight === 'number' && Number.isFinite(lineHeight))
     ) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'BAD_VALUE',
         `${context} '${path.join('.')}.lineHeight' must be a string or finite number`,
       )
@@ -132,7 +132,7 @@ function assertValidLeaf(value: unknown, path: readonly string[], context: strin
     isToken(value) ||
     isTextStyleObject(value)
   if (valid) return
-  throw new ThemeonError(
+  throw new ThemeplyError(
     'BAD_VALUE',
     `${context} '${path.join('.')}' has invalid value ${describeInvalidLeaf(value)}: expected a string, ` +
       'a finite number, a text style { size, lineHeight? } or a Token reference' +
@@ -163,7 +163,7 @@ export const UNSAFE_KEYS: ReadonlySet<string> = INTERNAL_UNSAFE_KEYS
 
 function assertSafeKeySegment(key: string, label: string, path: readonly string[] = [key]): void {
   if (isUnsafeKey(key)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNSAFE_PATH',
       `${label} "${key}" is reserved and not allowed (path: ${path.join('.')})`,
       { path },
@@ -178,7 +178,7 @@ function wrapTokenGroup(
 ): Record<string, unknown> {
   assertSafeKeySegment(group, 'Token group')
   if (typeof tree !== 'object' || tree === null || Array.isArray(tree) || isToken(tree)) {
-    throw new ThemeonError('BAD_VALUE', `Token group '${group}' must be a plain object tree`)
+    throw new ThemeplyError('BAD_VALUE', `Token group '${group}' must be a plain object tree`)
   }
   const root: Record<string, unknown> = {}
   for (const { path, value } of walkTree(tree)) {
@@ -314,7 +314,7 @@ function validatePatchPaths(
       if (typeof node !== 'object' || node === null || isToken(node) || !Object.hasOwn(node, key)) {
         const validKeys =
           typeof node === 'object' && node !== null && !isToken(node) ? Object.keys(node) : []
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'UNKNOWN_PATH',
           `Theme "${themeName}" patches unknown path "${path.join('.')}": ` +
             `key "${key}" does not exist in base. ` +
@@ -326,7 +326,7 @@ function validatePatchPaths(
     }
     if (!isToken(node)) {
       const validKeys = typeof node === 'object' && node !== null ? Object.keys(node) : []
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNKNOWN_PATH',
         `Theme "${themeName}" patches non-leaf group "${path.join('.')}" ` +
           `(valid child keys: ${validKeys.join(', ') || '(none)'})`,

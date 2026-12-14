@@ -1,6 +1,6 @@
 # Tenant patch security model (P0.3)
 
-Tenant JSON is hostile input. `@themeon/core` treats every `applyThemePatch` /
+Tenant JSON is hostile input. `@themeply/core` treats every `applyThemePatch` /
 `serializeThemePatch` / `tenantThemeSchema` call as an untrusted boundary: reject
 over-limit input **before** deep recursion or graph work, use one policy table for
 runtime and JSON Schema, and never echo a secret or a full hostile payload in
@@ -76,6 +76,6 @@ tenantThemeSchema(base, { policy: 'trusted' })
 TENANT_PATCH_POLICIES.branding.bounds.maxDepth        // 6
 ```
 
-Rejection is a `ThemeonError` with `code` (`PATCH_LIMIT` | `PATCH_POLICY` |
+Rejection is a `ThemeplyError` with `code` (`PATCH_LIMIT` | `PATCH_POLICY` |
 `PATCH_UNICODE` | `PATCH_CYCLE` | existing `UNSAFE_*` / `BAD_VALUE` / …), optional
 frozen `path`, and a short `hint`.

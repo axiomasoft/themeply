@@ -14,10 +14,10 @@ export {
   DIAGNOSTIC_CODES,
   GRAPH_ISSUE_TO_DIAGNOSTIC,
   SENSITIVE_DIAGNOSTIC_CODES,
-  THEMEON_ERROR_TO_DIAGNOSTIC,
+  THEMEPLY_ERROR_TO_DIAGNOSTIC,
   diagnosticCodeFromDtcg,
   diagnosticCodeFromGraphIssue,
-  diagnosticCodeFromThemeonError,
+  diagnosticCodeFromThemeplyError,
   isDiagnosticCatalogCode,
 } from './catalog'
 export type { DiagnosticCatalogCode } from './catalog'
@@ -27,7 +27,7 @@ export { isSensitiveDiagnosticCode, redactDiagnostic, redactUnsafeText } from '.
 export {
   diagnosticFromDtcg,
   diagnosticFromGraphIssue,
-  diagnosticFromThemeonError,
+  diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   diagnosticsFromGraphIssues,
 } from './from-legacy'

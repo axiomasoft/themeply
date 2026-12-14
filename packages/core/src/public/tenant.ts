@@ -1,5 +1,5 @@
 /**
- * `@themeon/core/tenant` — untrusted tenant patch, policy, and JSON Schema.
+ * `@themeply/core/tenant` — untrusted tenant patch, policy, and JSON Schema.
  *
  * Same implementations as the root entry.
  */
@@ -27,6 +27,6 @@ export {
 export type { TenantPatchPolicy, TenantPatchPolicyOptions, TenantTrustLevel } from '../patch-policy'
 export { tenantThemeSchema } from '../schema'
 export type { JsonSchema, JsonSchemaNode, TenantSchemaOptions } from '../schema'
-export { ThemeonError, THEMEON_ERROR_CODES } from '../errors'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from '../errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from '../errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from '../errors'
 export type { ResolvedTheme } from '../types'

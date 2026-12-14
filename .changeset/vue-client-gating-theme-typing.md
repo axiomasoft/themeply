@@ -1,5 +1,5 @@
 ---
-"@themeon/vue": patch
+"@themeply/vue": patch
 ---
 
 Fix `init()`/`set()` crashing outside a real browser (jsdom, SSR) — audit #17. Only

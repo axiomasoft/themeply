@@ -13,15 +13,15 @@ const packagesDir = join(root, 'packages')
 const checkDistTargets = process.argv.includes('--check-dist')
 
 const EXPECTED_PACKAGES = [
-  '@themeon/cli',
-  '@themeon/colors',
-  '@themeon/core',
-  '@themeon/css',
-  '@themeon/naive',
-  '@themeon/nuxt',
-  '@themeon/tailwind',
-  '@themeon/vite',
-  '@themeon/vue',
+  '@themeply/cli',
+  '@themeply/colors',
+  '@themeply/core',
+  '@themeply/css',
+  '@themeply/naive',
+  '@themeply/nuxt',
+  '@themeply/tailwind',
+  '@themeply/vite',
+  '@themeply/vue',
 ]
 
 let failed = false
@@ -72,7 +72,7 @@ for (const dir of readdirSync(packagesDir, { withFileTypes: true })) {
   }
   seenNames.add(manifest.name)
 
-  if (manifest.publishConfig?.access === 'public' || manifest.name.startsWith('@themeon/')) {
+  if (manifest.publishConfig?.access === 'public' || manifest.name.startsWith('@themeply/')) {
     publishable.push({ path: manifestPath, name: manifest.name })
   }
 
@@ -84,21 +84,21 @@ for (const dir of readdirSync(packagesDir, { withFileTypes: true })) {
     console.error(`${manifestPath}: publishConfig.access must be "public"`)
     failed = true
   }
-  if (typeof manifest.bugs?.url !== 'string' || !manifest.bugs.url.includes('axiomasoft/themeon')) {
-    console.error(`${manifestPath}: bugs.url must reference axiomasoft/themeon`)
+  if (typeof manifest.bugs?.url !== 'string' || !manifest.bugs.url.includes('axiomasoft/themeply')) {
+    console.error(`${manifestPath}: bugs.url must reference axiomasoft/themeply`)
     failed = true
   }
   if (typeof manifest.engines?.node !== 'string' || !manifest.engines.node.trim()) {
     console.error(`${manifestPath}: engines.node must be specified`)
     failed = true
   }
-  if (typeof manifest.homepage !== 'string' || !manifest.homepage.includes('axiomasoft/themeon')) {
-    console.error(`${manifestPath}: homepage must reference axiomasoft/themeon`)
+  if (typeof manifest.homepage !== 'string' || !manifest.homepage.includes('axiomasoft/themeply')) {
+    console.error(`${manifestPath}: homepage must reference axiomasoft/themeply`)
     failed = true
   }
   const repoUrl = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url
-  if (typeof repoUrl !== 'string' || !repoUrl.includes('axiomasoft/themeon')) {
-    console.error(`${manifestPath}: repository.url must reference axiomasoft/themeon`)
+  if (typeof repoUrl !== 'string' || !repoUrl.includes('axiomasoft/themeply')) {
+    console.error(`${manifestPath}: repository.url must reference axiomasoft/themeply`)
     failed = true
   }
 

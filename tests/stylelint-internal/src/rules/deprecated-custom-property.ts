@@ -3,15 +3,15 @@ import type { LoadedManifest } from '../manifest'
 import { loadManifestFile } from '../manifest'
 import { customPropertiesInValue } from '../vars-in-value'
 
-export const ruleName = 'themeon/deprecated-custom-property'
+export const ruleName = 'themeply/deprecated-custom-property'
 
 const messages = stylelint.utils.ruleMessages(ruleName, {
   rejected: (name: string, detail: string) =>
     detail !== ''
-      ? `Custom property "${name}" is deprecated: ${detail} (THEMEON_DEPRECATED_CUSTOM_PROPERTY)`
-      : `Custom property "${name}" is deprecated (THEMEON_DEPRECATED_CUSTOM_PROPERTY)`,
+      ? `Custom property "${name}" is deprecated: ${detail} (THEMEPLY_DEPRECATED_CUSTOM_PROPERTY)`
+      : `Custom property "${name}" is deprecated (THEMEPLY_DEPRECATED_CUSTOM_PROPERTY)`,
   manifest: (reason: string) =>
-    `ThemeOn manifest could not be loaded (${reason}) (THEMEON_MANIFEST_UNAVAILABLE)`,
+    `Themeply manifest could not be loaded (${reason}) (THEMEPLY_MANIFEST_UNAVAILABLE)`,
 })
 
 function messageText(

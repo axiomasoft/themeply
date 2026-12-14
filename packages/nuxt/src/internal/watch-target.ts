@@ -31,7 +31,7 @@ export function resolveWatchTarget(params: {
       buildDir.startsWith(tokensDir + sep)
     ) {
       throw new Error(
-        `[themeon] tokensDir не может быть rootDir/srcDir проекта (${tokensDir}) и не может содержать ` +
+        `[themeply] tokensDir не может быть rootDir/srcDir проекта (${tokensDir}) и не может содержать ` +
           `buildDir: dev-watcher подписался бы на слишком широкий путь и вытеснил бы узкие подписки ` +
           `Nuxt (granular watcher, "resolvePathsToWatch"). Положите токены в отдельную директорию.`,
       )

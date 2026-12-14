@@ -3,13 +3,13 @@ import type { LoadedManifest } from '../manifest'
 import { isThemeShapedVar, loadManifestFile } from '../manifest'
 import { customPropertiesInValue } from '../vars-in-value'
 
-export const ruleName = 'themeon/unknown-custom-property'
+export const ruleName = 'themeply/unknown-custom-property'
 
 const messages = stylelint.utils.ruleMessages(ruleName, {
   rejected: (name: string) =>
-    `Custom property "${name}" is not listed in the ThemeOn Vite manifest (THEMEON_UNKNOWN_CUSTOM_PROPERTY)`,
+    `Custom property "${name}" is not listed in the Themeply Vite manifest (THEMEPLY_UNKNOWN_CUSTOM_PROPERTY)`,
   manifest: (reason: string) =>
-    `ThemeOn manifest could not be loaded (${reason}) (THEMEON_MANIFEST_UNAVAILABLE)`,
+    `Themeply manifest could not be loaded (${reason}) (THEMEPLY_MANIFEST_UNAVAILABLE)`,
 })
 
 function manifestFromOptions(options: { manifestPath?: string }): LoadedManifest | null {

@@ -1,5 +1,5 @@
 /**
- * `@themeon/core` — public entry `.`.
+ * `@themeply/core` — public entry `.`.
  *
  * This module is re-exports only (no logic). The public surface is frozen by
  * `api.test.ts`; anything not listed here (internal walkers, DTCG document types,
@@ -47,7 +47,7 @@ export { fromDTCG } from './dtcg/from-dtcg'
 export { parseColor, formatColor } from './dtcg/color'
 
 // ── Errors & guards ──
-export { ThemeonError, THEMEON_ERROR_CODES } from './errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from './errors'
 export { isToken } from './types'
 
 // ── Types ──
@@ -91,14 +91,14 @@ export type { TenantPatchPolicy, TenantPatchPolicyOptions, TenantTrustLevel } fr
 export type { JsonSchema, JsonSchemaNode, TenantSchemaOptions } from './schema'
 export type { ToDTCGOptions, DTCGExport } from './dtcg/to-dtcg'
 export type { FromDTCGOptions, FromDTCGResult } from './dtcg/from-dtcg'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from './errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from './errors'
 export {
   DIAGNOSTIC_SCHEMA_VERSION,
   DIAGNOSTIC_CODES,
   aggregateDiagnostics,
   diagnosticFromDtcg,
   diagnosticFromGraphIssue,
-  diagnosticFromThemeonError,
+  diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   diagnosticsFromGraphIssues,
   formatDiagnostics,

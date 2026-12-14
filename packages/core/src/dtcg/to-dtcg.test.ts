@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { defineConfig, parse } from '@terrazzo/parser'
 import { toDTCG } from './to-dtcg'
 import { defineTheme, defineTokens } from '../define'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import type { DTCGDocument } from './types'
 
 /** Определение из примера P1.2 (палитра + ссылка + примитивы + композит + тема). */
@@ -22,12 +22,12 @@ function exampleTheme() {
 /**
  * Прогоняет пачку файлов через `@terrazzo/parser@2.4.0` (findings §5, §9.14) — вердикт
  * «валидно» даёт сторонний парсер, а не наш ассерт (Implementation Rule 1). При наличии
- * `themeon.resolver.json` он единственный top-level input (Terrazzo это требует), прочие
+ * `themeply.resolver.json` он единственный top-level input (Terrazzo это требует), прочие
  * файлы отдаются через `req` по относительным `$ref`.
  */
 async function validateWithTerrazzo(files: Record<string, DTCGDocument>): Promise<void> {
   const config = defineConfig({}, { cwd: new URL('file:///tmp/') })
-  const resolverName = Object.keys(files).find((f) => f === 'themeon.resolver.json')
+  const resolverName = Object.keys(files).find((f) => f === 'themeply.resolver.json')
   if (resolverName) {
     const req = async (url: URL): Promise<string> => {
       const name = url.pathname.replace(/^\//, '')
@@ -55,7 +55,7 @@ function collectKeys(node: unknown, out: string[] = []): string[] {
 describe('toDTCG — файлы пачки', () => {
   test('эмитит base + <theme> + resolver', () => {
     const { files } = toDTCG(exampleTheme())
-    expect(Object.keys(files).sort()).toEqual(['base.tokens.json', 'dark.tokens.json', 'themeon.resolver.json'])
+    expect(Object.keys(files).sort()).toEqual(['base.tokens.json', 'dark.tokens.json', 'themeply.resolver.json'])
   })
 })
 
@@ -80,7 +80,7 @@ describe('toDTCG — base.tokens.json', () => {
       breakpoint: { md: { $type: 'dimension', $value: { value: 768, unit: 'px' } } },
       // text эмитится примитивами, не "typography" (§9.8) — оригинальный композит бриджится.
       $extensions: {
-        'com.themeon': { unrepresentable: { 'text.2xl': { type: 'text', value: { size: '1.5rem', lineHeight: 1.33 } } } },
+        'com.themeply': { unrepresentable: { 'text.2xl': { type: 'text', value: { size: '1.5rem', lineHeight: 1.33 } } } },
       },
     })
   })
@@ -102,9 +102,9 @@ describe('toDTCG — <theme>.tokens.json', () => {
   })
 })
 
-describe('toDTCG — themeon.resolver.json (аудит #25)', () => {
+describe('toDTCG — themeply.resolver.json (аудит #25)', () => {
   test('modifier получает синтетический base-only контекст как default (≥2 контекста без риска коллизии)', () => {
-    const resolver = toDTCG(exampleTheme()).files['themeon.resolver.json'] as DTCGDocument
+    const resolver = toDTCG(exampleTheme()).files['themeply.resolver.json'] as DTCGDocument
     expect(resolver).toEqual({
       version: '2025.10',
       sets: { base: { sources: [{ $ref: './base.tokens.json' }] } },
@@ -123,7 +123,7 @@ describe('toDTCG — themeon.resolver.json (аудит #25)', () => {
       base: { space: { 4: '1rem' } },
       themes: { default: { space: { 4: '1.5rem' } } },
     })
-    const resolver = toDTCG(def).files['themeon.resolver.json'] as DTCGDocument & {
+    const resolver = toDTCG(def).files['themeply.resolver.json'] as DTCGDocument & {
       modifiers: { theme: { contexts: Record<string, unknown>; default: string } }
     }
     expect(resolver.modifiers.theme.default).toBe('base')
@@ -133,7 +133,7 @@ describe('toDTCG — themeon.resolver.json (аудит #25)', () => {
   test('resolver не эмитится при отсутствии тем (modifier требует ≥ 2 контекстов)', () => {
     const noThemes = defineTheme({ base: { space: { 4: '1rem' } } })
     const files = toDTCG(noThemes).files
-    expect(files['themeon.resolver.json']).toBeUndefined()
+    expect(files['themeply.resolver.json']).toBeUndefined()
     expect(Object.keys(files)).toEqual(['base.tokens.json'])
   })
 
@@ -187,11 +187,11 @@ describe('toDTCG — маппинг типов', () => {
     })
     const { files, warnings } = toDTCG(def)
     const base = files['base.tokens.json'] as DTCGDocument & {
-      $extensions: { 'com.themeon': { unrepresentable: Record<string, { type: string; value: unknown }> } }
+      $extensions: { 'com.themeply': { unrepresentable: Record<string, { type: string; value: unknown }> } }
     }
     expect(base.space).toBeUndefined()
     expect(base.ease).toBeUndefined()
-    expect(base.$extensions['com.themeon'].unrepresentable).toEqual({
+    expect(base.$extensions['com.themeply'].unrepresentable).toEqual({
       'space.full': { type: 'dimension', value: '100%' },
       'space.fluid': { type: 'dimension', value: 'calc(1rem + 2vw)' },
       'ease.stepped': { type: 'cubicBezier', value: 'steps(4)' },
@@ -214,10 +214,10 @@ describe('toDTCG — маппинг типов', () => {
     const def = defineTheme({ base: { color: { weird: 'color-mix(in oklch, red, blue)' } } })
     const { files, warnings } = toDTCG(def)
     const base = files['base.tokens.json'] as DTCGDocument & {
-      $extensions: { 'com.themeon': { unrepresentable: Record<string, unknown> } }
+      $extensions: { 'com.themeply': { unrepresentable: Record<string, unknown> } }
     }
     expect(base.color).toBeUndefined()
-    expect(base.$extensions['com.themeon'].unrepresentable).toEqual({
+    expect(base.$extensions['com.themeply'].unrepresentable).toEqual({
       'color.weird': { type: 'color', value: 'color-mix(in oklch, red, blue)' },
     })
     expect(warnings).toHaveLength(1)
@@ -229,11 +229,11 @@ describe('toDTCG — маппинг типов', () => {
     })
     const { files, warnings } = toDTCG(def)
     const base = files['base.tokens.json'] as DTCGDocument & {
-      $extensions: { 'com.themeon': { unrepresentable: Record<string, { type: string; value: unknown }> } }
+      $extensions: { 'com.themeply': { unrepresentable: Record<string, { type: string; value: unknown }> } }
     }
     expect(base.shadow).toBeUndefined()
     expect(base.gradient).toBeUndefined()
-    expect(base.$extensions['com.themeon'].unrepresentable).toEqual({
+    expect(base.$extensions['com.themeply'].unrepresentable).toEqual({
       'shadow.sm': { type: 'shadow', value: '0 1px 2px rgba(0,0,0,0.1)' },
       'gradient.hero': { type: 'gradient', value: 'linear-gradient(90deg, red, blue)' },
     })
@@ -256,38 +256,38 @@ describe('toDTCG — экранирование имён (findings #11, §5.1.1 
     const palette = defineTokens('color', { brand: { base: '#3ab7bf' } })
     const def = defineTheme({ base: { space: { '1.5': '0.375rem' }, color: { link: palette.brand.base } } })
     const base = toDTCG(def).files['base.tokens.json'] as DTCGDocument & {
-      space: { '1-5': { $type: string; $value: unknown; $extensions?: { 'com.themeon': { path: string[] } } } }
+      space: { '1-5': { $type: string; $value: unknown; $extensions?: { 'com.themeply': { path: string[] } } } }
     }
     expect(base.space['1.5' as never]).toBeUndefined()
     expect(base.space['1-5']).toEqual({
       $type: 'dimension',
       $value: { value: 0.375, unit: 'rem' },
-      $extensions: { 'com.themeon': { path: ['space', '1.5'] } },
+      $extensions: { 'com.themeply': { path: ['space', '1.5'] } },
     })
     // Ни одной точки среди ключей всего документа (свойство-тест, findings §9.4).
     expect(collectKeys(base).some((k) => k.includes('.'))).toBe(false)
   })
 
-  test('тема с именем "base" → ThemeonError DTCG_NAME_COLLISION (иначе тихо затирает base.tokens.json, review finding)', () => {
+  test('тема с именем "base" → ThemeplyError DTCG_NAME_COLLISION (иначе тихо затирает base.tokens.json, review finding)', () => {
     const def = defineTheme({
       base: { color: { bg: 'oklch(0.99 0 0)' } },
       themes: { base: { color: { bg: 'oklch(0.15 0 0)' } } },
     })
-    expect(() => toDTCG(def)).toThrow(ThemeonError)
+    expect(() => toDTCG(def)).toThrow(ThemeplyError)
     try {
       toDTCG(def)
     } catch (e) {
-      expect((e as ThemeonError).code).toBe('DTCG_NAME_COLLISION')
+      expect((e as ThemeplyError).code).toBe('DTCG_NAME_COLLISION')
     }
   })
 
-  test('коллизия эскейпа (space["1.5"] и space["1-5"] вместе) → ThemeonError DTCG_NAME_COLLISION', () => {
+  test('коллизия эскейпа (space["1.5"] и space["1-5"] вместе) → ThemeplyError DTCG_NAME_COLLISION', () => {
     const def = defineTheme({ base: { space: { '1.5': '0.375rem', '1-5': '0.4rem' } } })
-    expect(() => toDTCG(def)).toThrow(ThemeonError)
+    expect(() => toDTCG(def)).toThrow(ThemeplyError)
     try {
       toDTCG(def)
     } catch (e) {
-      expect((e as ThemeonError).code).toBe('DTCG_NAME_COLLISION')
+      expect((e as ThemeplyError).code).toBe('DTCG_NAME_COLLISION')
     }
   })
 })

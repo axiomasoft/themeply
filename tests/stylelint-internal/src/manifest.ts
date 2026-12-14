@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { THEMEON_VITE_MANIFEST_SCHEMA_VERSION } from '@themeon/core/delivery'
+import { THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION } from '@themeply/core/delivery'
 
 export type LoadedManifest =
   | {
@@ -32,7 +32,7 @@ export function parseManifestJson(text: string): LoadedManifest {
   } catch {
     return { ok: false, reason: 'invalid-json' }
   }
-  if (raw.schemaVersion !== THEMEON_VITE_MANIFEST_SCHEMA_VERSION) {
+  if (raw.schemaVersion !== THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION) {
     return { ok: false, reason: 'schema-mismatch' }
   }
   const cssVariables = new Set(raw.cssVariables ?? [])

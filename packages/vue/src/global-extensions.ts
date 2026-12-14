@@ -1,5 +1,5 @@
 /**
- * Аугментация `ComponentCustomProperties` для `$theme`, который `themeonPlugin` кладёт в
+ * Аугментация `ComponentCustomProperties` для `$theme`, который `themeplyPlugin` кладёт в
  * `app.config.globalProperties` (P3.2). Без неё `vue-tsc`/`nuxi typecheck` у потребителя падает
  * «Property '$theme' does not exist on type 'ComponentCustomProperties…'» — публично объявленная
  * фича непригодна в любом типизированном проекте.
@@ -13,7 +13,7 @@ import type { UseThemeReturn } from './types'
 
 declare module 'vue' {
   interface ComponentCustomProperties {
-    /** Per-app theme state provided by `themeonPlugin` (`app.use(themeonPlugin)`). */
+    /** Per-app theme state provided by `themeplyPlugin` (`app.use(themeplyPlugin)`). */
     $theme: UseThemeReturn
   }
 }

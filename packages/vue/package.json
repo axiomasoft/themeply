@@ -1,7 +1,7 @@
 {
-  "name": "@themeon/vue",
+  "name": "@themeply/vue",
   "version": "0.0.0",
-  "description": "Reactive theme switching for Vue: useTheme() (persist, prefers-color-scheme, N themes), a Vue plugin and a generated anti-FOUC script — on top of @themeon/core.",
+  "description": "Reactive theme switching for Vue: useTheme() (persist, prefers-color-scheme, N themes), a Vue plugin and a generated anti-FOUC script — on top of @themeply/core.",
   "keywords": [
     "design-tokens",
     "theming",
@@ -9,16 +9,16 @@
     "dark-mode",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/vue"
   },
   "type": "module",
@@ -42,10 +42,10 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/vue"
+    "test": "vitest run --root ../.. --project @themeply/vue"
   },
   "dependencies": {
-    "@themeon/core": "workspace:*"
+    "@themeply/core": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.5"

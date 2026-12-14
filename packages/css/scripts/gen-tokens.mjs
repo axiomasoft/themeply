@@ -1,5 +1,5 @@
-import { compileTheme } from '@themeon/core/compiler'
-import { checkThemeContrast } from '@themeon/colors'
+import { compileTheme } from '@themeply/core/compiler'
+import { checkThemeContrast } from '@themeply/colors'
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -9,7 +9,7 @@ function themeLookup(resolvedInline, themeName) {
   if (themeName === undefined) return resolvedInline.vars
   const patch = resolvedInline.themes[themeName]
   if (!patch || patch.length === 0) {
-    throw new Error(`[themeon] Contrast gate: theme "${themeName}" defines no override variables`)
+    throw new Error(`[themeply] Contrast gate: theme "${themeName}" defines no override variables`)
   }
   const lookup = { ...resolvedInline.vars }
   for (const { varName, value } of patch) lookup[varName] = value
@@ -70,7 +70,7 @@ if (isMain) {
   const { defaultTheme } = await import('../dist/theme/default.js')
   const result = genTokens(defaultTheme)
   if (!result.ok) {
-    console.error('[themeon] Contrast gate failed — dist/tokens.css was NOT written:')
+    console.error('[themeply] Contrast gate failed — dist/tokens.css was NOT written:')
     for (const report of result.wcagReports) {
       if (report.result.status === 'indeterminate') {
         console.error(`  WCAG indeterminate (${report.pair.label}): ${report.result.reason} - ${report.result.message}`)
@@ -88,7 +88,7 @@ if (isMain) {
     process.exitCode = 1
   } else {
     console.log(
-      `[themeon] dist/tokens.css written (WCAG 2.2 AA + APCA passed, ${result.wcagReports.length} pairs).`,
+      `[themeply] dist/tokens.css written (WCAG 2.2 AA + APCA passed, ${result.wcagReports.length} pairs).`,
     )
   }
 }

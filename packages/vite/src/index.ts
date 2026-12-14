@@ -1,30 +1,30 @@
-import { themeInitScript } from '@themeon/core/anti-fouc'
-import { diagnosticFromUnknown, formatDiagnostics } from '@themeon/core/compiler'
+import { themeInitScript } from '@themeply/core/anti-fouc'
+import { diagnosticFromUnknown, formatDiagnostics } from '@themeply/core/compiler'
 import { normalizePath, type HtmlTagDescriptor, type Plugin, type ResolvedConfig } from 'vite'
 import { createDeliveryController, resolveCssImportPath } from './controller'
-import type { ThemeonViteOptions, ViteFoucOptions } from './types'
+import type { ThemeplyViteOptions, ViteFoucOptions } from './types'
 
-export type { ThemeonArtifactsOptions, ThemeonViteOptions, ViteFoucOptions } from './types'
+export type { ThemeplyArtifactsOptions, ThemeplyViteOptions, ViteFoucOptions } from './types'
 
 function renderThemeFailure(err: unknown): string {
-  return `[themeon] ${formatDiagnostics(
-    [diagnosticFromUnknown(err, { provenance: { stage: 'adapter', producer: '@themeon/vite' } })],
+  return `[themeply] ${formatDiagnostics(
+    [diagnosticFromUnknown(err, { provenance: { stage: 'adapter', producer: '@themeply/vite' } })],
     'plain',
   )}`
 }
 
-/** Creates the ThemeOn Vite plugin with single-flight HMR, virtual CSS module, and CSP artifacts. */
-export function themeon(options: ThemeonViteOptions): Plugin {
+/** Creates the Themeply Vite plugin with single-flight HMR, virtual CSS module, and CSP artifacts. */
+export function themeply(options: ThemeplyViteOptions): Plugin {
   if (!options?.theme) {
-    throw new Error('[themeon] vite plugin: `theme` option is required')
+    throw new Error('[themeply] vite plugin: `theme` option is required')
   }
 
-  const V_ID = options.virtualId ?? 'virtual:themeon.css'
+  const V_ID = options.virtualId ?? 'virtual:themeply.css'
   const RESOLVED = `\0${V_ID}`
   const controller = createDeliveryController(options, V_ID)
 
   return {
-    name: 'themeon',
+    name: 'themeply',
 
     config(config) {
       const root = config.root ?? process.cwd()

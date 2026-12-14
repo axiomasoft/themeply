@@ -2,11 +2,11 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runCommand } from '../../../internal/pack-harness/command.js'
 import { packDigests } from '../../../internal/pack-harness/digests.js'
-import { themeonInstallSpec } from '../../../internal/pack-harness/install.js'
+import { themeplyInstallSpec } from '../../../internal/pack-harness/install.js'
 import type { PackManifest, TypesCellRunResult, TypesMatrixCell } from './types.js'
 import { FIXTURES_ROOT, TMP_CELLS_ROOT } from './paths.js'
 
-export { themeonInstallSpec } from '../../../internal/pack-harness/install.js'
+export { themeplyInstallSpec } from '../../../internal/pack-harness/install.js'
 export { loadPackManifest } from '../../../internal/pack-harness/load-manifest.js'
 
 export interface RunTypesCellOptions {
@@ -26,7 +26,7 @@ export function runTypesCell(options: RunTypesCellOptions): TypesCellRunResult {
     const fixtureDir = join(FIXTURES_ROOT, cell.fixture)
     cpSync(fixtureDir, workDir, { recursive: true })
 
-    const installSpec = themeonInstallSpec(packDir, packManifest, cell.dependencies)
+    const installSpec = themeplyInstallSpec(packDir, packManifest, cell.dependencies)
     const consumerPkg = {
       name: `types-${cell.id}`,
       private: true,

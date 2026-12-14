@@ -6,9 +6,9 @@ export interface CssContractEntry {
 }
 
 /**
- * Machine-readable CSS custom-property contract of `@themeon/css` — the set of `sys`-layer
+ * Machine-readable CSS custom-property contract of `@themeply/css` — the set of `sys`-layer
  * variables the package's own CSS consumes (with literal fallbacks). Input for the
- * token-coverage linter in `themeon check` (P4).
+ * token-coverage linter in `themeply check` (P4).
  */
 export const CSS_CONTRACT: readonly CssContractEntry[] = [
   {
@@ -100,13 +100,13 @@ export const CSS_CONTRACT: readonly CssContractEntry[] = [
   },
 ]
 
-/** Порядок каскада ThemeOn (P-D20) — то же перечисление, что и в `layers.css`. */
-export const THEMEON_LAYERS = [
-  'themeon.tokens',
-  'themeon.reset',
-  'themeon.base',
-  'themeon.composition',
-  'themeon.blueprints',
-  'themeon.components',
-  'themeon.utilities',
+/** Порядок каскада Themeply (P-D20) — то же перечисление, что и в `layers.css`. */
+export const THEMEPLY_LAYERS = [
+  'themeply.tokens',
+  'themeply.reset',
+  'themeply.base',
+  'themeply.composition',
+  'themeply.blueprints',
+  'themeply.components',
+  'themeply.utilities',
 ] as const

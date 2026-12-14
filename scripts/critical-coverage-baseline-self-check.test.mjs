@@ -18,7 +18,7 @@ test('gate passes on valid baseline copy and fails when a critical file floor is
   const stats = Object.entries(summary).find(([key]) => key.replaceAll('\\', '/').endsWith(samplePath))?.[1]
   assert.ok(stats, `no coverage summary for ${samplePath}`)
 
-  const tmp = mkdtempSync(join(tmpdir(), 'themeon-cov-self-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'themeply-cov-self-'))
   try {
     const validPath = join(tmp, 'baseline-valid.json')
     writeFileSync(validPath, `${JSON.stringify(baseline, null, 2)}\n`)

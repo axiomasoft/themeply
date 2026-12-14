@@ -1,5 +1,5 @@
-import { canonicalId } from '@themeon/core/compiler'
-import type { IrDocument, IrPath, IrToken } from '@themeon/core/compiler'
+import { canonicalId } from '@themeply/core/compiler'
+import type { IrDocument, IrPath, IrToken } from '@themeply/core/compiler'
 
 export function parseTokenPath(raw: string): IrPath {
   const trimmed = raw.trim()
@@ -29,9 +29,9 @@ export function pathEquals(a: readonly string[], b: readonly string[]): boolean 
 }
 
 export function findResolvedByPath(
-  resolved: import('@themeon/core/compiler').ResolvedTheme,
+  resolved: import('@themeply/core/compiler').ResolvedTheme,
   path: IrPath,
-): import('@themeon/core/compiler').ResolvedToken | undefined {
+): import('@themeply/core/compiler').ResolvedToken | undefined {
   const baseMatch = resolved.tokens.find((token) => pathEquals(token.path, path))
   if (baseMatch !== undefined) return baseMatch
   for (const tokens of Object.values(resolved.themes)) {

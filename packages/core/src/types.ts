@@ -1,12 +1,12 @@
 /**
- * Модель типов ThemeOn (P1.1): branded Token, well-known sys-группы, выход резолвера.
+ * Модель типов Themeply (P1.1): branded Token, well-known sys-группы, выход резолвера.
  */
 
 /**
  * Realm-safe branding symbol (shared across Vitest/jiti/CJS-ESM realms, still excluded
  * from public package entrypoints so structural literals cannot spoof Token).
  */
-export const TOKEN_BRAND: unique symbol = Symbol.for('themeon.token.v1') as unknown as typeof TOKEN_BRAND
+export const TOKEN_BRAND: unique symbol = Symbol.for('themeply.token.v1') as unknown as typeof TOKEN_BRAND
 
 /** Автокомплит известных значений без запрета произвольных строк. */
 export type AutoComplete<T extends string> = T | (string & {})

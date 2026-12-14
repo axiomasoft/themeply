@@ -1,4 +1,4 @@
-import { THEMEON_VITE_ARTIFACT_OWNER } from '@themeon/core/delivery'
+import { THEMEPLY_VITE_ARTIFACT_OWNER } from '@themeply/core/delivery'
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
@@ -48,15 +48,15 @@ export function readJsonOwner(path: string): string | undefined {
   }
 }
 
-/** Returns true when ThemeOn owns the artifact at `path`. */
-export function themeonOwnsArtifact(path: string): boolean {
+/** Returns true when Themeply owns the artifact at `path`. */
+export function themeplyOwnsArtifact(path: string): boolean {
   const owner = readJsonOwner(path)
   if (owner === undefined) return false
-  return owner === THEMEON_VITE_ARTIFACT_OWNER
+  return owner === THEMEPLY_VITE_ARTIFACT_OWNER
 }
 
 export function removeIfOwned(path: string): void {
-  if (!themeonOwnsArtifact(path)) return
+  if (!themeplyOwnsArtifact(path)) return
   try {
     unlinkSync(path)
   } catch {

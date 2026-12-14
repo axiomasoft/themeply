@@ -24,10 +24,10 @@ if (!css.includes('--color-action-primary')) {
   throw new Error(`packed vite consumer missing token CSS:\n${css.slice(0, 500)}`)
 }
 
-const manifestPath = join(root, '.themeon/manifest.json')
+const manifestPath = join(root, '.themeply/manifest.json')
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-if (manifest.schemaVersion !== 1 || manifest.owner !== '@themeon/vite') {
-  throw new Error(`invalid themeon manifest: ${JSON.stringify(manifest)}`)
+if (manifest.schemaVersion !== 1 || manifest.owner !== '@themeply/vite') {
+  throw new Error(`invalid themeply manifest: ${JSON.stringify(manifest)}`)
 }
 if (manifest.css.sha256.length !== 64) {
   throw new Error(`manifest css.sha256 missing: ${manifestPath}`)

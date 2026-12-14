@@ -1,16 +1,16 @@
-import { defineTheme } from '@themeon/core'
-import { compileTheme } from '@themeon/core/compiler'
-import { mergeOverrides, toNaive } from '@themeon/naive'
-import { tailwindBridge } from '@themeon/tailwind'
-import { runBuild } from '@themeon/cli'
-import { THEMEON_LAYERS } from '@themeon/css'
-import type { ModuleOptions } from '@themeon/nuxt'
-import themeonNuxt from '@themeon/nuxt'
+import { defineTheme } from '@themeply/core'
+import { compileTheme } from '@themeply/core/compiler'
+import { mergeOverrides, toNaive } from '@themeply/naive'
+import { tailwindBridge } from '@themeply/tailwind'
+import { runBuild } from '@themeply/cli'
+import { THEMEPLY_LAYERS } from '@themeply/css'
+import type { ModuleOptions } from '@themeply/nuxt'
+import themeplyNuxt from '@themeply/nuxt'
 
 const { resolved } = compileTheme(defineTheme({ base: { color: { bg: { page: '#fff' }, text: '#111' } } }))
 export const overrides = mergeOverrides(toNaive(resolved), {})
 export const bridge = tailwindBridge(resolved)
-export const layers = THEMEON_LAYERS
+export const layers = THEMEPLY_LAYERS
 export const cliRunner = runBuild
 export type NuxtOpts = ModuleOptions
-export const nuxtModule = themeonNuxt
+export const nuxtModule = themeplyNuxt

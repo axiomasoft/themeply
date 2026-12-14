@@ -1,13 +1,13 @@
 # Internal testing kit (P3.4)
 
-ThemeOn does **not** publish `@themeon/testing`. Shared verification helpers live in-repo only
+Themeply does **not** publish `@themeply/testing`. Shared verification helpers live in-repo only
 until a second external adapter and a small stable public API exist (see D8).
 
 ## Disposition (2026-09-20)
 
 | Branch | Evidence | Outcome |
 |:--|:--|:--|
-| npm `@themeon/testing` | No `packages/testing`; registry slot unused | **Not created** |
+| npm `@themeply/testing` | No `packages/testing`; registry slot unused | **Not created** |
 | Publication criteria (P2.6) | Internal reuse ≥2 sites; no second external adapter; helpers embed core IR | **Fail** → stay internal |
 | Vendor alternative | No third-party kit matches packed-tarball + adapter conformance needs | **Build in-repo** |
 
@@ -29,7 +29,7 @@ published packages.
 Re-open only when **all** hold:
 
 1. Two independent reuse sites outside this monorepo (or two distinct published adapters).
-2. A frozen public API with no `@themeon/core` private imports on the export surface.
+2. A frozen public API with no `@themeply/core` private imports on the export surface.
 3. `pnpm check:pack` green on a new `packages/testing` tree.
 
 Until then, extend `tests/internal/` or the nearest lane harness — do not add npm surface.

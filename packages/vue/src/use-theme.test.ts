@@ -92,7 +92,7 @@ describe('createThemeState', () => {
   it('init() с сохранённой темой побеждает системное предпочтение', () => {
     const el = fakeElement()
     const storage = fakeStorage()
-    storage.setItem('themeon-theme', 'light')
+    storage.setItem('themeply-theme', 'light')
     const state = createThemeState({
       target: () => el,
       storage: () => storage,
@@ -115,7 +115,7 @@ describe('createThemeState', () => {
 
     state.set('dark')
 
-    expect(storage.data['themeon-theme']).toBe('dark')
+    expect(storage.data['themeply-theme']).toBe('dark')
     expect(el.attrs['data-theme']).toBe('dark')
   })
 
@@ -200,7 +200,7 @@ describe('createThemeState', () => {
   it('отравленный персист "" при не заданном themes уходит в системную тему и НЕ трогает хранилище', () => {
     const el = fakeElement()
     const storage = fakeStorage()
-    storage.setItem('themeon-theme', '')
+    storage.setItem('themeply-theme', '')
     const state = createThemeState({
       target: () => el,
       storage: () => storage,
@@ -215,7 +215,7 @@ describe('createThemeState', () => {
     // остаётся лежать, но оно безвредно: оба канала (скрипт и init) классифицируют '' как «не задано».
     // Перезаписывать его резолвнутой темой значит сфабриковать выбор пользователя и навсегда
     // отписать его от prefers-color-scheme.
-    expect(storage.data['themeon-theme']).toBe('')
+    expect(storage.data['themeply-theme']).toBe('')
   })
 
   it('первый визит без персиста: тема применена, но хранилище пусто (системное предпочтение живо, P-D49)', () => {
@@ -232,7 +232,7 @@ describe('createThemeState', () => {
     expect(state.theme.value).toBe('dark')
     expect(el.attrs['data-theme']).toBe('dark')
     expect(state.preference.value).toBe('system')
-    expect(storage.data['themeon-theme']).toBeUndefined()
+    expect(storage.data['themeply-theme']).toBeUndefined()
   })
 
   it("смена темы ОС при preference==='system' перекрашивает страницу вживую (P-D49)", () => {
@@ -287,7 +287,7 @@ describe('createThemeState', () => {
 
     state.init()
     state.set('light')
-    expect(storage.data['themeon-theme']).toBe('light')
+    expect(storage.data['themeply-theme']).toBe('light')
 
     state.set('system')
 
@@ -296,13 +296,13 @@ describe('createThemeState', () => {
     expect(el.attrs['data-theme']).toBe('dark')
     // в хранилище — намерение, а не 'dark': иначе на следующем визите пользователь снова
     // окажется приколочен к теме, а не к «как в системе»
-    expect(storage.data['themeon-theme']).toBe('system')
+    expect(storage.data['themeply-theme']).toBe('system')
   })
 
   it("персист 'system' восстанавливает живое следование за ОС на следующем визите", () => {
     const el = fakeElement()
     const storage = fakeStorage()
-    storage.setItem('themeon-theme', 'system')
+    storage.setItem('themeply-theme', 'system')
     const media = fakeLiveMedia(true)
     const state = createThemeState({
       target: () => el,
@@ -336,7 +336,7 @@ describe('createThemeState', () => {
     // предупреждение обязано называть само значение — иначе источник пустой темы не найти
     expect(warn.mock.calls[0]?.[0]).toContain('""')
     expect(el.attrs['data-theme']).toBeUndefined()
-    expect(storage.data['themeon-theme']).toBeUndefined()
+    expect(storage.data['themeply-theme']).toBeUndefined()
     warn.mockRestore()
   })
 
@@ -360,7 +360,7 @@ describe('createThemeState', () => {
     expect(state.isDark.value).toBe(true)
     expect(el.attrs['data-theme']).toBe('dark')
     // хранилище так и не тронуто: `init()` не пишет (P-D49), а отвергнутый `set('   ')` — тем более
-    expect(storage.data['themeon-theme']).toBeUndefined()
+    expect(storage.data['themeply-theme']).toBeUndefined()
     warn.mockRestore()
   })
 
@@ -382,7 +382,7 @@ describe('createThemeState', () => {
     expect(warn).toHaveBeenCalled()
     expect(state.theme.value).toBe('light')
     expect(el.attrs['data-theme']).toBe('light')
-    expect(storage.data['themeon-theme']).toBeUndefined()
+    expect(storage.data['themeply-theme']).toBeUndefined()
     warn.mockRestore()
   })
 

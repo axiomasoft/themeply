@@ -1,5 +1,5 @@
-import { ThemeonError } from '@themeon/core'
-import type { CssVarName, ResolvedTheme } from '@themeon/core'
+import { ThemeplyError } from '@themeply/core'
+import type { CssVarName, ResolvedTheme } from '@themeply/core'
 import type { GlobalThemeOverrides } from 'naive-ui'
 import { DERIVABLE_BASES, NAIVE_COMMON_MAP, type NaiveCommonKey } from './common-map'
 import {
@@ -24,9 +24,9 @@ interface LookupEntry {
 function buildLookup(resolved: ResolvedTheme, theme?: string): Map<CssVarName, LookupEntry> {
   if (theme !== undefined && !Object.hasOwn(resolved.themes, theme)) {
     const known = Object.keys(resolved.themes)
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNKNOWN_PATH',
-      `@themeon/naive: unknown theme "${theme}"; available themes: ${known.length > 0 ? known.join(', ') : '(none)'}`,
+      `@themeply/naive: unknown theme "${theme}"; available themes: ${known.length > 0 ? known.join(', ') : '(none)'}`,
     )
   }
 
@@ -73,7 +73,7 @@ function appearanceOf(resolved: ResolvedTheme, opts?: ToNaiveOptions): 'light' |
 }
 
 /**
- * Builds Naive UI `GlobalThemeOverrides` from a resolved ThemeOn theme (prefix-agnostic).
+ * Builds Naive UI `GlobalThemeOverrides` from a resolved Themeply theme (prefix-agnostic).
  * Resolves roles via canonical token paths so custom CSS variable prefixes work identically.
  */
 export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides {
@@ -116,7 +116,7 @@ export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalT
     common[supplKey] = derived.suppl
   }
 
-  // Expanded component geometry/surface defaults from ThemeOn tokens when present.
+  // Expanded component geometry/surface defaults from Themeply tokens when present.
   const radiusMd = lookup.get('--radius-md')?.value
   if (radiusMd !== undefined) {
     setComponentKey(componentOverrides, 'Input', 'borderRadius', radiusMd)
@@ -164,9 +164,9 @@ export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalT
 
   if (bad.size && (opts?.onInvalidColor ?? 'throw') === 'throw') {
     const lines = Array.from(bad, ([varName, raw]) => `${varName}: ${raw}`)
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_COLOR',
-      `@themeon/naive: ${bad.size} color role(s) are not literal colours — Naive/seemly cannot ` +
+      `@themeply/naive: ${bad.size} color role(s) are not literal colours — Naive/seemly cannot ` +
         `consume them:\n  ${lines.join('\n  ')}\n` +
         'Colours must be resolvable by colorjs.io (hex/rgb/hsl/oklch/…). ' +
         'var()/color-mix()/light-dark()/currentColor/relative-color/calc() are not supported by seemly.',
@@ -175,6 +175,3 @@ export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalT
 
   return mergeOverrides({ common, ...componentOverrides } as GlobalThemeOverrides, opts?.overrides)
 }
-
-/** @deprecated Use {@link toNaive}. */
-export const toNative = toNaive

@@ -3,7 +3,7 @@ import { defineConfig, parse } from '@terrazzo/parser'
 import { fromDTCG } from './from-dtcg'
 import { toDTCG } from './to-dtcg'
 import { defineTheme, defineTokens } from '../define'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { compileTheme } from '../pipeline/compile'
 import { resolveTheme } from '../resolve'
 import { isToken } from '../types'
@@ -110,7 +110,7 @@ describe('fromDTCG — отчёт warnings', () => {
     expect(warnings.some((w) => w.includes('$extends'))).toBe(true)
   })
 
-  test('$extensions сообщается в warnings (модель ThemeOn не несёт $extensions-слота)', () => {
+  test('$extensions сообщается в warnings (модель Themeply не несёт $extensions-слота)', () => {
     const { warnings, diagnostics } = fromDTCG(
       {
         color: { a: { $type: 'color', $value: '#000', $extensions: { 'com.acme': { foo: 1 } } } },
@@ -118,7 +118,7 @@ describe('fromDTCG — отчёт warnings', () => {
       { allowLossy: true },
     )
     expect(warnings.some((w) => w.includes('$extensions'))).toBe(true)
-    expect(diagnostics.some((d) => d.code === 'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED')).toBe(true)
+    expect(diagnostics.some((d) => d.code === 'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED')).toBe(true)
   })
 
   test('property-level $ref (не на $value) → warning unsupported', () => {
@@ -209,7 +209,7 @@ describe('fromDTCG — P8.12: multi-file под чужими именами (Maj
     expect(warnings).toEqual([])
   })
 
-  test('onEmpty: без опций — громкий warning с диагнозом; opts.onEmpty="error" — ThemeonError', () => {
+  test('onEmpty: без опций — громкий warning с диагнозом; opts.onEmpty="error" — ThemeplyError', () => {
     const files: Record<string, DTCGDocument> = {
       '$themes.json': [] as unknown as DTCGDocument,
       '$metadata.json': {} as unknown as DTCGDocument,
@@ -237,7 +237,7 @@ describe('fromDTCG — P8.12: явные опции opts.base/opts.themes', () =
 })
 
 describe('fromDTCG — P8.12: $value рядом с дочерними ключами (§6.1 MUST report error)', () => {
-  test('узел с $value и дочерним non-$ ключом одновременно → ThemeonError', () => {
+  test('узел с $value и дочерним non-$ ключом одновременно → ThemeplyError', () => {
     expect(() => fromDTCG({ color: { a: { $type: 'color', $value: '#000000', nested: { b: 1 } } } })).toThrow(
       /MUST NOT also be a group/,
     )
@@ -381,11 +381,11 @@ describe('round-trip ядра', () => {
     })
     expect(customTyped.document.tokens[0]?.type).toBe('fontWeight')
     expect(resolveTheme(customTyped.definition).tokens[0]?.type).toBe('fontWeight')
-    expect(() => fromDTCG({ primary: { $type: 'color', $value: '#f00' } })).toThrow(ThemeonError)
+    expect(() => fromDTCG({ primary: { $type: 'color', $value: '#f00' } })).toThrow(ThemeplyError)
     try {
       fromDTCG({ primary: { $type: 'color', $value: '#f00' } })
     } catch (e) {
-      expect((e as ThemeonError).code).toBe('DTCG_PARSE')
+      expect((e as ThemeplyError).code).toBe('DTCG_PARSE')
     }
 
     // N08 + F05: scoped metadata stays separate between base and dark theme and survives compileTheme/toDTCG
@@ -492,6 +492,6 @@ describe('round-trip ядра', () => {
           b: { $type: 'color', $value: '{color.a}' },
         },
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 })

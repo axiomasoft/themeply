@@ -1,10 +1,10 @@
 /**
- * `@themeon/core/delivery` — Node delivery artifact builders (Vite manifest, CSP hashes, SRI).
+ * `@themeply/core/delivery` — Node delivery artifact builders (Vite manifest, CSP hashes, SRI).
  */
 export {
-  THEMEON_CSP_ARTIFACT_SCHEMA_VERSION,
-  THEMEON_VITE_ARTIFACT_OWNER,
-  THEMEON_VITE_MANIFEST_SCHEMA_VERSION,
+  THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION,
+  THEMEPLY_VITE_ARTIFACT_OWNER,
+  THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION,
   buildCspArtifact,
   buildViteManifest,
   cspSha256Base64,
@@ -19,13 +19,13 @@ export {
 export type {
   BuildCspArtifactInput,
   BuildViteManifestInput,
-  ThemeonCspArtifactV1,
-  ThemeonViteManifestCssBaseV1,
-  ThemeonViteManifestCssV1,
-  ThemeonViteManifestDeprecatedVarV1,
-  ThemeonViteManifestFileCssV1,
-  ThemeonViteManifestV1,
-  ThemeonViteManifestVirtualCssV1,
+  ThemeplyCspArtifactV1,
+  ThemeplyViteManifestCssBaseV1,
+  ThemeplyViteManifestCssV1,
+  ThemeplyViteManifestDeprecatedVarV1,
+  ThemeplyViteManifestFileCssV1,
+  ThemeplyViteManifestV1,
+  ThemeplyViteManifestVirtualCssV1,
 } from '../formats/vite-delivery'
-export { ThemeonError, THEMEON_ERROR_CODES } from '../errors'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from '../errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from '../errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from '../errors'

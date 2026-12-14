@@ -1,3 +1,3 @@
 <template>
-  <div>themeon integration fixture</div>
+  <div>themeply integration fixture</div>
 </template>

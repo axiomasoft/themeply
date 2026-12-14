@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { applyTheme, clearTheme, createStyleApplier, themeVars, type ElementLike } from './apply'
 import { defineTheme, defineTokens } from './define'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { resolveTheme } from './resolve'
 import type { ResolvedTheme } from './types'
 
@@ -82,7 +82,7 @@ describe('themeVars', () => {
   test('имя темы проверяется типами: опечатка — ошибка компиляции', () => {
     const r = resolveTheme(fullTheme())
     // @ts-expect-error — 'drak' не объявлена в defineTheme({ themes })
-    expect(() => themeVars(r, 'drak')).toThrowError(ThemeonError)
+    expect(() => themeVars(r, 'drak')).toThrowError(ThemeplyError)
   })
 
   test('именованная тема без алиасов — только патченные переменные', () => {
@@ -91,26 +91,26 @@ describe('themeVars', () => {
     expect(vars).toEqual({ '--color-bg-page': 'oklch(0.15 0 0)' })
   })
 
-  test('неизвестная тема → ThemeonError UNKNOWN_PATH', () => {
+  test('неизвестная тема → ThemeplyError UNKNOWN_PATH', () => {
     // Widened on purpose: the runtime guard serves untyped callers (JS, names from storage/URL).
     const r: ResolvedTheme = resolveTheme(fullTheme())
-    expect(() => themeVars(r, 'sepia')).toThrowError(ThemeonError)
+    expect(() => themeVars(r, 'sepia')).toThrowError(ThemeplyError)
     try {
       themeVars(r, 'sepia')
     } catch (e) {
-      expect((e as ThemeonError).code).toBe('UNKNOWN_PATH')
-      expect((e as ThemeonError).message).toContain('sepia')
+      expect((e as ThemeplyError).code).toBe('UNKNOWN_PATH')
+      expect((e as ThemeplyError).message).toContain('sepia')
     }
   })
 
-  test('имя темы = член Object.prototype → ThemeonError UNKNOWN_PATH, а не TypeError (code-review P1.6, MED)', () => {
+  test('имя темы = член Object.prototype → ThemeplyError UNKNOWN_PATH, а не TypeError (code-review P1.6, MED)', () => {
     const r: ResolvedTheme = resolveTheme(fullTheme())
     for (const collidingName of ['toString', 'constructor', 'valueOf', 'hasOwnProperty']) {
-      expect(() => themeVars(r, collidingName)).toThrowError(ThemeonError)
+      expect(() => themeVars(r, collidingName)).toThrowError(ThemeplyError)
       try {
         themeVars(r, collidingName)
       } catch (e) {
-        expect((e as ThemeonError).code).toBe('UNKNOWN_PATH')
+        expect((e as ThemeplyError).code).toBe('UNKNOWN_PATH')
       }
     }
   })

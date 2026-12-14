@@ -1,8 +1,8 @@
 /**
- * `@themeon/core/compiler` — browser-safe staged compiler, resolve, and CSS emit.
+ * `@themeply/core/compiler` — browser-safe staged compiler, resolve, and CSS emit.
  *
  * `compileTheme` / `createCompiler` are additive: they are not on the root entry.
- * `resolveTheme` and `serializeThemeCss` are the same functions as `@themeon/core`.
+ * `resolveTheme` and `serializeThemeCss` are the same functions as `@themeply/core`.
  */
 export { COMPILER_STAGES, COMPILER_VERSION } from '../pipeline/types'
 export type {
@@ -36,8 +36,8 @@ export { serializeThemeCss } from '../serialize'
 export type { SerializeCssOptions } from '../serialize'
 export { legacyV0Alias } from '../aliases/legacy-v0'
 export type { AliasesOption, AliasRule } from '../aliases/legacy-v0'
-export { ThemeonError, THEMEON_ERROR_CODES } from '../errors'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from '../errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from '../errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from '../errors'
 export type { ResolvedTheme, ResolvedToken, ThemeDefinition, CssVarName } from '../types'
 export {
   DIAGNOSTIC_SCHEMA_VERSION,
@@ -45,7 +45,7 @@ export {
   aggregateDiagnostics,
   diagnosticFromDtcg,
   diagnosticFromGraphIssue,
-  diagnosticFromThemeonError,
+  diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   diagnosticsFromGraphIssues,
   formatDiagnostics,

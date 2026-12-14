@@ -5,15 +5,15 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { CheckOptions } from './commands/check'
 
 /**
- * `themeon check` e2e (P4.5) — тот же jiti-паттерн, что `build.test.ts` (P4.4 Known
- * Deviation): `runCheck` изнутри вызывает `loadThemeConfig` (jiti-native `@themeon/core`),
+ * `themeply check` e2e (P4.5) — тот же jiti-паттерн, что `build.test.ts` (P4.4 Known
+ * Deviation): `runCheck` изнутри вызывает `loadThemeConfig` (jiti-native `@themeply/core`),
  * поэтому сам тест грузит `commands/check.ts` через ТОТ ЖЕ jiti-инстанс, а не обычным ESM
- * `import` — иначе Vitest SSR-граф и jiti-native дают два разных экземпляра `@themeon/core`
+ * `import` — иначе Vitest SSR-граф и jiti-native дают два разных экземпляра `@themeply/core`
  * с несовпадающим `TOKEN_BRAND`. Фикстура-tmpdir создаётся ВНУТРИ `src/` (bare-specifier'ы
  * резолвятся по расположению загружаемого файла), git-игнорируется (`.tmp-*`).
  */
 
-const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -34,7 +34,7 @@ const FIXTURE_APP_CSS = `.a { color: var(--color-text); background: var(--color-
 `
 
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
   sourceMaps: true,
 })
 
@@ -115,14 +115,14 @@ describe('runCheck', () => {
 })
 
 /**
- * `themeon check --tenant` (P6.3, H3 И2) — fail-closed APCA-гейт публикации tenant-темы e2e.
+ * `themeply check --tenant` (P6.3, H3 И2) — fail-closed APCA-гейт публикации tenant-темы e2e.
  * Тёмная база (текст/фон из `packages/colors/src/contrast.test.ts` P8.6 Major #15 —
  * `--color-bg-elevated` полупрозрачен, `--color-bg-page` — фактическая непрозрачная подложка)
  * даёт возможность проверить и композицию `applyThemePatch`+`checkThemeContrast`, и
  * fail-closed на всех трёх путях (валидация патча / парсинг цвета / `pass===false`) одним
  * фикстурным набором.
  */
-const TENANT_FIXTURE_CONFIG = `import { defineTheme } from '@themeon/core'
+const TENANT_FIXTURE_CONFIG = `import { defineTheme } from '@themeply/core'
 
 export default defineTheme({
   base: {
@@ -185,7 +185,7 @@ describe('runCheck --tenant (fail-closed APCA-гейт публикации, P6.
 
     expect(ok).toBe(false)
     expect(findings).toHaveLength(1)
-    expect(findings[0]).toMatchObject({ level: 'error', rule: 'contrast', code: 'THEMEON_PATCH_POLICY' })
+    expect(findings[0]).toMatchObject({ level: 'error', rule: 'contrast', code: 'THEMEPLY_PATCH_POLICY' })
     expect(findings[0]!.message).toContain('validation failed')
     expect(findings[0]!.message).toContain('outside the selected trust policy')
   })
@@ -231,7 +231,7 @@ describe('runCheck --tenant (fail-closed APCA-гейт публикации, P6.
     expect(findings[0]).toMatchObject({
       level: 'error',
       rule: 'contrast',
-      code: 'THEMEON_PATCH_LIMIT',
+      code: 'THEMEPLY_PATCH_LIMIT',
     })
   })
 
@@ -251,7 +251,7 @@ describe('runCheck --tenant (fail-closed APCA-гейт публикации, P6.
   it('covers theme overrides and CSS parse error diagnostics in jiti runCheck', async () => {
     writeFileSync(
       join(cwd, 'theme.config.ts'),
-      `import { defineTheme } from '@themeon/core'
+      `import { defineTheme } from '@themeply/core'
 export default defineTheme({
   base: { color: { text: '#111111', accent: '#223344', bg: { page: '#ffffff' } } },
   themes: { dark: { color: { accent: '#334455', text: '#f5f5f5', bg: { page: '#111111' } } } },

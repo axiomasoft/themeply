@@ -1,4 +1,4 @@
-import '@themeon/vue'
+import '@themeply/vue'
 import { createApp } from 'vue'
 import App from './App.vue'
 

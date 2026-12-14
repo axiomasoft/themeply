@@ -4,7 +4,7 @@ import { GRAPH_MAX_DEPTH, analyzeDocument } from './graph/build'
 import { irDocument, irToken } from './model/build'
 import { resolveDocument, resolveTheme, throwGraphFailure } from './resolve'
 import { serializeThemeCss } from './serialize'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { TOKEN_BRAND } from './types'
 import type { ThemeDefinition, Token, TokenType } from './types'
 
@@ -149,11 +149,11 @@ describe('resolveTheme — циклы', () => {
     b.value = a
     try {
       resolveTheme(defWith({ a: a as unknown as Token, b: b as unknown as Token }))
-      throw new Error('ожидался ThemeonError CYCLE')
+      throw new Error('ожидался ThemeplyError CYCLE')
     } catch (e) {
-      expect(e).toBeInstanceOf(ThemeonError)
-      expect((e as ThemeonError).code).toBe('CYCLE')
-      expect((e as ThemeonError).message).toBe('Circular token reference: color.a → color.b → color.a')
+      expect(e).toBeInstanceOf(ThemeplyError)
+      expect((e as ThemeplyError).code).toBe('CYCLE')
+      expect((e as ThemeplyError).message).toBe('Circular token reference: color.a → color.b → color.a')
     }
   })
 
@@ -175,11 +175,11 @@ describe('resolveTheme — валидация значений', () => {
     const bad = defineTheme({ base: { space: { 4: 16 as unknown as string } } })
     try {
       resolveTheme(bad)
-      throw new Error('ожидался ThemeonError BAD_VALUE')
+      throw new Error('ожидался ThemeplyError BAD_VALUE')
     } catch (e) {
-      expect(e).toBeInstanceOf(ThemeonError)
-      expect((e as ThemeonError).code).toBe('BAD_VALUE')
-      expect((e as ThemeonError).message).toContain("space.4")
+      expect(e).toBeInstanceOf(ThemeplyError)
+      expect((e as ThemeplyError).code).toBe('BAD_VALUE')
+      expect((e as ThemeplyError).message).toContain("space.4")
     }
   })
 
@@ -196,14 +196,14 @@ describe('resolveTheme — коллизии имён', () => {
     const t = defineTheme({ base: { color: { bgBase: '#fff', bg: { base: '#000' } } } })
     try {
       resolveTheme(t)
-      throw new Error('ожидался ThemeonError NAME_COLLISION')
+      throw new Error('ожидался ThemeplyError NAME_COLLISION')
     } catch (e) {
-      expect(e).toBeInstanceOf(ThemeonError)
-      expect((e as ThemeonError).code).toBe('NAME_COLLISION')
-      expect((e as ThemeonError).message).toContain('--color-bg-base')
+      expect(e).toBeInstanceOf(ThemeplyError)
+      expect((e as ThemeplyError).code).toBe('NAME_COLLISION')
+      expect((e as ThemeplyError).message).toContain('--color-bg-base')
       // оба конфликтующих пути присутствуют в сообщении
-      expect((e as ThemeonError).message).toContain('color.bgBase')
-      expect((e as ThemeonError).message).toContain('color.bg.base')
+      expect((e as ThemeplyError).message).toContain('color.bgBase')
+      expect((e as ThemeplyError).message).toContain('color.bg.base')
     }
   })
 })
@@ -312,12 +312,12 @@ describe('Phase 2 resolver regression locks (F04, F15, N03, dimensions)', () => 
       resolveTheme(theme, {
         aliases: (path) => (path[0] === 'color' ? '--color-text' : null),
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
     expect(() =>
       resolveTheme(theme, {
         aliases: (path) => (path[0] === 'text' ? '--text-body--line-height' : null),
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 
   test('dependent sys token updates in dark mode when target sys token is overridden (N03)', () => {
@@ -386,12 +386,12 @@ describe('Phase 2 resolver regression locks (F04, F15, N03, dimensions)', () => 
 
   test('tracking, custom dimension, and unitless text.size fail loudly with BAD_VALUE', () => {
     expect(() => resolveTheme(defineTheme({ base: { tracking: { tight: 2 as unknown as string } } }))).toThrow(
-      ThemeonError,
+      ThemeplyError,
     )
-    expect(() => resolveTheme(defineTheme({ base: { text: { body: { size: '16' } } } }))).toThrow(ThemeonError)
+    expect(() => resolveTheme(defineTheme({ base: { text: { body: { size: '16' } } } }))).toThrow(ThemeplyError)
   })
 
-  test('theme-scoped cycles and missing reference throw descriptive ThemeonError', () => {
+  test('theme-scoped cycles and missing reference throw descriptive ThemeplyError', () => {
     const loopA: Record<string, unknown> = { value: undefined }
     const loopB: Record<string, unknown> = { value: loopA }
     loopA.value = loopB
@@ -413,7 +413,7 @@ describe('Phase 2 resolver regression locks (F04, F15, N03, dimensions)', () => 
         },
       },
     })
-    expect(() => resolveTheme(rawCycleDef)).toThrow(ThemeonError)
+    expect(() => resolveTheme(rawCycleDef)).toThrow(ThemeplyError)
     const themeCycleIssue = {
       code: 'CYCLE' as const,
       nodes: ['color.a', 'color.b'],
@@ -451,26 +451,26 @@ describe('Phase 2 resolver regression locks (F04, F15, N03, dimensions)', () => 
         ]),
         issues: [themeCycleIssue],
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
     expect(() =>
       throwGraphFailure({
         base: { nodes: new Map(), adjacency: new Map(), edges: [], order: [], issues: [] },
         themes: new Map(),
         issues: [{ code: 'MISSING_REF', from: 'color.a', ref: ['color', 'missing'] }],
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 })
 
 describe('Phase 11 resolver mutation hardening', () => {
-  function captureError(fn: () => unknown): ThemeonError {
+  function captureError(fn: () => unknown): ThemeplyError {
     try {
       fn()
     } catch (err) {
-      expect(err).toBeInstanceOf(ThemeonError)
-      return err as ThemeonError
+      expect(err).toBeInstanceOf(ThemeplyError)
+      return err as ThemeplyError
     }
-    throw new Error('Expected function to throw ThemeonError')
+    throw new Error('Expected function to throw ThemeplyError')
   }
 
   test('sameResolvedValue propagates only actual text composite changes across N03 alias overrides', () => {

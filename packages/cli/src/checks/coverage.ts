@@ -1,4 +1,4 @@
-import type { ResolvedTheme } from '@themeon/core'
+import type { ResolvedTheme } from '@themeply/core'
 import { extractCssAstFacts } from './css-ast'
 import type { Finding, SourceFile } from './types'
 

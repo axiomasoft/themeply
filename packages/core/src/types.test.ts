@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import { themeVars } from './apply'
 import { defineTheme, defineTokens } from './define'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { resolveTheme } from './resolve'
 import { TOKEN_BRAND, isToken } from './types'
 import type { ResolvedTheme, SysPatch, ThemeDefinition, Token, Tokenized, WellKnownSys } from './types'
@@ -151,7 +151,7 @@ describe('типизированные имена тем (defineTheme → resolv
     expect(() =>
       // @ts-expect-error — 'TYPO' нет в base.color
       defineTheme({ base, themes: { dark: { color: { TYPO: '#000' } } } }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 
   test('точные типы совместимы с широкими контрактами адаптеров', () => {

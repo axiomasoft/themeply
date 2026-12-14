@@ -71,8 +71,8 @@ test('authoring runtime surface', async () => {
   expect(Object.keys(authoring).sort()).toMatchInlineSnapshot(`
     [
       "NAMESPACE_TABLE",
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "cssVar",
       "defineTheme",
       "defineTokens",
@@ -92,8 +92,8 @@ test('compiler runtime surface', async () => {
       "DIAGNOSTIC_CODES",
       "DIAGNOSTIC_SCHEMA_VERSION",
       "GRAPH_MAX_DEPTH",
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "aggregateDiagnostics",
       "buildFingerprint",
       "buildGraph",
@@ -105,7 +105,7 @@ test('compiler runtime surface', async () => {
       "createCompiler",
       "diagnosticFromDtcg",
       "diagnosticFromGraphIssue",
-      "diagnosticFromThemeonError",
+      "diagnosticFromThemeplyError",
       "diagnosticFromUnknown",
       "diagnosticsFromGraphIssues",
       "formatDiagnostics",
@@ -126,8 +126,8 @@ test('anti-fouc runtime surface', async () => {
       "DEFAULT_LIGHT_THEME",
       "DEFAULT_STORAGE_KEY",
       "SYSTEM_PREFERENCE",
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "asThemeName",
       "resolveThemePreference",
       "themeInitScript",
@@ -138,11 +138,11 @@ test('anti-fouc runtime surface', async () => {
 test('delivery runtime surface', async () => {
   expect(Object.keys(delivery).sort()).toMatchInlineSnapshot(`
     [
-      "THEMEON_CSP_ARTIFACT_SCHEMA_VERSION",
-      "THEMEON_ERROR_CODES",
-      "THEMEON_VITE_ARTIFACT_OWNER",
-      "THEMEON_VITE_MANIFEST_SCHEMA_VERSION",
-      "ThemeonError",
+      "THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION",
+      "THEMEPLY_ERROR_CODES",
+      "THEMEPLY_VITE_ARTIFACT_OWNER",
+      "THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION",
+      "ThemeplyError",
       "buildCspArtifact",
       "buildViteManifest",
       "cspSha256Base64",
@@ -160,8 +160,8 @@ test('delivery runtime surface', async () => {
 test('runtime runtime surface', async () => {
   expect(Object.keys(runtime).sort()).toMatchInlineSnapshot(`
     [
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "applyTheme",
       "clearTheme",
       "createStyleApplier",
@@ -173,8 +173,8 @@ test('runtime runtime surface', async () => {
 test('dtcg runtime surface', async () => {
   expect(Object.keys(dtcg).sort()).toMatchInlineSnapshot(`
     [
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "formatColor",
       "fromDTCG",
       "parseColor",
@@ -189,8 +189,8 @@ test('tenant runtime surface', async () => {
       "ALLOWED_TENANT_TYPES",
       "DEFAULT_TENANT_TRUST",
       "TENANT_PATCH_POLICIES",
-      "THEMEON_ERROR_CODES",
-      "ThemeonError",
+      "THEMEPLY_ERROR_CODES",
+      "ThemeplyError",
       "applyTenantThemePatch",
       "applyThemePatch",
       "composeTenantTheme",
@@ -206,12 +206,12 @@ test('old and new imports resolve to the same implementation', () => {
   expect(authoring.defineTokens).toBe(root.defineTokens)
   expect(authoring.isToken).toBe(root.isToken)
   expect(authoring.cssVar).toBe(root.cssVar)
-  expect(authoring.ThemeonError).toBe(root.ThemeonError)
+  expect(authoring.ThemeplyError).toBe(root.ThemeplyError)
   expect(compiler.resolveTheme).toBe(root.resolveTheme)
   expect(compiler.serializeThemeCss).toBe(root.serializeThemeCss)
   expect(compiler.legacyV0Alias).toBe(root.legacyV0Alias)
   expect(compiler.formatDiagnostics).toBe(root.formatDiagnostics)
-  expect(compiler.ThemeonError).toBe(root.ThemeonError)
+  expect(compiler.ThemeplyError).toBe(root.ThemeplyError)
   expect(runtime.applyTheme).toBe(root.applyTheme)
   expect(runtime.clearTheme).toBe(root.clearTheme)
   expect(runtime.themeVars).toBe(root.themeVars)
@@ -223,8 +223,8 @@ test('old and new imports resolve to the same implementation', () => {
   expect(tenant.serializeThemePatch).toBe(root.serializeThemePatch)
   expect(tenant.tenantThemeSchema).toBe(root.tenantThemeSchema)
   expect(tenant.ALLOWED_TENANT_TYPES).toBe(root.ALLOWED_TENANT_TYPES)
-  expect(antiFouc.ThemeonError).toBe(root.ThemeonError)
-  expect(delivery.ThemeonError).toBe(root.ThemeonError)
+  expect(antiFouc.ThemeplyError).toBe(root.ThemeplyError)
+  expect(delivery.ThemeplyError).toBe(root.ThemeplyError)
 })
 
 test('subpaths do not publish internals', () => {
@@ -267,7 +267,7 @@ test('packed dist entries share the root implementation and browser subpaths hav
   expect(packedRuntime.applyTheme).toBe(packedRoot.applyTheme)
   expect(packedDtcg.fromDTCG).toBe(packedRoot.fromDTCG)
   expect(packedTenant.tenantThemeSchema).toBe(packedRoot.tenantThemeSchema)
-  expect(packedAuthoring.ThemeonError).toBe(packedRoot.ThemeonError)
+  expect(packedAuthoring.ThemeplyError).toBe(packedRoot.ThemeplyError)
   expect(typeof packedCompiler.compileTheme).toBe('function')
   expect('compileTheme' in packedRoot).toBe(false)
   expect(typeof packedAntiFouc.themeInitScript).toBe('function')

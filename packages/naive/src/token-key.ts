@@ -1,4 +1,4 @@
-import { formatVarName, type CssVarName, type ResolvedToken } from '@themeon/core'
+import { formatVarName, type CssVarName, type ResolvedToken } from '@themeply/core'
 
 /**
  * Computes the unprefixed canonical `--*` variable name for a resolved token so adapters

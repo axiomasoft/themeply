@@ -10,7 +10,7 @@ export type ConformanceClass = 'consumed' | 'ignored' | 'diagnostic'
 
 export interface AdapterCase {
   id: string
-  adapter: '@themeon/tailwind' | '@themeon/vite' | '@themeon/vue' | '@themeon/nuxt' | '@themeon/naive'
+  adapter: '@themeply/tailwind' | '@themeply/vite' | '@themeply/vue' | '@themeply/nuxt' | '@themeply/naive'
   class: ConformanceClass
   summary: string
 }

@@ -2,12 +2,12 @@ import { relative, resolve } from 'node:path'
 import {
   buildGraph,
   compileTheme,
-  diagnosticFromThemeonError,
+  diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   normalizeDsl,
-  ThemeonError,
-} from '@themeon/core/compiler'
-import type { AliasesOption, CompileResult, Diagnostic, IrDocument, IrGraph } from '@themeon/core/compiler'
+  ThemeplyError,
+} from '@themeply/core/compiler'
+import type { AliasesOption, CompileResult, Diagnostic, IrDocument, IrGraph } from '@themeply/core/compiler'
 import { KNOWN_ALIASES } from '../cli-flags'
 import { loadThemeConfig } from '../load-theme'
 
@@ -54,8 +54,8 @@ export async function loadQueryContext(opts: QueryContextOptions): Promise<Query
     return { configRel, document, graph, compile }
   } catch (error) {
     const compileError =
-      error instanceof ThemeonError
-        ? diagnosticFromThemeonError(error)
+      error instanceof ThemeplyError
+        ? diagnosticFromThemeplyError(error)
         : diagnosticFromUnknown(error)
     return { configRel, document, graph, compileError }
   }

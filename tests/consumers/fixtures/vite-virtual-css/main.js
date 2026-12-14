@@ -1,1 +1,1 @@
-import 'virtual:themeon.css'
+import 'virtual:themeply.css'

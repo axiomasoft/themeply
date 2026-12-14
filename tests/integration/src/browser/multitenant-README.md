@@ -21,7 +21,7 @@ tenant-патч (mock-store)
   │  throw → страница НЕ рендерится
   ▼
 Рубеж 2 — APCA-гейт (P6.3-композиция: `applyThemePatch` (P6.1, НЕЗАВИСИМЫЙ проход валидации
-  │        ядра) + `checkThemeContrast` (@themeon/colors))
+  │        ядра) + `checkThemeContrast` (@themeply/colors))
   │  throw / pass===false → страница НЕ рендерится
   ▼
 Рубеж 3 — `serializeThemePatch` (P6.1 публичный контракт)
@@ -36,7 +36,7 @@ tenant-патч (mock-store)
 
 ## Почему рубеж 1 — самодельный валидатор, а не ajv
 
-`@themeon/core` остаётся zero-dep (D12) — `tenantThemeSchema()` строит ДАННЫЕ (JSON Schema
+`@themeply/core` остаётся zero-dep (D12) — `tenantThemeSchema()` строит ДАННЫЕ (JSON Schema
 draft 2020-12), не валидирует их рантаймом (P6.2 Scope Excluded). В реальном Flex*/PHP-сервере
 эту роль играет ajv/opis. Здесь — минимальный walker (`validateAgainstSchemaNode`) поднадмножества
 JSON Schema, которое реально эмитит `tenantThemeSchema` (`object`/`additionalProperties`/

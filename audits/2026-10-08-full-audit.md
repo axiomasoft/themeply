@@ -1,6 +1,6 @@
-# Полный аудит ThemeOn и план развития продукта
+# Полный аудит Themeply и план развития продукта
 
-ThemeOn имеет сильную основу: девять пакетов с понятными границами, core без runtime dependencies, типизированный DSL, компилятор, CSS foundation и работающие интеграции. Следующий этап — исправить нарушения контрактов, сделать установку и выпуск надёжными и развивать редактор и сервис поверх одного движка.
+Themeply имеет сильную основу: девять пакетов с понятными границами, core без runtime dependencies, типизированный DSL, компилятор, CSS foundation и работающие интеграции. Следующий этап — исправить нарушения контрактов, сделать установку и выпуск надёжными и развивать редактор и сервис поверх одного движка.
 
 До публичного запуска остаются существенные проблемы. Подтверждены зависающие Promise в HMR, разный CSS при одинаковом fingerprint, изменяемые вложенные данные, потеря DTCG metadata и пробелы в релизных проверках. Dependency audit вернул 80 записей advisory. Редактор и серверная платформа пока отсутствуют; их создание составляет отдельную часть продуктового плана.
 
@@ -54,11 +54,11 @@ ThemeOn имеет сильную основу: девять пакетов с �
 | `pnpm test:mutation` | Прошёл | 1096 mutants, covered MSI 73,03%, floor 69,5% |
 | Mutation детали | 695 killed, 17 timeout, 263 survived, 121 no coverage | Общий score 64,96%; survivors требуют содержательного разбора |
 | Performance | 8 сценариев в бюджете +30% | Сравнение с `4604eda` на одной машине и текущем harness |
-| Dependency audit | 80 записей advisory | 5 critical, 41 high, 30 moderate, 4 low; upstream severity не равна доказанному exploit ThemeOn |
+| Dependency audit | 80 записей advisory | 5 critical, 41 high, 30 moderate, 4 low; upstream severity не равна доказанному exploit Themeply |
 
 Первая browser-проверка упала из-за отсутствующего Chromium; после подготовки окружения suite прошла. Временные ошибки чтения `dist` во время одновременной пересборки self-check исключены из продуктовых выводов; browser checks повторены после сборки. Временный checkout и браузеры, загруженные для аудита, удалены после сохранения результатов: на машине закончилось свободное место. Для повторного запуска browsers используется стандартный `playwright install`.
 
-Текущий публичный [CI на проверенном коммите](https://github.com/axiomasoft/themeon/actions/runs/37506474903) успешен. [Release workflow](https://github.com/axiomasoft/themeon/actions/runs/37506474923) также зелёный, но пакеты не опубликованы. [Browser workflow от 7 октября](https://github.com/axiomasoft/themeon/actions/runs/37622916223) зелёный. Ошибки старых Performance и Mutation runs на `4604eda` не перенесены на текущий код без проверки.
+Текущий публичный [CI на проверенном коммите](https://github.com/axiomasoft/themeply/actions/runs/37506474903) успешен. [Release workflow](https://github.com/axiomasoft/themeply/actions/runs/37506474923) также зелёный, но пакеты не опубликованы. [Browser workflow от 7 октября](https://github.com/axiomasoft/themeply/actions/runs/37622916223) зелёный. Ошибки старых Performance и Mutation runs на `4604eda` не перенесены на текущий код без проверки.
 
 ## Что сохранить в архитектуре
 
@@ -207,14 +207,14 @@ GitHub API показывает у `release` пустой `protection_rules`, `d
 
 Дополнительно:
 
-- CLI Basic Usage предлагает `npm i -D themeon`, manifest — `@themeon/cli`; Installation page уже исправлена.
+- CLI Basic Usage предлагает `npm i -D themeply`, manifest — `@themeply/cli`; Installation page уже исправлена.
 - Vue quick start показывает `theme.config.ts`, CLI default читает `theme/theme.config.ts`; `const theme` не экспортируется.
 - Vue snippet не показывает import generated CSS и полностью работающее приложение.
 - Root README описывает Tailwind `@theme inline`, текущая реализация — `@theme reference`.
 - Несколько public descriptions говорят о трёх CLI командах и APCA gate, хотя CLI расширен и нормативный gate использует WCAG.
 - Changelog вручную фиксирует 15 changesets и уже отстаёт от каталога.
 
-Docs URL старой и текущей organizations возвращают 404. [Docs run](https://github.com/axiomasoft/themeon/actions/runs/37506474466) собрал сайт, но deploy упал с `Failed to create deployment (status: 404)` и указанием включить Pages. Pages API также возвращает 404. Старые GitHub repository links при этом перенаправляются на текущий repository и не являются полностью неработающими.
+Docs URL старой и текущей organizations возвращают 404. [Docs run](https://github.com/axiomasoft/themeply/actions/runs/37506474466) собрал сайт, но deploy упал с `Failed to create deployment (status: 404)` и указанием включить Pages. Pages API также возвращает 404. Старые GitHub repository links при этом перенаправляются на текущий repository и не являются полностью неработающими.
 
 **Доработка:** runnable quick start на каждую среду, правильные paths/exports/installs, актуальные descriptions, восстановление Pages и canonical URLs. Проверять snippets как consumer fixtures.
 
@@ -238,9 +238,9 @@ Module-level jiti использует cache defaults. Изменение TS fil
 
 Regex сканирует весь raw file. Comment `/* example: var(--removed-example) */` даёт error; реально объявленное локальное `--card-gap` тоже считается dead reference. Raw `.vue` script/comments также попадают в hardcode scan, хотя его warnings менее разрушительны.
 
-**Влияние:** корректные styles блокируют `themeon check`, создавая необходимость отключать gate или расширять allowlist.
+**Влияние:** корректные styles блокируют `themeply check`, создавая необходимость отключать gate или расширять allowlist.
 
-**Доработка:** CSS/value parsing и Vue style blocks, local definitions, явный scope ThemeOn variables и suppressions с причиной. Сначала проверить reuse parsers внутреннего Stylelint kit.
+**Доработка:** CSS/value parsing и Vue style blocks, local definitions, явный scope Themeply variables и suppressions с причиной. Сначала проверить reuse parsers внутреннего Stylelint kit.
 
 **Критерий:** comments и local vars не дают error, настоящая missing token reference обнаруживается с location.
 
@@ -464,7 +464,7 @@ Compilation становится job, результат — сохранённ�
 
 ## Условия качественного продукта
 
-ThemeOn должен сохранять один смысл темы при authoring, interchange, preview, build и runtime. Ошибка не превращается в тихую потерю данных; artifact относится к определённой revision/compiler version; новый пользователь повторяет setup без знания монорепозитория.
+Themeply должен сохранять один смысл темы при authoring, interchange, preview, build и runtime. Ошибка не превращается в тихую потерю данных; artifact относится к определённой revision/compiler version; новый пользователь повторяет setup без знания монорепозитория.
 
 Для полного объёма ориентир одного инженера — примерно 5–9 месяцев, плюс время на UX, feedback и поддержку. Команда может параллелить этапы после определения границ. Каждый слой должен иметь самостоятельную проверяемую поставку.
 

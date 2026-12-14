@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from 'vitest'
-import { defineTheme, resolveTheme, serializeThemeCss } from '@themeon/core'
-import { tailwindBridge } from '@themeon/tailwind'
+import { defineTheme, resolveTheme, serializeThemeCss } from '@themeply/core'
+import { tailwindBridge } from '@themeply/tailwind'
 import { closeChromium, withChromium } from '../helpers/chromium'
 import { mkFixture, rmFixture } from '../helpers/fixture'
 import { tailwindCompile } from '../helpers/tailwind-compile'
 
 /**
- * `@themeon/tailwind` — эффект `@theme reference`-моста в РЕАЛЬНОМ Chromium (P8.3,
+ * `@themeply/tailwind` — эффект `@theme reference`-моста в РЕАЛЬНОМ Chromium (P8.3,
  * findings/P8-tailwind-bridge-form.md §4, тесты 5/7 — Implementation Rule 4: computed-стиль,
  * не текст CSS). Fast-tier (`../fast/tailwind-bridge.test.ts`) закрывает форму/структуру (1/2/3/4/6).
  */

@@ -9,15 +9,15 @@ import { gzipSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { performance } from 'node:perf_hooks'
-import { compileTheme } from '@themeon/core/compiler'
-import { fromDTCG, toDTCG } from '@themeon/core/dtcg'
-import { applyTheme, themeVars } from '@themeon/core/runtime'
-import { themeon } from '@themeon/vite'
+import { compileTheme } from '@themeply/core/compiler'
+import { fromDTCG, toDTCG } from '@themeply/core/dtcg'
+import { applyTheme, themeVars } from '@themeply/core/runtime'
+import { themeply } from '@themeply/vite'
 import { corpusCatalog } from './lib/corpus.mjs'
 import { warmMedianSync, warmMedianAsync, timeSync } from './lib/measure.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const warmIterations = Number(process.env.THEMEON_BENCH_WARM_ITERATIONS ?? '7')
+const warmIterations = Number(process.env.THEMEPLY_BENCH_WARM_ITERATIONS ?? '7')
 
 const LEGACY = Object.freeze({ aliases: 'legacy-v0' })
 
@@ -60,10 +60,10 @@ function measureDtcgRoundTrip(theme) {
 }
 
 async function measureVitePluginLoad(theme) {
-  const plugin = themeon({ theme })
+  const plugin = themeply({ theme })
   const load = plugin.load
-  if (typeof load !== 'function') throw new Error('themeon plugin missing load hook')
-  const id = '\0virtual:themeon.css'
+  if (typeof load !== 'function') throw new Error('themeply plugin missing load hook')
+  const id = '\0virtual:themeply.css'
   await load.call({ error() {} }, id)
   return warmMedianAsync(() => load.call({ error() {} }, id), warmIterations)
 }
@@ -113,7 +113,7 @@ async function main() {
   }
 
   const report = {
-    schema_version: 'themeon/benchmark-report/v1',
+    schema_version: 'themeply/benchmark-report/v1',
     recordedAt: new Date().toISOString(),
     nodeVersion: process.version,
     platform: process.platform,

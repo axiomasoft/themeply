@@ -15,9 +15,9 @@ if (!nodenextCell) throw new Error('ts-esm-nodenext cell missing from matrix.man
  * Proves the consumer gate fails when a packed export surface is broken (P2.3 Validation).
  */
 describe('consumer matrix gate self-check', () => {
-  test('broken @themeon/core export fails install or smoke', () => {
+  test('broken @themeply/core export fails install or smoke', () => {
     const packManifest = loadPackManifest(packDirFromEnv())
-    const core = packManifest.packages.find((p) => p.name === '@themeon/core')
+    const core = packManifest.packages.find((p) => p.name === '@themeply/core')
     if (!core) throw new Error('core pack missing')
 
     const tmp = mkdtempSync(join(packDirFromEnv(), 'gate-broken-'))
@@ -34,7 +34,7 @@ describe('consumer matrix gate self-check', () => {
       }
       writeFileSync(pkgJsonPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
-      const brokenTarball = join(tmp, 'themeon-core-broken.tgz')
+      const brokenTarball = join(tmp, 'themeply-core-broken.tgz')
       const pack = spawnSync('tar', ['-czf', brokenTarball, '-C', brokenDir, 'package'], {
         encoding: 'utf8',
       })
@@ -43,7 +43,7 @@ describe('consumer matrix gate self-check', () => {
       const result = runConsumerCell({
         cell: nodenextCell,
         packManifest,
-        tarballOverride: { packageName: '@themeon/core', tarballPath: brokenTarball },
+        tarballOverride: { packageName: '@themeply/core', tarballPath: brokenTarball },
       })
       expect(result.ok).toBe(false)
       expect(result.error).toBe('typecheck')

@@ -5,11 +5,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { SchemaOptions, SchemaResult } from './commands/schema'
 
 /**
- * `themeon schema` (P6.2): jiti-загрузка реального `theme.config.ts` на tmp-фикстуре →
+ * `themeply schema` (P6.2): jiti-загрузка реального `theme.config.ts` на tmp-фикстуре →
  * `resolveTheme`/`tenantThemeSchema` ядра → JSON Schema (+опц. файл `--out`). Тот же jiti-
  * харнесс, что `build.test.ts` (см. его docblock — обход двойного модульного графа Vitest/jiti).
  */
-const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -26,7 +26,7 @@ export default defineTheme({
 `
 
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
 })
 
 interface SchemaModule {

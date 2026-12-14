@@ -71,16 +71,16 @@ describe('checkHardcode', () => {
     expect(findings.filter((f) => f.message.startsWith('hardcoded color literal')).length).toBe(3)
   })
 
-  it('suppresses next declaration only with reasoned /* themeon-ignore: <reason> */', () => {
+  it('suppresses next declaration only with reasoned /* themeply-ignore: <reason> */', () => {
     const findings = checkHardcode([
       src([
         '.a {',
-        '  /* themeon-ignore: legacy hairline separator */',
+        '  /* themeply-ignore: legacy hairline separator */',
         '  color: #123456;',
-        '  border-color: #abcdef; /* themeon-ignore: inline exception */',
+        '  border-color: #abcdef; /* themeply-ignore: inline exception */',
         '}',
         '.b {',
-        '  /* themeon-ignore */',
+        '  /* themeply-ignore */',
         '  color: #654321;',
         '}',
       ].join('\n')),

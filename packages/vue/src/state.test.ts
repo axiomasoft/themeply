@@ -12,7 +12,7 @@
 import { createApp, defineComponent, h, onMounted } from 'vue'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createThemeState } from './state'
-import { themeonPlugin } from './plugin'
+import { themeplyPlugin } from './plugin'
 import { useTheme } from './use-theme'
 
 afterEach(() => {
@@ -28,7 +28,7 @@ describe('createThemeState — client-гейтинг в jsdom БЕЗ matchMedia-
     expect(state.system.value).toBe('light')
   })
 
-  test('app.use(themeonPlugin) + onMounted(init) монтируется чисто', () => {
+  test('app.use(themeplyPlugin) + onMounted(init) монтируется чисто', () => {
     // дословный сниппет из JSDoc `use-theme.ts:32-33`
     const App = defineComponent({
       setup() {
@@ -38,7 +38,7 @@ describe('createThemeState — client-гейтинг в jsdom БЕЗ matchMedia-
       },
     })
     const app = createApp(App)
-    app.use(themeonPlugin, { themes: ['light', 'dark'], storageKey: null })
+    app.use(themeplyPlugin, { themes: ['light', 'dark'], storageKey: null })
     const el = document.createElement('div')
     document.body.appendChild(el)
     expect(() => app.mount(el)).not.toThrow()
@@ -107,28 +107,28 @@ describe('createThemeState — с matchMedia-шимом (P-D49 живое сле
     }
   })
 
-  test('CSP-safe withoutTransition uses data-themeon-switching instead of injecting <style> (F12)', async () => {
+  test('CSP-safe withoutTransition uses data-themeply-switching instead of injecting <style> (F12)', async () => {
     const initialStyles = document.head.querySelectorAll('style').length
     const state = createThemeState({ themes: ['light', 'dark'], storageKey: null })
     state.init()
     state.set('dark')
 
     expect(document.head.querySelectorAll('style').length).toBe(initialStyles)
-    expect(document.documentElement.hasAttribute('data-themeon-switching')).toBe(true)
+    expect(document.documentElement.hasAttribute('data-themeply-switching')).toBe(true)
 
     await new Promise((r) => setTimeout(r, 130))
-    expect(document.documentElement.hasAttribute('data-themeon-switching')).toBe(false)
+    expect(document.documentElement.hasAttribute('data-themeply-switching')).toBe(false)
     state.dispose()
   })
 
   test('cross-tab storage event syncs preference without echoing back to localStorage', () => {
-    const state = createThemeState({ themes: ['light', 'dark'], storageKey: 'themeon-sync-test' })
+    const state = createThemeState({ themes: ['light', 'dark'], storageKey: 'themeply-sync-test' })
     state.init()
     expect(state.theme.value).toBe('light')
 
     window.dispatchEvent(
       new StorageEvent('storage', {
-        key: 'themeon-sync-test',
+        key: 'themeply-sync-test',
         newValue: 'dark',
       }),
     )

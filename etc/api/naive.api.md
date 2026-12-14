@@ -1,4 +1,4 @@
-# @themeon/naive
+# @themeply/naive
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -9,7 +9,7 @@
 ### File `dist/index.d.ts`
 
 ```dts
-import { ResolvedTheme } from "@themeon/core";
+import { ResolvedTheme } from "@themeply/core";
 import { GlobalThemeOverrides } from "naive-ui";
 
 //#region src/color.d.ts
@@ -31,7 +31,7 @@ interface DeriveInput {
   suppl?: string | undefined;
 }
 /**
- * Derives missing `*Hover`, `*Pressed`, and `*Suppl` colors consistent with ThemeOn's OKLCH scale.
+ * Derives missing `*Hover`, `*Pressed`, and `*Suppl` colors consistent with Themeply's OKLCH scale.
  */
 declare function deriveInteractionStates(i: DeriveInput): {
   hover: string;
@@ -57,25 +57,21 @@ interface ToNaiveOptions {
   appearance?: 'light' | 'dark' | undefined;
   /**
    * Behavior when a colour resolves to a non-literal value (`var()`, `color-mix()`, etc.).
-   * `'throw'` (default) throws `ThemeonError('BAD_COLOR')`; `'skip'` omits unparseable roles.
+   * `'throw'` (default) throws `ThemeplyError('BAD_COLOR')`; `'skip'` omits unparseable roles.
    */
   onInvalidColor?: 'throw' | 'skip' | undefined;
   /** Extra per-component / peers overrides, deep-merged over generated overrides. */
   overrides?: GlobalThemeOverrides | undefined;
 }
-/** @deprecated Use {@link ToNaiveOptions}. */
-type ToNativeOptions = ToNaiveOptions;
 /** Map of breakpoint name -> overrides patch applied when that breakpoint is active. */
 type BreakpointOverrides = Readonly<Record<string, GlobalThemeOverrides>>;
 //#endregion
-//#region src/to-native.d.ts
+//#region src/to-naive.d.ts
 /**
- * Builds Naive UI `GlobalThemeOverrides` from a resolved ThemeOn theme (prefix-agnostic).
+ * Builds Naive UI `GlobalThemeOverrides` from a resolved Themeply theme (prefix-agnostic).
  * Resolves roles via canonical token paths so custom CSS variable prefixes work identically.
  */
 declare function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides;
-/** @deprecated Use {@link toNaive}. */
-declare const toNative: typeof toNaive;
 //#endregion
 //#region src/responsive.d.ts
 /**
@@ -83,5 +79,5 @@ declare const toNative: typeof toNaive;
  */
 declare function resolveResponsiveOverrides(base: GlobalThemeOverrides, breakpointOverrides: BreakpointOverrides, activeBreakpoints: readonly string[]): GlobalThemeOverrides;
 //#endregion
-export { type BreakpointOverrides, type DeriveInput, type ToNaiveOptions, type ToNativeOptions, deriveInteractionStates, mergeOverrides, resolveResponsiveOverrides, toHex, toNaive, toNative };
+export { type BreakpointOverrides, type DeriveInput, type ToNaiveOptions, deriveInteractionStates, mergeOverrides, resolveResponsiveOverrides, toHex, toNaive };
 ```

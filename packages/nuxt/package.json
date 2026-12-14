@@ -1,7 +1,7 @@
 {
-  "name": "@themeon/nuxt",
+  "name": "@themeply/nuxt",
   "version": "0.0.0",
-  "description": "Nuxt module for ThemeOn: pushes the CSS foundation, auto-imports useTheme() and bootstraps theme state per request — zero manual wiring.",
+  "description": "Nuxt module for Themeply: pushes the CSS foundation, auto-imports useTheme() and bootstraps theme state per request — zero manual wiring.",
   "keywords": [
     "design-tokens",
     "theming",
@@ -10,16 +10,16 @@
     "dark-mode",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/nuxt"
   },
   "type": "module",
@@ -47,13 +47,13 @@
     "dev:prepare": "nuxt-module-build prepare",
     "prepack": "nuxt-module-build prepare && nuxt-module-build build",
     "typecheck": "nuxt-module-build prepare && tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/nuxt"
+    "test": "vitest run --root ../.. --project @themeply/nuxt"
   },
   "dependencies": {
     "@nuxt/kit": "catalog:",
-    "@themeon/core": "workspace:*",
-    "@themeon/css": "workspace:*",
-    "@themeon/vue": "workspace:*",
+    "@themeply/core": "workspace:*",
+    "@themeply/css": "workspace:*",
+    "@themeply/vue": "workspace:*",
     "jiti": "catalog:"
   },
   "peerDependencies": {

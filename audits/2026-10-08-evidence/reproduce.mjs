@@ -39,7 +39,7 @@ probe('validator-error-emits-css', () => {
   const out = compileTheme(theme, { extensions: [{
     name: 'audit-reject', version: '1', apiVersion: 1, stage: 'validate-output',
     capability: 'validator', cacheKey: 'v1', deterministic: true,
-    validate: () => [{ code: 'THEMEON_BAD_VALUE', severity: 'error', message: 'Rejected by validator' }],
+    validate: () => [{ code: 'THEMEPLY_BAD_VALUE', severity: 'error', message: 'Rejected by validator' }],
   }] })
   return { cssEmitted: out.css.length > 0, errors: out.diagnostics.filter(d => d.severity === 'error') }
 })
@@ -119,7 +119,7 @@ results.push({ id: 'debounce-unsettled-promise', result: { firstSettled, secondS
 probe('contrast-no-pairs', () => checkThemeContrast({ '--color-on-warning': '#ffff00', '--color-action-warning': '#ffff00' }))
 
 const { loadThemeConfig } = await jiti.import(fileURLToPath(new URL('../../packages/cli/src/load-theme.ts', import.meta.url)))
-const temporaryDirectory = mkdtempSync(join(tmpdir(), 'themeon-audit-reproduction-'))
+const temporaryDirectory = mkdtempSync(join(tmpdir(), 'themeply-audit-reproduction-'))
 try {
   const filename = join(temporaryDirectory, 'theme.config.ts')
   const coreEntry = fileURLToPath(new URL('../../packages/core/dist/index.js', import.meta.url))

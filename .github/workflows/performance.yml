@@ -39,16 +39,16 @@ jobs:
         run: |
           set -euo pipefail
           reference_commit=$(node -p "JSON.parse(require('fs').readFileSync('performance-baseline.json', 'utf8')).referenceCommit")
-          reference_dir="$RUNNER_TEMP/themeon-performance-reference"
+          reference_dir="$RUNNER_TEMP/themeply-performance-reference"
           git worktree add --detach "$reference_dir" "$reference_commit"
           cp -a benchmarks/. "$reference_dir/benchmarks/"
           cd "$reference_dir"
           pnpm install --frozen-lockfile
-          pnpm --filter @themeon/vite... build
+          pnpm --filter @themeply/vite... build
 
       - name: Same-runner performance and correctness gate
         run: |
-          node benchmarks/compare.mjs "$RUNNER_TEMP/themeon-performance-reference"
+          node benchmarks/compare.mjs "$RUNNER_TEMP/themeply-performance-reference"
           node scripts/check-performance-baseline.mjs --reference .tmp-performance-reference.json
 
       - name: Upload benchmark report

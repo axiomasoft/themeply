@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, test } from 'vitest'
 import type { ThemeName, ThemeNameOf, ThemePreference, UseThemeReturn } from './types'
 
-describe('ThemeonRegister (opt-in typed theme names)', () => {
+describe('ThemeplyRegister (opt-in typed theme names)', () => {
   test('without augmentation theme names stay plain strings (backward compatible)', () => {
     expectTypeOf<ThemeName>().toEqualTypeOf<string>()
     expectTypeOf<UseThemeReturn['set']>().parameter(0).toEqualTypeOf<string>()

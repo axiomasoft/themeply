@@ -5,24 +5,24 @@ import { describe, expect, test } from 'vitest'
 
 /**
  * T6 (findings/P8-nuxt-vue-runtime.md §5) — CI-гейт: реальный `vue-tsc` на СОБРАННОМ
- * `@themeon/vue/dist` (не `src` — аугментация обязана ПЕРЕЖИТЬ сборку tsdown, аудит #27).
+ * `@themeply/vue/dist` (не `src` — аугментация обязана ПЕРЕЖИТЬ сборку tsdown, аудит #27).
  * Требует `pnpm build` перед прогоном (`test:int` уже делает это, package.json).
  */
 const VUE_TSC = join(import.meta.dirname, '..', '..', 'node_modules', '.bin', 'vue-tsc')
 const FIXTURE = join(import.meta.dirname, '..', '..', 'fixtures', 'vue-consumer')
-const VUE_DIST_INDEX_DTS = join(import.meta.dirname, '..', '..', 'node_modules', '@themeon', 'vue', 'dist', 'index.d.ts')
+const VUE_DIST_INDEX_DTS = join(import.meta.dirname, '..', '..', 'node_modules', '@themeply', 'vue', 'dist', 'index.d.ts')
 const VUE_DIST_ANTI_FOUC_DTS = join(
   import.meta.dirname,
   '..',
   '..',
   'node_modules',
-  '@themeon',
+  '@themeply',
   'vue',
   'dist',
   'anti-fouc.d.ts',
 )
 
-describe('@themeon/vue: vue-tsc на реальном потребителе из dist', () => {
+describe('@themeply/vue: vue-tsc на реальном потребителе из dist', () => {
   test('dist/index.d.ts несёт аугментацию ComponentCustomProperties.$theme', () => {
     expect(readFileSync(VUE_DIST_INDEX_DTS, 'utf8')).toContain('ComponentCustomProperties')
   })

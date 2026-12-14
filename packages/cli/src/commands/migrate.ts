@@ -64,7 +64,7 @@ export const migrateCommand = defineCommand({
     },
     'ref-layer': {
       type: 'string',
-      description: 'Passed to the compiler resolve step (same as themeon build)',
+      description: 'Passed to the compiler resolve step (same as themeply build)',
     },
     aliases: {
       type: 'string',

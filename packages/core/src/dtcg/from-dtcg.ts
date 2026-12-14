@@ -3,7 +3,7 @@
  */
 
 import { defineThemeInternal } from '../define'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { compareCodeUnit, isTextStyleObject, isUnsafeKey } from '../internal/collections'
 import { walkTree } from '../internal/walk'
 import { attachDtcgData, extractNodeMetadata, metadataIdentityKey } from '../model/dtcg-metadata'
@@ -24,7 +24,7 @@ export interface FromDTCGOptions {
   base?: string | undefined
   /** Explicit map `themeName -> filename` in multi-file bundles. */
   themes?: Record<string, string> | undefined
-  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeonError('DTCG_PARSE')`). */
+  /** Empty import behavior: `'warn'` (default) or `'error'` (`ThemeplyError('DTCG_PARSE')`). */
   onEmpty?: 'warn' | 'error' | undefined
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined
@@ -98,7 +98,7 @@ function dtcgValueToRaw(
         return formatColor($value as unknown as DTCGColorValue)
       }
       if (typeof $value === 'string') return $value
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `color token "${path.join('.')}" has an unrecognized $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `color token "${path.join('.')}" has an unrecognized $value, skipped`, path)
       return undefined
     case 'dimension':
     case 'duration':
@@ -107,26 +107,26 @@ function dtcgValueToRaw(
         return `${d.value}${d.unit}`
       }
       if (typeof $value === 'string') return $value
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `${type} token "${path.join('.')}" has an unrecognized $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `${type} token "${path.join('.')}" has an unrecognized $value, skipped`, path)
       return undefined
     case 'number':
       if (typeof $value === 'number') return $value
       if (typeof $value === 'string' && $value.trim() !== '' && !Number.isNaN(Number($value))) return Number($value)
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `number token "${path.join('.')}" has a non-numeric $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `number token "${path.join('.')}" has a non-numeric $value, skipped`, path)
       return undefined
     case 'fontFamily':
       if (Array.isArray($value)) return $value.join(', ')
       if (typeof $value === 'string') return $value
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `fontFamily token "${path.join('.')}" has an unrecognized $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `fontFamily token "${path.join('.')}" has an unrecognized $value, skipped`, path)
       return undefined
     case 'fontWeight':
       if (typeof $value === 'number' || typeof $value === 'string') return $value
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `fontWeight token "${path.join('.')}" has an unrecognized $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `fontWeight token "${path.join('.')}" has an unrecognized $value, skipped`, path)
       return undefined
     case 'cubicBezier':
       if (Array.isArray($value) && $value.length === 4) return `cubic-bezier(${$value.join(', ')})`
       if (typeof $value === 'string') return $value
-      collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `cubicBezier token "${path.join('.')}" has an unrecognized $value, skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `cubicBezier token "${path.join('.')}" has an unrecognized $value, skipped`, path)
       return undefined
     case 'typography':
       return typographyToText($value, path, collector)
@@ -134,7 +134,7 @@ function dtcgValueToRaw(
     case 'gradient':
       if (typeof $value === 'string') return $value
       collector.push(
-        'THEMEON_DTCG_COMPOSITE_UNSUPPORTED',
+        'THEMEPLY_DTCG_COMPOSITE_UNSUPPORTED',
         `composite ${type} token "${path.join('.')}" is not supported structurally (v1), skipped`,
         path,
       )
@@ -142,14 +142,14 @@ function dtcgValueToRaw(
     default:
       if (type === undefined) {
         collector.push(
-          'THEMEON_DTCG_UNKNOWN_TYPE',
+          'THEMEPLY_DTCG_UNKNOWN_TYPE',
           `token "${path.join('.')}" has no resolvable $type (not set on the token nor inherited from a parent group, spec §5.2.2), skipped`,
           path,
         )
         return undefined
       }
       if (typeof $value === 'string' || typeof $value === 'number') return $value
-      collector.push('THEMEON_DTCG_UNKNOWN_TYPE', `token "${path.join('.')}" has unsupported $type "${type}", skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNKNOWN_TYPE', `token "${path.join('.')}" has unsupported $type "${type}", skipped`, path)
       return undefined
   }
 }
@@ -161,7 +161,7 @@ function typographyToText(
 ): TextStyleValue | undefined {
   const where = path.join('.')
   if (!isRecord($value)) {
-    collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `typography token "${where}" has an unrecognized $value, skipped`, path)
+    collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `typography token "${where}" has an unrecognized $value, skipped`, path)
     return undefined
   }
   const fs = $value.fontSize
@@ -173,7 +173,7 @@ function typographyToText(
     size = fs
   }
   if (size === undefined) {
-    collector.push('THEMEON_DTCG_UNRECOGNIZED_VALUE', `typography token "${where}" has no usable fontSize, skipped`, path)
+    collector.push('THEMEPLY_DTCG_UNRECOGNIZED_VALUE', `typography token "${where}" has no usable fontSize, skipped`, path)
     return undefined
   }
   const out: TextStyleValue = { size }
@@ -181,7 +181,7 @@ function typographyToText(
   for (const k of Object.keys($value)) {
     if (k !== 'fontSize' && k !== 'lineHeight') {
       collector.push(
-        'THEMEON_DTCG_TYPOGRAPHY_PARTIAL',
+        'THEMEPLY_DTCG_TYPOGRAPHY_PARTIAL',
         `typography field "${k}" at "${where}" is not supported (only fontSize/lineHeight), ignored`,
         path,
       )
@@ -193,17 +193,17 @@ function typographyToText(
 function extractBridgePath(node: Record<string, unknown>, fallbackPath: readonly string[]): readonly string[] {
   const ext = node.$extensions
   if (!isRecord(ext)) return fallbackPath
-  const themeon = ext['com.themeon']
-  if (!isRecord(themeon)) return fallbackPath
-  const rawPath = themeon.path
+  const themeply = ext['com.themeply']
+  if (!isRecord(themeply)) return fallbackPath
+  const rawPath = themeply.path
   if (!Array.isArray(rawPath) || rawPath.length === 0 || !rawPath.every((s): s is string => typeof s === 'string')) {
     return fallbackPath
   }
   for (const seg of rawPath) {
     if (isUnsafeKey(seg)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNSAFE_PATH',
-        `Token path segment "${seg}" in $extensions["com.themeon"].path is reserved and not allowed`,
+        `Token path segment "${seg}" in $extensions["com.themeply"].path is reserved and not allowed`,
         { path: rawPath },
       )
     }
@@ -213,7 +213,7 @@ function extractBridgePath(node: Record<string, unknown>, fallbackPath: readonly
 
 function hasThirdPartyExtensions(extensions: unknown): boolean {
   if (!isRecord(extensions)) return false
-  return Object.getOwnPropertyNames(extensions).some((k) => k !== 'com.themeon')
+  return Object.getOwnPropertyNames(extensions).some((k) => k !== 'com.themeply')
 }
 
 function extractDocumentBridges(
@@ -229,19 +229,19 @@ function extractDocumentBridges(
 
   const ext = (doc as Record<string, unknown>).$extensions
   if (!isRecord(ext)) return { entries, suppressedDtcgIds, schemes }
-  const themeon = ext['com.themeon']
-  if (!isRecord(themeon)) return { entries, suppressedDtcgIds, schemes }
+  const themeply = ext['com.themeply']
+  if (!isRecord(themeply)) return { entries, suppressedDtcgIds, schemes }
 
-  if (isRecord(themeon.schemes)) {
-    for (const name of Object.getOwnPropertyNames(themeon.schemes).sort(compareCodeUnit)) {
+  if (isRecord(themeply.schemes)) {
+    for (const name of Object.getOwnPropertyNames(themeply.schemes).sort(compareCodeUnit)) {
       if (isUnsafeKey(name)) continue
-      const val = themeon.schemes[name]
+      const val = themeply.schemes[name]
       if (val === 'light' || val === 'dark') schemes[name] = val
     }
   }
 
-  if (isRecord(themeon.unrepresentable)) {
-    for (const [bridgeKey, rawItem] of Object.entries(themeon.unrepresentable)) {
+  if (isRecord(themeply.unrepresentable)) {
+    for (const [bridgeKey, rawItem] of Object.entries(themeply.unrepresentable)) {
       if (!isRecord(rawItem)) continue
       const rawType = typeof rawItem.type === 'string' ? rawItem.type : undefined
       const mappedType = mapDtcgType(rawType)
@@ -251,9 +251,9 @@ function extractDocumentBridges(
           : bridgeKey.split('.')
       if (bridgePath.some(isUnsafeKey)) continue
       if (bridgePath.length < 2) {
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'DTCG_PARSE',
-          `Top-level token "${bridgePath[0] ?? ''}" without a group is not supported in ThemeOn`,
+          `Top-level token "${bridgePath[0] ?? ''}" without a group is not supported in Themeply`,
           { path: bridgePath },
         )
       }
@@ -304,9 +304,9 @@ function handleToken(
 ): void {
   const effectivePath = extractBridgePath(node, walkPath)
   if (effectivePath.length < 2) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'DTCG_PARSE',
-      `Top-level token "${effectivePath[0] ?? ''}" without a group is not supported in ThemeOn (path must contain [group, ...keys])`,
+      `Top-level token "${effectivePath[0] ?? ''}" without a group is not supported in Themeply (path must contain [group, ...keys])`,
       { path: effectivePath },
     )
   }
@@ -323,15 +323,15 @@ function handleToken(
 
   const walkId = canonicalId(walkPath)
   if (suppressedDtcgIds.has(walkId)) {
-    // Composite `text` decomposed primitives replaced by `com.themeon.unrepresentable` entry
+    // Composite `text` decomposed primitives replaced by `com.themeply.unrepresentable` entry
     return
   }
 
   if (node.$extensions !== undefined && hasThirdPartyExtensions(node.$extensions)) {
     collector.push(
-      'THEMEON_DTCG_EXTENSIONS_NOT_CARRIED',
+      'THEMEPLY_DTCG_EXTENSIONS_NOT_CARRIED',
       `token "${effectivePath.join('.')}" has $extensions which are not carried into the ThemeDefinition ` +
-        `(the ThemeOn model has no $extensions slot); reported here for round-trip awareness`,
+        `(the Themeply model has no $extensions slot); reported here for round-trip awareness`,
       effectivePath,
     )
   }
@@ -367,7 +367,7 @@ function handleToken(
       })
     } else {
       collector.push(
-        'THEMEON_DTCG_UNSUPPORTED_REF',
+        'THEMEPLY_DTCG_UNSUPPORTED_REF',
         `unsupported $ref "${String(ref)}" at "${effectivePath.join('.')}" (only "#/…/$value" pointers supported v1), skipped`,
         effectivePath,
       )
@@ -401,13 +401,13 @@ function walkDTCG(
     if (key.startsWith('$')) {
       if (key === '$root') {
         collector.push(
-          'THEMEON_DTCG_UNSUPPORTED_ROOT',
+          'THEMEPLY_DTCG_UNSUPPORTED_ROOT',
           `$root token at "${path.join('.') || '(root)'}" is not supported (v1), skipped`,
           path,
         )
       } else if (key === '$extends') {
         collector.push(
-          'THEMEON_DTCG_UNSUPPORTED_EXTENDS',
+          'THEMEPLY_DTCG_UNSUPPORTED_EXTENDS',
           `$extends at "${path.join('.') || '(root)'}" is not supported (v1), ignored`,
           path,
         )
@@ -415,18 +415,18 @@ function walkDTCG(
       continue
     }
     if (isUnsafeKey(key)) {
-      collector.push('THEMEON_DTCG_UNSAFE_KEY', `unsafe key "${key}" at "${path.join('.') || '(root)'}" skipped`, path)
+      collector.push('THEMEPLY_DTCG_UNSAFE_KEY', `unsafe key "${key}" at "${path.join('.') || '(root)'}" skipped`, path)
       continue
     }
     if (!isRecord(child)) {
-      collector.push('THEMEON_DTCG_UNEXPECTED_NODE', `unexpected non-object at "${[...path, key].join('.')}", skipped`, [...path, key])
+      collector.push('THEMEPLY_DTCG_UNEXPECTED_NODE', `unexpected non-object at "${[...path, key].join('.')}", skipped`, [...path, key])
       continue
     }
     const here = [...path, key]
     if (Object.hasOwn(child, '$value')) {
       const extraKeys = Object.keys(child).filter((k) => !k.startsWith('$'))
       if (extraKeys.length > 0) {
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'DTCG_PARSE',
           `token "${here.join('.')}" has "$value" alongside child key(s) ${extraKeys.join(', ')} — a token MUST NOT also be a group (spec §6.1)`,
           { path: here },
@@ -502,7 +502,7 @@ function detectDtcgAliasCycles(
       const loopAt = indexInTrail.get(curr.id)
       if (loopAt !== undefined) {
         const cycle = [...trail.slice(loopAt), curr]
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'CYCLE',
           `Circular token reference: ${cycle.map((n) => n.path.join('.')).join(' → ')}`,
           { path: cycle[0]!.path },
@@ -537,7 +537,7 @@ function buildTree(
         const targetDisplay = e.aliasSegments?.join('.') ?? ''
         if (reportUnresolved) {
           collector.push(
-            'THEMEON_DTCG_UNRESOLVED_ALIAS',
+            'THEMEPLY_DTCG_UNRESOLVED_ALIAS',
             `unresolved alias "{${targetDisplay}}" at "${e.path.join('.')}", kept as literal string`,
             e.path,
           )
@@ -631,14 +631,14 @@ function resolveRefDoc(
   const ref = isRecord(src) ? src.$ref : undefined
   if (typeof ref !== 'string') {
     collector.push(
-      'THEMEON_DTCG_BUNDLE_RESOLVER',
+      'THEMEPLY_DTCG_BUNDLE_RESOLVER',
       `resolver "${resolverName}" has a non-"$ref" source (inline sets are out of scope, v1), skipped`,
     )
     return {}
   }
   const name = ref.replace(/^\.\//, '')
   if (!Object.hasOwn(files, name)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'DTCG_PARSE',
       `resolver "${resolverName}" references "${ref}" which does not resolve to a bundle file`,
     )
@@ -660,7 +660,7 @@ function resolveFromResolverDoc(
       const sources = isRecord(setDef) ? setDef.sources : undefined
       if (!Array.isArray(sources)) {
         collector.push(
-          'THEMEON_DTCG_BUNDLE_RESOLVER',
+          'THEMEPLY_DTCG_BUNDLE_RESOLVER',
           `resolver "${resolverName}" set "${setName}" has no "sources" array, skipped (its tokens are dropped)`,
         )
         continue
@@ -674,7 +674,7 @@ function resolveFromResolverDoc(
     const modNames = Object.keys(d.modifiers)
     if (modNames.length > 1) {
       collector.push(
-        'THEMEON_DTCG_BUNDLE_RESOLVER',
+        'THEMEPLY_DTCG_BUNDLE_RESOLVER',
         `resolver "${resolverName}" has ${modNames.length} modifiers, only "${modNames[0]}" is used ` +
           `(resolver features beyond sets+1 modifier are ignored, out of scope v1)`,
       )
@@ -686,7 +686,7 @@ function resolveFromResolverDoc(
         if (isUnsafeKey(ctxName)) continue
         if (!Array.isArray(sources)) {
           collector.push(
-            'THEMEON_DTCG_BUNDLE_RESOLVER',
+            'THEMEPLY_DTCG_BUNDLE_RESOLVER',
             `resolver "${resolverName}" modifier context "${ctxName}" has a non-array "sources", skipped`,
           )
           continue
@@ -716,7 +716,7 @@ function resolveFromExplicitOptions(
   if (opts.base !== undefined) {
     if (!Object.hasOwn(candidates, opts.base)) {
       collector.push(
-        'THEMEON_DTCG_BUNDLE_RESOLVER',
+        'THEMEPLY_DTCG_BUNDLE_RESOLVER',
         `opts.base "${opts.base}" not found in bundle, using an empty base`,
       )
     } else {
@@ -730,7 +730,7 @@ function resolveFromExplicitOptions(
       const fileName = opts.themes[themeName]!
       if (!Object.hasOwn(candidates, fileName)) {
         collector.push(
-          'THEMEON_DTCG_BUNDLE_RESOLVER',
+          'THEMEPLY_DTCG_BUNDLE_RESOLVER',
           `opts.themes["${themeName}"] file "${fileName}" not found in bundle, skipped`,
         )
         continue
@@ -772,7 +772,7 @@ function resolveByHeuristic(
   }
   if (tieNames.length > 1) {
     collector.push(
-      'THEMEON_DTCG_BUNDLE_HEURISTIC',
+      'THEMEPLY_DTCG_BUNDLE_HEURISTIC',
       `bundle files ${tieNames.map((n) => `"${n}"`).join(', ')} tie for the most unique token paths — ` +
         `using "${baseName}" as the base (first in bundle order), ambiguous`,
     )
@@ -784,7 +784,7 @@ function resolveByHeuristic(
     if (name === baseName) continue
     const ids = idSets.get(name)!
     if (ids.size === 0) {
-      collector.push('THEMEON_DTCG_BUNDLE_HEURISTIC', `bundle file "${name}" has no recognizable tokens, skipped`)
+      collector.push('THEMEPLY_DTCG_BUNDLE_HEURISTIC', `bundle file "${name}" has no recognizable tokens, skipped`)
       continue
     }
     let isSubset = true
@@ -796,7 +796,7 @@ function resolveByHeuristic(
     }
     if (!isSubset) {
       collector.push(
-        'THEMEON_DTCG_BUNDLE_HEURISTIC',
+        'THEMEPLY_DTCG_BUNDLE_HEURISTIC',
         `bundle file "${name}" is neither the base (fewer unique paths than "${baseName}") nor a strict patch of it, skipped`,
       )
       continue
@@ -805,7 +805,7 @@ function resolveByHeuristic(
     if (isUnsafeKey(themeName)) continue
     if (Object.hasOwn(themeDocs, themeName)) {
       collector.push(
-        'THEMEON_DTCG_BUNDLE_HEURISTIC',
+        'THEMEPLY_DTCG_BUNDLE_HEURISTIC',
         `bundle file "${name}" normalizes to theme name "${themeName}", which collides with another bundle file already using it, skipped`,
       )
       continue
@@ -835,7 +835,7 @@ function resolveBundle(
   if (resolverEntries.length > 0) {
     if (resolverEntries.length > 1) {
       collector.push(
-        'THEMEON_DTCG_BUNDLE_RESOLVER',
+        'THEMEPLY_DTCG_BUNDLE_RESOLVER',
         `bundle has ${resolverEntries.length} resolver-like documents, using "${resolverEntries[0]![0]}" and ignoring the rest`,
       )
     }
@@ -937,7 +937,7 @@ export function fromDTCG(
         }
       } else {
         collector.push(
-          'THEMEON_DTCG_THEME_UNKNOWN_PATH',
+          'THEMEPLY_DTCG_THEME_UNKNOWN_PATH',
           `theme "${name}" patches unknown base path "${e.path.join('.')}", skipped`,
           e.path,
         )
@@ -1016,13 +1016,13 @@ export function fromDTCG(
 
   if (document.sysIds.length === 0) {
     const msg = `0 tokens parsed from ${fileCount} file(s): none matched base/theme detection`
-    if (opts.onEmpty === 'error') throw new ThemeonError('DTCG_PARSE', msg)
-    collector.push('THEMEON_DTCG_EMPTY_IMPORT', msg)
+    if (opts.onEmpty === 'error') throw new ThemeplyError('DTCG_PARSE', msg)
+    collector.push('THEMEPLY_DTCG_EMPTY_IMPORT', msg)
   }
 
   if (opts.allowLossy !== true && collector.diagnostics.some((d) => isLossyDtcgDiagnostic(d.code))) {
     const lossy = collector.diagnostics.filter((d) => isLossyDtcgDiagnostic(d.code))
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'DTCG_LOSSY_IMPORT',
       `DTCG import would lose interchange data (${lossy.length} lossy diagnostic(s)); pass allowLossy: true to proceed. First: ${lossy[0]!.message}`,
     )

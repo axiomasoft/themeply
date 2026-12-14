@@ -2,7 +2,7 @@
  * grid.css — авто-сетка карточек (D9, RAM-idiom auto-fit/minmax).
  * Приватный примитив-файл (не entry) — см. пояснение в `container.css`.
  */
-@layer themeon.composition {
+@layer themeply.composition {
   .grid {
     display: grid;
     gap: var(--grid-gap, var(--spacing-md, 1rem));

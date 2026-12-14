@@ -6,11 +6,11 @@ import { packConsumerTarballs, writePackManifest } from '../../scripts/pack-cons
 let createdPackDir: string | undefined
 
 export async function setup() {
-  const packDir = mkdtempSync(join(tmpdir(), 'themeon-consumer-packs-'))
+  const packDir = mkdtempSync(join(tmpdir(), 'themeply-consumer-packs-'))
   createdPackDir = packDir
   const packages = packConsumerTarballs(packDir)
   writePackManifest(packDir, packages)
-  process.env.THEMEON_CONSUMER_PACK_DIR = packDir
+  process.env.THEMEPLY_CONSUMER_PACK_DIR = packDir
 }
 
 export async function teardown() {

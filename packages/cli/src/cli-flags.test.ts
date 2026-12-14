@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeonError } from '@themeon/core'
+import { ThemeplyError } from '@themeply/core'
 import {
   EXIT_CLI_ERROR,
   emitCliError,
@@ -36,7 +36,7 @@ describe('cli-flags helpers', () => {
     })
     try {
       emitCliError(
-        new ThemeonError('BAD_VALUE', 'Invalid prefix'),
+        new ThemeplyError('BAD_VALUE', 'Invalid prefix'),
         'json',
       )
       writeStdout('')

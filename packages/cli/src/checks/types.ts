@@ -1,5 +1,5 @@
 /**
- * `themeon check` (P4.5) — общие типы трёх линтеров (token-coverage / APCA-contrast /
+ * `themeply check` (P4.5) — общие типы трёх линтеров (token-coverage / APCA-contrast /
  * hardcode). `Finding` — единый формат находки, печатается CLI-раннером и проверяется тестами
  * буквально (уровень/правило/сообщение/файл:строка).
  */

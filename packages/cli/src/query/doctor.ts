@@ -1,4 +1,4 @@
-import { aggregateDiagnostics, diagnosticsFromGraphIssues, graphHasBlockingIssue } from '@themeon/core/compiler'
+import { aggregateDiagnostics, diagnosticsFromGraphIssues, graphHasBlockingIssue } from '@themeply/core/compiler'
 import type { DoctorCheck, DoctorPayload } from './semantic-types'
 import { CLI_SEMANTIC_SCHEMA_VERSION } from './semantic-types'
 import type { QueryContext } from './context'

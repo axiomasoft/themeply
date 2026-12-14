@@ -1,7 +1,7 @@
-# @themeon/naive
+# @themeply/naive
 
-Naive UI adapter for ThemeOn: `toNaive(resolved)` (with deprecated `toNative` alias) builds a Naive UI `GlobalThemeOverrides`
-object from a resolved ThemeOn theme — feed it straight into `<NConfigProvider
+Naive UI adapter for Themeply: `toNaive(resolved)` builds a Naive UI `GlobalThemeOverrides`
+object from a resolved Themeply theme — feed it straight into `<NConfigProvider
 :theme-overrides>`.
 
 ## Why a JS bridge, not CSS vars
@@ -9,7 +9,7 @@ object from a resolved ThemeOn theme — feed it straight into `<NConfigProvider
 Naive UI does not read CSS custom properties for its theming (a CSS-var input was rejected
 upstream, naive-ui#4515) — the only supported channel is a JS `GlobalThemeOverrides` object
 passed to `<NConfigProvider>`. `toNaive` builds that object from the same resolved theme
-`@themeon/tailwind` and `serializeThemeCss` consume, so all three stay in sync with a single
+`@themeply/tailwind` and `serializeThemeCss` consume, so all three stay in sync with a single
 source of truth.
 
 ## Colours are hex/rgba, not oklch
@@ -23,13 +23,13 @@ does not define them explicitly — an explicit role (`--color-action-primary-ho
 byte-for-byte over the derived value.
 
 The derivation follows the theme's own scale rather than a fixed shift: `hover = base +
-Δ(appearance)`, where `Δ` is `STEP10_DELTA` from `@themeon/colors` (the same step 9→10
+Δ(appearance)`, where `Δ` is `STEP10_DELTA` from `@themeply/colors` (the same step 9→10
 lightness delta the colour scale itself uses — light themes get a darker hover, dark themes a
 lighter one, matching Radix step 10). `pressed`, absent an explicit role, extrapolates the
 `base → hover` vector one more step (`k=2`) in OKLCH — this works for any theme's scale, not
 just Radix-shaped ones, because the direction comes from the vector itself. `suppl`, absent an
 explicit role, is `base` unchanged: Naive's own dark-theme `*ColorSuppl` sits in roughly the
-same lightness band ThemeOn's solid accent already occupies, so no shift is needed.
+same lightness band Themeply's solid accent already occupies, so no shift is needed.
 
 ## Literals, not `var()` — and fail-loud on the rest
 
@@ -37,7 +37,7 @@ same lightness band ThemeOn's solid accent already occupies, so no shift is need
 collapsed literal), never from `resolved.vars` — the latter is CSS-emit transport and carries
 `var(--ref)` chains at the default `refLayer`. A colour role that still resolves to something
 `colorjs.io`/seemly cannot parse (`var()`, `color-mix()`, `light-dark()`, relative-color syntax,
-`currentColor`, `calc()`, …) makes `toNaive()` throw `ThemeonError('BAD_COLOR')` listing every
+`currentColor`, `calc()`, …) makes `toNaive()` throw `ThemeplyError('BAD_COLOR')` listing every
 offending role, unless you pass `{ onInvalidColor: 'skip' }` — then the role is simply omitted
 and Naive keeps its own stock value (same tolerance as a partial theme).
 
@@ -45,7 +45,7 @@ and Naive keeps its own stock value (same tolerance as a partial theme).
 
 Naive's `common.baseColor` (`#FFF`/`#000`) is simultaneously the canvas extreme, the
 `composite()` fallback surface, and — in dark — the stock text colour on every solid-coloured
-component. ThemeOn's solid accent (Radix step 9) keeps roughly the same lightness in both
+component. Themeply's solid accent (Radix step 9) keeps roughly the same lightness in both
 themes, so there is no single `baseColor` substitute that works for both roles at once. This
 adapter therefore leaves `common.baseColor` untouched and instead paints ink onto each
 component that actually uses it: `Button.textColor{,Hover,Pressed,Focus,Disabled}{Primary,
@@ -60,7 +60,7 @@ A handful of ink targets (`Radio.buttonTextColorActive`, `FloatButton.textColorP
 `Switch.iconColor`) only apply in dark — Naive's own light-mode stock values for these are
 already correct. `toNaive` picks the branch from `opts.appearance`, falling back to
 `resolved.schemes[opts.theme]`, falling back to `'light'`. The `schemes` fallback only resolves
-to `'dark'` when the theme key is literally named `'dark'` (ThemeOn's naming convention) — if
+to `'dark'` when the theme key is literally named `'dark'` (Themeply's naming convention) — if
 your dark theme has a different key (e.g. `'night'`), pass `{ appearance: 'dark' }` explicitly,
 or those three overrides silently stay on their (wrong) light-mode ink.
 
@@ -70,8 +70,8 @@ or those three overrides silently stay on their (wrong) light-mode ink.
 <script setup lang="ts">
 import { computed } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { toNaive } from '@themeon/naive'
-import { useTheme } from '@themeon/vue'
+import { toNaive } from '@themeply/naive'
+import { useTheme } from '@themeply/vue'
 import { resolved } from './theme' // resolveTheme(defineTheme(...)) at build/import time
 
 const { theme, isDark } = useTheme()
@@ -88,7 +88,7 @@ const overrides = computed(() => toNaive(resolved, { theme: theme.value }))
 ## API
 
 ```ts
-export interface ToNativeOptions {
+export interface ToNaiveOptions {
   /** Theme key in resolved.themes to overlay onto the base; omitted → base (:root) values. */
   theme?: string
   /**
@@ -105,13 +105,10 @@ export interface ToNativeOptions {
   overrides?: GlobalThemeOverrides
 }
 
-export type ToNaiveOptions = ToNativeOptions
 export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides
-/** @deprecated Use `toNaive`. */
-export const toNative = toNaive
 ```
 
-`toNaive` fills Naive's `common` overrides from a fixed ThemeOn-role → Naive-key map (primary
+`toNaive` fills Naive's `common` overrides from a fixed Themeply-role → Naive-key map (primary
 action colour, backgrounds, text, borders, radii, shadows, font family/sizes — see the mapping
 table below), converts every colour through `toHex`, and derives any missing
 `*Hover`/`*Pressed`/`*Suppl` suffix. Pass `opts.overrides` for anything this package does not
@@ -120,7 +117,7 @@ intentionally **not** hardcoded here; it is your theme's concern, deep-merged on
 
 ### Mapping table (default-theme roles → Naive `common`)
 
-| ThemeOn var | Naive key(s) |
+| Themeply var | Naive key(s) |
 |:--|:--|
 | `--color-action-primary` | `primaryColor` |
 | `--color-action-primary-hover/-pressed/-suppl` | `primaryColorHover`/`primaryColorPressed`/`primaryColorSuppl` (derived if absent — see above) |
@@ -179,6 +176,6 @@ const overrides = computed(() =>
 
 ## Naming
 
-`toNaive` does not name anything — every ThemeOn var it reads comes straight out of
-`ResolvedTheme` (ThemeOn's single naming engine, applied once in the resolver). This package
+`toNaive` does not name anything — every Themeply var it reads comes straight out of
+`ResolvedTheme` (Themeply's single naming engine, applied once in the resolver). This package
 only maps and converts; there is no second kebab/namespace transform here.

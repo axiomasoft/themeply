@@ -101,41 +101,41 @@
     "totalAdvisoryRecords": 80
   },
   "registry": {
-    "@themeon/core": 404,
-    "@themeon/css": 404,
-    "@themeon/colors": 404,
-    "@themeon/vue": 404,
-    "@themeon/nuxt": 404,
-    "@themeon/vite": 404,
-    "@themeon/naive": 404,
-    "@themeon/tailwind": 404,
-    "@themeon/cli": 404
+    "@themeply/core": 404,
+    "@themeply/css": 404,
+    "@themeply/colors": 404,
+    "@themeply/vue": 404,
+    "@themeply/nuxt": 404,
+    "@themeply/vite": 404,
+    "@themeply/naive": 404,
+    "@themeply/tailwind": 404,
+    "@themeply/cli": 404
   },
   "remote": {
     "ci": {
       "conclusion": "success",
-      "url": "https://github.com/axiomasoft/themeon/actions/runs/37506474903"
+      "url": "https://github.com/axiomasoft/themeply/actions/runs/37506474903"
     },
     "release": {
       "conclusion": "success",
-      "url": "https://github.com/axiomasoft/themeon/actions/runs/37506474923",
+      "url": "https://github.com/axiomasoft/themeply/actions/runs/37506474923",
       "publicationConfirmed": false
     },
     "browser": {
       "conclusion": "success",
-      "url": "https://github.com/axiomasoft/themeon/actions/runs/37622916223"
+      "url": "https://github.com/axiomasoft/themeply/actions/runs/37622916223"
     },
     "docs": {
       "conclusion": "failure",
-      "url": "https://github.com/axiomasoft/themeon/actions/runs/37506474466",
+      "url": "https://github.com/axiomasoft/themeply/actions/runs/37506474466",
       "build": "success",
       "deploy": "failure",
       "deployStatus": 404
     },
     "pagesAPIStatus": 404,
     "docsSites": {
-      "https://axioma-studio.github.io/themeon/": 404,
-      "https://axiomasoft.github.io/themeon/": 404
+      "https://axioma-studio.github.io/themeply/": 404,
+      "https://axiomasoft.github.io/themeply/": 404
     },
     "releaseEnvironment": {
       "protection_rules": [],

@@ -1,7 +1,7 @@
 /**
  * Микро-парсер цвета для DTCG-моста (P1.7, P-D11; каноны 2025.10 — P8.11
  * `findings/P8-dtcg-2025-10-canon.md` §3/§4). Zero deps — никакого culori/colord (полный
- * color-инжиниринг живёт в `@themeon/colors`, P2). Покрывает все 14 colorSpace DTCG Color
+ * color-инжиниринг живёт в `@themeply/colors`, P2). Покрывает все 14 colorSpace DTCG Color
  * Module 2025.10 без конверсии (нотация ↔ colorSpace 1:1): hex/`rgb()` → `srgb`, `oklch()`,
  * `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `color(<space> …)`, именованные CSS-цвета.
  * Непарсибельное (`var()`, `color-mix()`, неизвестное имя) → `null`, потребитель оставляет

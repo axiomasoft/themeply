@@ -41,7 +41,7 @@ test('computeMutationMetrics returns null MSI on zero eligible mutants', () => {
 
 test('gate passes valid fixture and fails on impossible floor, missing report, or zero denominator', () => {
   const baseline = JSON.parse(readFileSync(trackedBaselinePath, 'utf8'))
-  const tmp = mkdtempSync(join(tmpdir(), 'themeon-mut-self-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'themeply-mut-self-'))
   try {
     const reportPath = join(tmp, 'report.json')
     writeFileSync(reportPath, JSON.stringify(syntheticReport()))

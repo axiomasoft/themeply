@@ -1,4 +1,4 @@
-# @themeon/cli
+# @themeply/cli
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -9,9 +9,9 @@
 ### File `dist/index.d.ts`
 
 ```dts
-import { ThemeDefinition } from "@themeon/core/authoring";
-import { Diagnostic, ResolvedTheme } from "@themeon/core";
-import { JsonSchema } from "@themeon/core/tenant";
+import { ThemeDefinition } from "@themeply/core/authoring";
+import { Diagnostic, ResolvedTheme } from "@themeply/core";
+import { JsonSchema } from "@themeply/core/tenant";
 
 //#region src/commands/init.d.ts
 interface InitOptions {
@@ -50,7 +50,7 @@ declare function runBuild(opts: BuildOptions): Promise<BuildResult>;
 //#endregion
 //#region src/checks/types.d.ts
 /**
- * `themeon check` (P4.5) — общие типы трёх линтеров (token-coverage / APCA-contrast /
+ * `themeply check` (P4.5) — общие типы трёх линтеров (token-coverage / APCA-contrast /
  * hardcode). `Finding` — единый формат находки, печатается CLI-раннером и проверяется тестами
  * буквально (уровень/правило/сообщение/файл:строка).
  */
@@ -203,7 +203,7 @@ declare function runMigrate(opts: MigrateOptions): Promise<{
 /**
  * Loads a `theme.config.ts` at `absPath` using a fresh config-relative jiti instance
  * (`moduleCache: false`) so edited configs always reload cleanly and relative imports resolve
- * from the config directory while keeping native ESM resolution for `@themeon/*` packages.
+ * from the config directory while keeping native ESM resolution for `@themeply/*` packages.
  */
 declare function loadThemeConfig(absPath: string): Promise<ThemeDefinition>;
 //#endregion

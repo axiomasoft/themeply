@@ -2,7 +2,7 @@
  * `tenantThemeSchema` (P6.2) — JSON Schema draft 2020-12 для sys-слоя патча тенанта, ВНЕШНИЙ
  * контракт (PHP/Flex*-сервер валидирует tenant-ввод ДО вызова `applyThemePatch`/
  * `serializeThemePatch`, P6.1 — defense-in-depth, ядро ревалидирует независимо). Схема — ДАННЫЕ
- * (plain object), не тянет ajv/json-schema-либу (`@themeon/core` остаётся zero-dep, D12).
+ * (plain object), не тянет ajv/json-schema-либу (`@themeply/core` остаётся zero-dep, D12).
  *
  * ЕДИНЫЙ источник `pattern`/allowed-типов — `patch-grammar.ts` (P6.1): хардкодить регэксп
  * здесь ВТОРОЙ раз запрещено, anti-drift тест (`schema.test.ts`) ловит расхождение схема↔ядро

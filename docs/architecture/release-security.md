@@ -37,7 +37,7 @@ Local equivalent of the reusable verify path:
 
 ```bash
 pnpm build && pnpm lint && pnpm typecheck && pnpm test && pnpm test:int && pnpm check:pack
-mkdir -p /tmp/themeon-pack-inspect && rm -f /tmp/themeon-pack-inspect/*.tgz && pnpm -r --filter "./packages/*" pack --pack-destination /tmp/themeon-pack-inspect
+mkdir -p /tmp/themeply-pack-inspect && rm -f /tmp/themeply-pack-inspect/*.tgz && pnpm -r --filter "./packages/*" pack --pack-destination /tmp/themeply-pack-inspect
 ```
 
 `pnpm test:int:slow` remains the explicit slow lane.
@@ -81,7 +81,7 @@ version bump, tag, or package publish.
 
 ### 1. GitHub environment `release`
 
-Create environment `release` on `axiomasoft/themeon` with:
+Create environment `release` on `axiomasoft/themeply` with:
 
 - required reviewers (repository owner)
 - deployment branches limited to `main`
@@ -90,10 +90,10 @@ Create environment `release` on `axiomasoft/themeon` with:
 The workflow already references `environment: release`. GitHub currently has only
 `github-pages`. An unprotected auto-created environment is not this control.
 
-Evidence without a publish: `gh api repos/axiomasoft/themeon/environments/release`
+Evidence without a publish: `gh api repos/axiomasoft/themeply/environments/release`
 shows protection rules and a `main`-only branch policy.
 
-### 2. npm trusted publisher for every `@themeon/*` package
+### 2. npm trusted publisher for every `@themeply/*` package
 
 On npmjs.com, for each public package (`core`, `cli`, `css`, `colors`, `vite`,
 `vue`, `nuxt`, `tailwind`, `naive`), add GitHub Actions trusted publisher:
@@ -101,7 +101,7 @@ On npmjs.com, for each public package (`core`, `cli`, `css`, `colors`, `vite`,
 | Field | Value |
 |:--|:--|
 | Organization or user | `axiomasoft` |
-| Repository | `themeon` |
+| Repository | `themeply` |
 | Workflow filename | `release.yml` |
 | Environment name | `release` |
 | Allowed actions | include `npm publish` (Changesets calls it) |

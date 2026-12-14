@@ -1,5 +1,5 @@
 /**
- * `@themeon/tailwind` — public entry `.`.
+ * `@themeply/tailwind` — public entry `.`.
  *
  * Re-exports only. Public surface is frozen by `api.test.ts`.
  */

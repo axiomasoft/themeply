@@ -13,7 +13,7 @@ import type { Token } from './types'
 // заводит именованную переменную `--spacing-1.5` — дробные утилиты выводятся из скаляра
 // `--spacing` через calc() (`--spacing()`-функция, `calc(var(--spacing) * 1.5)`).
 // Источник: https://tailwindcss.com/docs/theme + https://tailwindcss.com/docs/functions-and-directives.
-// Канонической var-формы дроби у Tailwind нет → ThemeOn фиксирует '1-5' (точка невалидна как
+// Канонической var-формы дроби у Tailwind нет → Themeply фиксирует '1-5' (точка невалидна как
 // dashed-ident без экранирования); выбор закреплён тестом ниже (['space','1.5'] → --spacing-1-5).
 
 describe('kebabSegment — правила цифр и camelCase', () => {
@@ -86,7 +86,7 @@ describe('cssVar — типизированная var()-ссылка на Token'
 })
 
 describe('NAMESPACE_TABLE — единственный источник соответствия групп', () => {
-  test('ключевые каноны Tailwind + расширения ThemeOn', () => {
+  test('ключевые каноны Tailwind + расширения Themeply', () => {
     expect(NAMESPACE_TABLE.space).toBe('spacing')
     expect(NAMESPACE_TABLE.fontWeight).toBe('font-weight')
     expect(NAMESPACE_TABLE.color).toBe('color')

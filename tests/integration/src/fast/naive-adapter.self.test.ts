@@ -5,9 +5,9 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { changeColor } from 'seemly'
 import Color from 'colorjs.io'
-import { defineTheme, resolveTheme } from '@themeon/core'
-import { contrastAPCA } from '@themeon/colors'
-import { toHex, toNative } from '@themeon/naive'
+import { defineTheme, resolveTheme } from '@themeply/core'
+import { contrastAPCA } from '@themeply/colors'
+import { toHex, toNaive } from '@themeply/naive'
 
 import { alertLight } from 'naive-ui/es/alert/styles/index'
 import { buttonDark, buttonLight } from 'naive-ui/es/button/styles/index'
@@ -15,7 +15,7 @@ import { checkboxDark, checkboxLight } from 'naive-ui/es/checkbox/styles/index'
 import { commonDark, commonLight } from 'naive-ui/es/_styles/common/index'
 
 /**
- * `@themeon/naive` — реальная труба (P8.8, Blocker #2/#3 + новые находки §4.1/§4.2,
+ * `@themeply/naive` — реальная труба (P8.8, Blocker #2/#3 + новые находки §4.1/§4.2,
  * findings/P8-naive-color-canon.md §6). Настоящий naive-ui 2.44.1 + seemly 0.3.10: вход
  * строится ТОЛЬКО через `resolveTheme(theme)` с дефолтным `refLayer` (README-quickstart),
  * не самодельной `vars`-фикстурой — ровно эта дыра пропустила Blocker #2 мимо старых юнит-
@@ -31,7 +31,7 @@ function oklchL(hex: string): number {
   return new Color(hex).to('oklch').oklch.l as number
 }
 
-// Литералы — те же, что реальная дефолт-тема `@themeon/css` резолвит в `dist/tokens.css`
+// Литералы — те же, что реальная дефолт-тема `@themeply/css` резолвит в `dist/tokens.css`
 // (accent-9/10/11, neutral-шкала); `status.*` дефолт-тема не несёт (P8.7) — добавлены здесь,
 // чтобы упражнять STATUS_INK_SOURCES для success/error/info (warning — Pending Work, §4.2
 // «жёлтая полоса», не покрыта этим фикстуром намеренно: L подобрана так, чтобы не попасть в
@@ -135,10 +135,10 @@ function naiveStyleDirs(): string[] {
 
 const STYLE_DIRS = naiveStyleDirs()
 
-describe('@themeon/naive — toNative(resolveTheme(theme)) через настоящий naive-ui 2.44.1', () => {
+describe('@themeply/naive — toNaive(resolveTheme(theme)) через настоящий naive-ui 2.44.1', () => {
   test('T1: каждое цветовое значение common — валидный hex, ни одной var(-строки', () => {
     const resolved = resolveTheme(fixtureTheme())
-    const out = toNative(resolved) as unknown as { common: Record<string, unknown> }
+    const out = toNaive(resolved) as unknown as { common: Record<string, unknown> }
     for (const [key, value] of Object.entries(out.common)) {
       if (typeof value !== 'string') continue
       if (!/color$/i.test(key)) continue
@@ -149,8 +149,8 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
 
   test('T2: self() ВСЕХ компонентных тем naive-ui (light+dark) — ноль throw (Rule 4: 81/78)', async () => {
     const resolved = resolveTheme(fixtureTheme())
-    const outLight = toNative(resolved) as unknown as { common: Record<string, unknown> }
-    const outDark = toNative(resolved, { theme: 'dark' }) as unknown as { common: Record<string, unknown> }
+    const outLight = toNaive(resolved) as unknown as { common: Record<string, unknown> }
+    const outDark = toNaive(resolved, { theme: 'dark' }) as unknown as { common: Record<string, unknown> }
     const mLight = merged(commonLight, outLight)
     const mDark = merged(commonDark, outDark)
 
@@ -180,32 +180,32 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
   })
 
   test('T3: changeColor(out.common.primaryColor, {alpha:.5}) — не бросает (прямой контракт seemly)', () => {
-    const out = toNative(resolveTheme(fixtureTheme())) as unknown as { common: { primaryColor: string } }
+    const out = toNaive(resolveTheme(fixtureTheme())) as unknown as { common: { primaryColor: string } }
     expect(() => changeColor(out.common.primaryColor, { alpha: 0.5 })).not.toThrow()
   })
 
-  test('T4: непарсибельная роль → ThemeonError(BAD_COLOR) с именем var; onInvalidColor:"skip" — не бросает, ключ отсутствует', () => {
+  test('T4: непарсибельная роль → ThemeplyError(BAD_COLOR) с именем var; onInvalidColor:"skip" — не бросает, ключ отсутствует', () => {
     const theme = defineTheme({
       base: { color: { action: { primary: 'oklch(0.5 0.15 155)' }, bg: { page: 'color-mix(in oklch, red, blue)' } } },
     })
     const resolved = resolveTheme(theme)
     let thrown: unknown
     try {
-      toNative(resolved)
+      toNaive(resolved)
     } catch (e) {
       thrown = e
     }
     expect((thrown as { code?: string } | undefined)?.code).toBe('BAD_COLOR')
     expect((thrown as Error).message).toContain('--color-bg-page')
 
-    const skipped = toNative(resolved, { onInvalidColor: 'skip' }) as unknown as { common: Record<string, unknown> }
+    const skipped = toNaive(resolved, { onInvalidColor: 'skip' }) as unknown as { common: Record<string, unknown> }
     expect(skipped.common.bodyColor).toBeUndefined()
     expect(skipped.common.primaryColor).toMatch(HEX_RE)
   })
 
   test('T5: Blocker #3 — Button.textColorPrimary (наш INK-оверрайд) красится --color-on-primary, APCA ≥ 60 против colorPrimary (было 32.7)', () => {
     const resolved = resolveTheme(fixtureTheme())
-    const outDark = toNative(resolved, { theme: 'dark' }) as unknown as {
+    const outDark = toNaive(resolved, { theme: 'dark' }) as unknown as {
       common: Record<string, unknown>
       Button?: Record<string, string>
     }
@@ -220,7 +220,7 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
 
   test('T6: common.baseColor не мапится — канва/composite-подложка Naive целы', () => {
     const resolved = resolveTheme(fixtureTheme())
-    const outLight = toNative(resolved) as unknown as { common: Record<string, string> }
+    const outLight = toNaive(resolved) as unknown as { common: Record<string, string> }
     expect(outLight.common.baseColor).toBeUndefined()
 
     const mergedLight = merged(commonLight, outLight)
@@ -243,7 +243,7 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
       [undefined, commonLight, buttonLight, checkboxLight, 'light'],
       ['dark', commonDark, buttonDark, checkboxDark, 'dark'],
     ] as const) {
-      const out = toNative(resolved, { theme }) as unknown as {
+      const out = toNaive(resolved, { theme }) as unknown as {
         common: Record<string, string>
         Button?: Record<string, string>
         Checkbox?: Record<string, string>
@@ -265,7 +265,7 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
   test('T8: ΔL(primaryColorHover, primaryColorPressed) ≥ 0.03 в обеих темах (различимость, было 0.007; путь с явным theme-hover → экстраполяция base→hover, см. T8b для чистой деривации)', () => {
     const resolved = resolveTheme(fixtureTheme())
     for (const theme of [undefined, 'dark'] as const) {
-      const out = toNative(resolved, { theme }) as unknown as {
+      const out = toNaive(resolved, { theme }) as unknown as {
         common: { primaryColor: string; primaryColorHover: string; primaryColorPressed: string }
       }
       const { primaryColor, primaryColorHover, primaryColorPressed } = out.common
@@ -287,7 +287,7 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
     // seed'ах — не маскируем клэмпом/хардкодом второй дельты, фиксируем честным порогом).
     const resolved = resolveTheme(fixtureTheme())
     for (const [theme, floor] of [[undefined, 0.02] /* light */, ['dark', 0.03] /* dark: d10=+0.041, запас есть */] as const) {
-      const out = toNative(resolved, { theme }) as unknown as {
+      const out = toNaive(resolved, { theme }) as unknown as {
         common: { successColor: string; successColorHover: string; successColorPressed: string }
       }
       const { successColor, successColorHover, successColorPressed } = out.common
@@ -300,7 +300,7 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
 
   test('T9: primaryColorSuppl = primaryColor (identity); alertDark.self(merged).colorInfo — валидный rgba (seemly не бросил)', () => {
     const resolved = resolveTheme(fixtureTheme())
-    const outDark = toNative(resolved, { theme: 'dark' }) as unknown as {
+    const outDark = toNaive(resolved, { theme: 'dark' }) as unknown as {
       common: { primaryColor: string; primaryColorSuppl: string }
     }
     expect(outDark.common.primaryColorSuppl).toBe(outDark.common.primaryColor)
@@ -319,13 +319,13 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
       },
     })
     const resolved = resolveTheme(theme)
-    const out = toNative(resolved) as unknown as { common: { primaryColorPressed: string } }
+    const out = toNaive(resolved) as unknown as { common: { primaryColorPressed: string } }
     expect(out.common.primaryColorPressed).toBe(toHex('oklch(0.40 0.10 150)'))
   })
 
   test('T11: dark — меню/канва: ACCENT-INK Menu.itemTextColorActive на bodyColor ≥ 60 (было 30.8, §4.1)', () => {
     const resolved = resolveTheme(fixtureTheme())
-    const outDark = toNative(resolved, { theme: 'dark' }) as unknown as {
+    const outDark = toNaive(resolved, { theme: 'dark' }) as unknown as {
       common: Record<string, string>
       Menu?: Record<string, string>
     }
@@ -334,16 +334,16 @@ describe('@themeon/naive — toNative(resolveTheme(theme)) через насто
     expect(Math.abs(contrastAPCA(ink!, outDark.common.bodyColor!))).toBeGreaterThanOrEqual(60)
   })
 
-  test('T12: паритет каналов — выход toNative не зависит от refLayer (корень Blocker #2)', () => {
+  test('T12: паритет каналов — выход toNaive не зависит от refLayer (корень Blocker #2)', () => {
     const theme = fixtureTheme()
-    const referenced = toNative(resolveTheme(theme, { refLayer: 'referenced' }))
-    const all = toNative(resolveTheme(theme, { refLayer: 'all' }))
-    const inline = toNative(resolveTheme(theme, { refLayer: 'inline' }))
+    const referenced = toNaive(resolveTheme(theme, { refLayer: 'referenced' }))
+    const all = toNaive(resolveTheme(theme, { refLayer: 'all' }))
+    const inline = toNaive(resolveTheme(theme, { refLayer: 'inline' }))
     expect(referenced).toEqual(inline)
     expect(all).toEqual(inline)
 
-    const referencedDark = toNative(resolveTheme(theme, { refLayer: 'referenced' }), { theme: 'dark' })
-    const inlineDark = toNative(resolveTheme(theme, { refLayer: 'inline' }), { theme: 'dark' })
+    const referencedDark = toNaive(resolveTheme(theme, { refLayer: 'referenced' }), { theme: 'dark' })
+    const inlineDark = toNaive(resolveTheme(theme, { refLayer: 'inline' }), { theme: 'dark' })
     expect(referencedDark).toEqual(inlineDark)
   })
 })

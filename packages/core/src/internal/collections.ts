@@ -1,4 +1,4 @@
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { isToken } from '../types'
 import type { TextStyleValue } from '../types'
 
@@ -71,7 +71,7 @@ export function setOwnByPath(
   for (let i = 0; i < path.length; i++) {
     const key = path[i]!
     if (INTERNAL_UNSAFE_KEYS.has(key)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNSAFE_PATH',
         `Token path segment "${key}" is reserved and not allowed (path: ${path.join('.')})`,
       )

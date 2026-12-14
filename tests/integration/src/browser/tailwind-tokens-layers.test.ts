@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from 'vitest'
-import { defineTheme, resolveTheme, serializeThemeCss } from '@themeon/core'
-import { tailwindLayerPreamble } from '@themeon/tailwind'
+import { defineTheme, resolveTheme, serializeThemeCss } from '@themeply/core'
+import { tailwindLayerPreamble } from '@themeply/tailwind'
 import { closeChromium, withChromium } from '../helpers/chromium'
 import { mkFixture, rmFixture } from '../helpers/fixture'
 import { tailwindCompile } from '../helpers/tailwind-compile'
 
 /**
- * `themeon build --tailwind-layers` — эффект order-statement-преамбулы на статик-канале
+ * `themeply build --tailwind-layers` — эффект order-statement-преамбулы на статик-канале
  * `tokens.css` в РЕАЛЬНОМ Chromium (P8.15, P-D67, findings/P8-css-layers-cli-checks.md §1).
  * Регресс-тест-сторож на первопричину P5.9: `--radius-md`/`--font-sans`/`--text-lg` —
  * имена, которые D5 намеренно зеркалит с Tailwind — обязаны резолвиться в значения ТЕМЫ
@@ -62,7 +62,7 @@ async function readTokenVars(css: string) {
   )
 }
 
-describe('themeon build --tailwind-layers — эффект в Chromium (P8.15)', () => {
+describe('themeply build --tailwind-layers — эффект в Chromium (P8.15)', () => {
   afterAll(async () => {
     await closeChromium()
   })

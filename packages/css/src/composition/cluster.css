@@ -2,7 +2,7 @@
  * cluster.css — горизонтальная группа с переносом (D9, Every Layout Cluster).
  * Приватный примитив-файл (не entry) — см. пояснение в `container.css`.
  */
-@layer themeon.composition {
+@layer themeply.composition {
   .cluster {
     display: flex;
     flex-wrap: wrap;

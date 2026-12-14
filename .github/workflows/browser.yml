@@ -42,5 +42,5 @@ jobs:
 
       - name: Cross-browser smoke
         env:
-          THEMEON_CROSS_BROWSER: ${{ matrix.browser }}
+          THEMEPLY_CROSS_BROWSER: ${{ matrix.browser }}
         run: pnpm test:int:cross-browser

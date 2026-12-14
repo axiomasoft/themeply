@@ -1,4 +1,4 @@
-import { formatDiagnostics } from '@themeon/core/compiler'
+import { formatDiagnostics } from '@themeply/core/compiler'
 import type { CliOutputFormat } from './types'
 import type { DiffPayload, DoctorPayload, MigratePayload, SemanticPayload } from './semantic-types'
 import { pathLabel } from './token-lookup'
@@ -22,7 +22,7 @@ function sortKeys(value: unknown): unknown {
 
 function renderDiffPretty(payload: DiffPayload): string {
   const lines = [
-    `themeon diff (${payload.oldConfig} → ${payload.newConfig})`,
+    `themeply diff (${payload.oldConfig} → ${payload.newConfig})`,
     ...(payload.oldFingerprint && payload.newFingerprint
       ? [`fingerprints ${payload.oldFingerprint} → ${payload.newFingerprint}`]
       : []),
@@ -38,7 +38,7 @@ function renderDiffPretty(payload: DiffPayload): string {
 }
 
 function renderDoctorPretty(payload: DoctorPayload): string {
-  const lines = [`themeon doctor (${payload.config})`]
+  const lines = [`themeply doctor (${payload.config})`]
   if (payload.baseline) lines.push(`baseline ${payload.baseline}`)
   if (payload.fingerprint) lines.push(`fingerprint ${payload.fingerprint}`)
   for (const check of payload.checks) lines.push(`  [${check.status}] ${check.id}: ${check.message}`)
@@ -52,7 +52,7 @@ function renderDoctorPretty(payload: DoctorPayload): string {
 
 function renderMigratePretty(payload: MigratePayload): string {
   const lines = [
-    `themeon migrate (dry-run) ${payload.fromConfig} → ${payload.toConfig}`,
+    `themeply migrate (dry-run) ${payload.fromConfig} → ${payload.toConfig}`,
     `changes ${payload.summary.total} (breaking ${payload.summary.breaking})`,
   ]
   if (payload.hints.length > 0) {

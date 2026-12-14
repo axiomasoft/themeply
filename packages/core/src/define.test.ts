@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { defineTheme, defineTokens } from './define'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { isToken } from './types'
 import { isLeaf, walkTree } from './internal/walk'
 import type { TextStyleValue, Token } from './types'
@@ -36,14 +36,14 @@ describe('defineTokens — оборачивание, пути, freeze', () => {
     expect(ref.type).toBe('color')
   })
 
-  test('путь с сегментом __proto__/constructor/prototype — ThemeonError UNSAFE_PATH, дерево не портится (final-audit H2)', () => {
+  test('путь с сегментом __proto__/constructor/prototype — ThemeplyError UNSAFE_PATH, дерево не портится (final-audit H2)', () => {
     const dangerous = JSON.parse('{"__proto__":{"x":"#fff"},"primary":"#00f"}') as unknown as Parameters<typeof defineTokens>[1]
 
-    expect(() => defineTokens('color', dangerous)).toThrow(ThemeonError)
+    expect(() => defineTokens('color', dangerous)).toThrow(ThemeplyError)
     try {
       defineTokens('color', dangerous)
     } catch (err) {
-      expect((err as ThemeonError).code).toBe('UNSAFE_PATH')
+      expect((err as ThemeplyError).code).toBe('UNSAFE_PATH')
     }
 
     // соседний легитимный лист не должен был превратиться в прототип группы у ДРУГИХ вызовов
@@ -51,8 +51,8 @@ describe('defineTokens — оборачивание, пути, freeze', () => {
     expect(Object.getPrototypeOf(clean)).toBe(Object.prototype)
     expect((clean as Record<string, unknown>).x).toBeUndefined()
 
-    expect(() => defineTokens('color', { constructor: { x: '#fff' }, primary: '#00f' })).toThrow(ThemeonError)
-    expect(() => defineTokens('color', { prototype: { x: '#fff' }, primary: '#00f' })).toThrow(ThemeonError)
+    expect(() => defineTokens('color', { constructor: { x: '#fff' }, primary: '#00f' })).toThrow(ThemeplyError)
+    expect(() => defineTokens('color', { prototype: { x: '#fff' }, primary: '#00f' })).toThrow(ThemeplyError)
   })
 
   test('TextStyleValue — один лист типа text (в подгруппу size/lineHeight не спускаемся)', () => {
@@ -200,7 +200,7 @@ describe('defineTheme', () => {
     expect(Object.isFrozen(theme)).toBe(true)
   })
 
-  test('патч на несуществующий путь → ThemeonError UNKNOWN_PATH с точным путём', () => {
+  test('патч на несуществующий путь → ThemeplyError UNKNOWN_PATH с точным путём', () => {
     // Невалидный ключ типы ловят на компиляции — рантайм-гейт нужен для обойдённых
     // типов (динамический вход, напр. из fromDTCG в P1.7); эмулируем приведением.
     const build = () =>
@@ -209,11 +209,11 @@ describe('defineTheme', () => {
         themes: { dark: { color: { TYPO: '#000' } } } as unknown as Record<string, never>,
       })
 
-    expect(build).toThrow(ThemeonError)
+    expect(build).toThrow(ThemeplyError)
     try {
       build()
     } catch (e) {
-      const err = e as ThemeonError
+      const err = e as ThemeplyError
       expect(err.code).toBe('UNKNOWN_PATH')
       expect(err.message).toContain('color.TYPO')
       expect(err.message).toContain('"dark"')
@@ -290,12 +290,12 @@ describe('fail-loud: невалидные листья (undefined/null/boolean/N
 
   test.each(cases)('defineTokens: %s → BAD_VALUE с путём', (_label, bad) => {
     const tree = { a: bad } as unknown as Record<string, string>
-    expect(() => defineTokens('color', tree)).toThrow(ThemeonError)
+    expect(() => defineTokens('color', tree)).toThrow(ThemeplyError)
     try {
       defineTokens('color', tree)
     } catch (e) {
-      expect((e as ThemeonError).code).toBe('BAD_VALUE')
-      expect((e as ThemeonError).message).toContain("'color.a'")
+      expect((e as ThemeplyError).code).toBe('BAD_VALUE')
+      expect((e as ThemeplyError).message).toContain("'color.a'")
     }
   })
 
@@ -353,14 +353,14 @@ describe('Phase 2 defineTheme immutability, prototype & leaf-target locks (F04, 
         base: { color: { bg: { page: '#fff', subtle: '#eee' } } },
         themes: { dark: { color: { bg: '#000' } } } as unknown as Record<string, never>,
       }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 
   test('unsafe prototype keys as group or theme names throw UNSAFE_PATH', () => {
-    expect(() => defineTokens('__proto__', { a: '#fff' })).toThrow(ThemeonError)
+    expect(() => defineTokens('__proto__', { a: '#fff' })).toThrow(ThemeplyError)
     const maliciousBase = JSON.parse('{"__proto__":{"a":"#111"}}') as Record<string, Record<string, string>>
-    expect(() => defineTheme({ base: maliciousBase })).toThrow(ThemeonError)
+    expect(() => defineTheme({ base: maliciousBase })).toThrow(ThemeplyError)
     const maliciousThemes = JSON.parse('{"__proto__":{"color":{"bg":"#000"}}}')
-    expect(() => defineTheme({ base: { color: { bg: '#fff' } }, themes: maliciousThemes })).toThrow(ThemeonError)
+    expect(() => defineTheme({ base: { color: { bg: '#fff' } }, themes: maliciousThemes })).toThrow(ThemeplyError)
   })
 })

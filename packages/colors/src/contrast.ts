@@ -161,7 +161,7 @@ export interface SemanticPairSpec {
   readonly label: string
 }
 
-/** Canonical semantic contrast pairs verified for ThemeOn themes. */
+/** Canonical semantic contrast pairs verified for Themeply themes. */
 export const SEMANTIC_CONTRAST_PAIRS: readonly SemanticPairSpec[] = [
   { fg: '--color-text', bg: '--color-bg-page', usage: 'body', label: 'text/bg.page' },
   { fg: '--color-text', bg: '--color-bg-subtle', usage: 'body', label: 'text/bg.subtle' },

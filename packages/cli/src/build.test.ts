@@ -1,27 +1,27 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createJiti } from 'jiti'
-import type { ResolvedTheme, ThemeDefinition } from '@themeon/core'
+import type { ResolvedTheme, ThemeDefinition } from '@themeply/core'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { BuildOptions, BuildResult } from './commands/build'
 
 /**
- * `themeon build` (P4.4): jiti-загрузка реального `theme.config.ts` на tmp-фикстуре →
+ * `themeply build` (P4.4): jiti-загрузка реального `theme.config.ts` на tmp-фикстуре →
  * `resolveTheme`/`serializeThemeCss` ядра → `tokens.css` (+опц. Tailwind-bridge) —
  * обязательные тесты Code Guidance (1)-(5).
  *
- * Тест-харнесс грузит и `commands/build.ts`, и `@themeon/core` через ОДИН И ТОТ ЖЕ jiti-
+ * Тест-харнесс грузит и `commands/build.ts`, и `@themeply/core` через ОДИН И ТОТ ЖЕ jiti-
  * инстанс (`nativeModules`, реальный Node `import()`), а не через обычный ESM-импорт этого
  * тестового файла. Причина: Vitest выполняет тестовые файлы в собственном SSR-модульном
- * графе (vite-node), а jiti (Rule 1 `load-theme.ts`) намеренно резолвит `@themeon/*` родным
+ * графе (vite-node), а jiti (Rule 1 `load-theme.ts`) намеренно резолвит `@themeply/*` родным
  * `import()` в обход этого графа (иначе — «No "exports" main defined», пакеты чисто-ESM
- * без `require`-условия) — под Vitest это создаёт ДВА разных экземпляра `@themeon/core` с
+ * без `require`-условия) — под Vitest это создаёт ДВА разных экземпляра `@themeply/core` с
  * разными `TOKEN_BRAND`-символами (`isToken` из одного экземпляра не узнаёт Token,
  * созданный другим), из-за чего резолвер молча теряет ветки дерева. В реальном
  * (не-Vitest) запуске `node dist/cli.js` эта развилка не существует — один Node-процесс,
  * один модульный реестр по резолвнутому URL (проверено вручную вне Vitest — см. Known
  * Deviations). Фикстура-tmpdir создаётся ВНУТРИ `src/` (а не в ОС-tmpdir): `theme.config.ts`
- * реально импортирует `@themeon/core`, а jiti резолвит bare-specifier'ы по расположению
+ * реально импортирует `@themeply/core`, а jiti резолвит bare-specifier'ы по расположению
  * ЗАГРУЖАЕМОГО файла — вне дерева монорепо `node_modules`-цепочка не поднимается до
  * workspace-пакетов. Каталог git-игнорируется (`.gitignore`: `.tmp-*`) и удаляется в
  * `afterEach`.
@@ -29,7 +29,7 @@ import type { BuildOptions, BuildResult } from './commands/build'
 
 /** Фикстура с var-chain (`--color-text` → `--color-neutral-900`) — годится и для ref-layer,
  *  и для паритет-теста «CLI-вывод байт-в-байт равен прямому вызову ядра». */
-const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -50,7 +50,7 @@ export default defineTheme({
 `
 
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
 })
 
 interface CoreModule {
@@ -69,7 +69,7 @@ describe('runBuild', () => {
 
   beforeAll(async () => {
     ;({ runBuild } = await jiti.import<BuildModule>(join(import.meta.dirname, 'commands', 'build.ts'), {}))
-    core = await jiti.import<CoreModule>('@themeon/core', {})
+    core = await jiti.import<CoreModule>('@themeply/core', {})
   })
 
   beforeEach(() => {
@@ -126,7 +126,7 @@ describe('runBuild', () => {
     const css = readFileSync(outPath, 'utf8')
     const firstLine = css.split('\n')[0]
     expect(firstLine).toBe(
-      '@layer theme, base, themeon.tokens, themeon.reset, themeon.base, themeon.composition, themeon.blueprints, themeon.components, themeon.utilities, components, utilities;',
+      '@layer theme, base, themeply.tokens, themeply.reset, themeply.base, themeply.composition, themeply.blueprints, themeply.components, themeply.utilities, components, utilities;',
     )
   })
 
@@ -142,7 +142,7 @@ describe('runBuild', () => {
     const plainCss = readFileSync(withoutFlag.outPath, 'utf8')
     const explicitFalseCss = readFileSync(explicitFalse.outPath, 'utf8')
 
-    expect(plainCss).not.toContain('@layer theme, base, themeon.tokens')
+    expect(plainCss).not.toContain('@layer theme, base, themeply.tokens')
     expect(plainCss).toBe(explicitFalseCss)
   })
 

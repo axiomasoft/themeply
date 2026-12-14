@@ -1,11 +1,11 @@
 import { hasInjectionContext, inject } from 'vue'
-import { ThemeonVueError } from './errors'
+import { ThemeplyVueError } from './errors'
 import { THEME_INJECTION_KEY } from './plugin'
 import type { UseThemeOptions, UseThemeReturn } from './types'
 
 /**
- * Returns the per-app theme state injected by `themeonPlugin`.
- * Throws `ThemeonVueError('NO_PROVIDER')` if called outside an app with `themeonPlugin` installed
+ * Returns the per-app theme state injected by `themeplyPlugin`.
+ * Throws `ThemeplyVueError('NO_PROVIDER')` if called outside an app with `themeplyPlugin` installed
  * (ensuring strict SSR request isolation with zero module-global mutable state).
  */
 export function useTheme(_options?: UseThemeOptions): UseThemeReturn {
@@ -13,9 +13,9 @@ export function useTheme(_options?: UseThemeOptions): UseThemeReturn {
     const provided = inject(THEME_INJECTION_KEY, undefined)
     if (provided) return provided
   }
-  throw new ThemeonVueError(
+  throw new ThemeplyVueError(
     'NO_PROVIDER',
-    '[themeon] useTheme() requires `themeonPlugin` to be installed via `app.use(themeonPlugin, options)`. ' +
+    '[themeply] useTheme() requires `themeplyPlugin` to be installed via `app.use(themeplyPlugin, options)`. ' +
       'For standalone scripts without a Vue app, call `createThemeState(options)` directly.',
   )
 }

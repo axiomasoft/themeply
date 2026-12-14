@@ -17,11 +17,11 @@ export interface NamingOptions {
 }
 
 /**
- * Namespace-таблица: группа модели ThemeOn → CSS-namespace (канон Tailwind v4 + расширения).
+ * Namespace-таблица: группа модели Themeply → CSS-namespace (канон Tailwind v4 + расширения).
  * Данные, не if-каскад — единственный источник соответствия. Проверено по
  * https://tailwindcss.com/docs/theme (namespaces `--color-*`/`--spacing-*`/`--text-*`/
  * `--font-weight-*`/`--tracking-*`/`--leading-*`/`--radius-*`/`--shadow-*`/`--ease-*`/
- * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения ThemeOn (в Tailwind
+ * `--breakpoint-*`, 2026-07-08). `gradient`/`z`/`duration` — расширения Themeply (в Tailwind
  * отдельного namespace нет).
  */
 export const NAMESPACE_TABLE: Readonly<Record<string, string>> = Object.freeze({
@@ -34,10 +34,10 @@ export const NAMESPACE_TABLE: Readonly<Record<string, string>> = Object.freeze({
   tracking: 'tracking',
   leading: 'leading',
   shadow: 'shadow',
-  gradient: 'gradient', // расширение ThemeOn
-  z: 'z', // расширение ThemeOn
+  gradient: 'gradient', // расширение Themeply
+  z: 'z', // расширение Themeply
   ease: 'ease',
-  duration: 'duration', // расширение ThemeOn
+  duration: 'duration', // расширение Themeply
   breakpoint: 'breakpoint',
 })
 

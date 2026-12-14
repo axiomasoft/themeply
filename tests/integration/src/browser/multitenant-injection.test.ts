@@ -1,6 +1,6 @@
 import { chromium, type Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { applyThemePatch } from '@themeon/core'
+import { applyThemePatch } from '@themeply/core'
 import {
   TENANT_STORE,
   base,

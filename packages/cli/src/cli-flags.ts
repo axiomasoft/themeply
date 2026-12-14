@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { consola } from 'consola'
-import { ThemeonError, diagnosticFromUnknown, formatDiagnostics } from '@themeon/core/compiler'
+import { ThemeplyError, diagnosticFromUnknown, formatDiagnostics } from '@themeply/core/compiler'
 import type { CliOutputFormat } from './query/types'
 
 export const EXIT_OK = 0
@@ -42,7 +42,7 @@ export function emitCliError(
   fallbackPretty?: () => void,
 ): void {
   const message = err instanceof Error ? err.message : String(err)
-  const code = err instanceof ThemeonError ? err.code : 'THEMEON_CLI_ERROR'
+  const code = err instanceof ThemeplyError ? err.code : 'THEMEPLY_CLI_ERROR'
   if (format === 'json') {
     writeStdout(JSON.stringify({ ok: false, error: { code, message } }))
     return

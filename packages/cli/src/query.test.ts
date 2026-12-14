@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { createJiti } from 'jiti'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const FIXTURE_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -24,7 +24,7 @@ export default defineTheme({
 `
 
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
 })
 
 interface QueryModule {
@@ -118,7 +118,7 @@ describe('query commands (P3.1)', () => {
     expect(exitCode).toBe(1)
     const parsed = JSON.parse(output) as { ok: boolean; diagnostics: { code: string }[] }
     expect(parsed.ok).toBe(false)
-    expect(parsed.diagnostics[0]?.code).toBe('THEMEON_QUERY_UNKNOWN_TOKEN')
+    expect(parsed.diagnostics[0]?.code).toBe('THEMEPLY_QUERY_UNKNOWN_TOKEN')
   })
 
   it('graph json lists deterministic order', async () => {
@@ -134,7 +134,7 @@ describe('query commands (P3.1)', () => {
     const count = 4200
     writeFileSync(
       join(cwd, 'big.config.ts'),
-      `import { defineTheme } from '@themeon/core'
+      `import { defineTheme } from '@themeply/core'
 export default defineTheme({
   base: { color: Object.fromEntries(Array.from({ length: ${count} }, (_, i) => ['c' + i, '#ffffff'])) },
 })
@@ -151,7 +151,7 @@ export default defineTheme({
     expect(parsed.truncated).toBe(true)
     expect(parsed.nodes.length).toBe(4096)
     expect(parsed.order.length).toBe(4096)
-    expect(parsed.diagnostics.some((d) => d.code === 'THEMEON_QUERY_GRAPH_TRUNCATED')).toBe(true)
+    expect(parsed.diagnostics.some((d) => d.code === 'THEMEPLY_QUERY_GRAPH_TRUNCATED')).toBe(true)
   })
 
   it('explain honors --prefix for emitted CSS variable', async () => {

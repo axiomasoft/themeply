@@ -4,7 +4,7 @@ import { mkFixture, rmFixture } from '../helpers/fixture'
 import { tailwindCompile } from '../helpers/tailwind-compile'
 
 /**
- * `@themeon/css` — рецепт соседства с Tailwind v4 в РЕАЛЬНОМ Chromium (P8.7, аудит #16,
+ * `@themeply/css` — рецепт соседства с Tailwind v4 в РЕАЛЬНОМ Chromium (P8.7, аудит #16,
  * findings/P8-css-layers-cli-checks.md §1). Регресс-тест на README-рецепт: канонический
  * порядок (`layers-tailwind.css`, рецепт C) обязан работать, а прежний README-рецепт
  * (`layers.css` перед `tailwindcss`, рецепт A) — обязан оставаться сломанным (иначе тест
@@ -31,17 +31,17 @@ async function compile(entryImports: string): Promise<string> {
   }
 }
 
-describe('@themeon/css — рецепт соседства с Tailwind v4 (README)', () => {
+describe('@themeply/css — рецепт соседства с Tailwind v4 (README)', () => {
   afterAll(async () => {
     await closeChromium()
   })
 
   test('C) канонический order-statement (layers-tailwind.css) — рабочий', async () => {
     const css = await compile(
-      `@import "@themeon/css/layers-tailwind.css";\n` +
+      `@import "@themeply/css/layers-tailwind.css";\n` +
         `@import "tailwindcss";\n` +
-        `@import "@themeon/css/tokens.css";\n` +
-        `@import "@themeon/css/index.css";\n`,
+        `@import "@themeply/css/tokens.css";\n` +
+        `@import "@themeply/css/index.css";\n`,
     )
 
     const styles = await withChromium(HTML, css, (page) =>
@@ -65,10 +65,10 @@ describe('@themeon/css — рецепт соседства с Tailwind v4 (READM
 
   test('A) старый README-рецепт (layers.css перед tailwindcss) — остаётся сломанным (сторож)', async () => {
     const css = await compile(
-      `@import "@themeon/css/layers.css";\n` +
+      `@import "@themeply/css/layers.css";\n` +
         `@import "tailwindcss";\n` +
-        `@import "@themeon/css/tokens.css";\n` +
-        `@import "@themeon/css/index.css";\n`,
+        `@import "@themeply/css/tokens.css";\n` +
+        `@import "@themeply/css/index.css";\n`,
     )
 
     const styles = await withChromium(HTML, css, (page) =>

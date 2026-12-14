@@ -15,7 +15,7 @@
  * зависит от скобок для пробива).
  */
 
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { frozenSet } from './internal/collections'
 import { COLOR_FN_SPACE_NAMES, NAMED_COLOR_NAMES, formatColor, parseColor } from './dtcg/color'
 import type { TokenType } from './types'
@@ -141,7 +141,7 @@ const URL_RE = /url\s*\(/i
 /** Reject-рубеж ДО per-type-парсинга (defense-in-depth) — throw `UNSAFE_CSS_TOKEN`, fail-loud. */
 function rejectMetachars(value: string): void {
   if (METACHAR_RE.test(value) || COMMENT_RE.test(value) || URL_RE.test(value)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNSAFE_CSS_TOKEN',
       'Tenant value contains a rejected CSS metacharacter, comment marker or url() call',
       { hint: 'Remove braces, quotes, at-rules, comments and url() from tenant CSS values' },
@@ -151,7 +151,7 @@ function rejectMetachars(value: string): void {
 
 function matchOrThrow(re: RegExp, value: string, type: TokenType): string {
   if (!re.test(value)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       `Tenant value for type "${type}" does not match the allowed grammar`,
       { hint: 'Use a value that matches the published tenant grammar for this token type' },
@@ -171,7 +171,7 @@ function matchOrThrow(re: RegExp, value: string, type: TokenType): string {
 function validateColorValue(value: string): string {
   const parsed = parseColor(value)
   if (parsed === null) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       'Tenant color value is not a recognized CSS color notation',
       { hint: 'Use hex, named, or a supported color function (rgb/hsl/oklch/…)' },
@@ -187,7 +187,7 @@ function validateColorValue(value: string): string {
  */
 function validateTextStyleValue(rawValue: unknown): TextStyleTenantValue {
   if (typeof rawValue !== 'object' || rawValue === null || Array.isArray(rawValue)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       'Tenant value for type "text" must be an object { size, lineHeight? }',
     )
@@ -196,7 +196,7 @@ function validateTextStyleValue(rawValue: unknown): TextStyleTenantValue {
   const allowedKeys = new Set(['size', 'lineHeight'])
   for (const key of Object.keys(obj)) {
     if (!allowedKeys.has(key)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'BAD_VALUE',
         'Tenant value for type "text" has an unexpected key (allowed: size, lineHeight)',
         { hint: 'Send only size and optional lineHeight' },
@@ -204,7 +204,7 @@ function validateTextStyleValue(rawValue: unknown): TextStyleTenantValue {
     }
   }
   if (typeof obj.size !== 'string') {
-    throw new ThemeonError('BAD_VALUE', 'Tenant value for type "text" must have a string "size"')
+    throw new ThemeplyError('BAD_VALUE', 'Tenant value for type "text" must have a string "size"')
   }
   rejectMetachars(obj.size)
   const size = matchOrThrow(DIMENSION_RE, obj.size, 'dimension')
@@ -213,14 +213,14 @@ function validateTextStyleValue(rawValue: unknown): TextStyleTenantValue {
 
   const lineHeightRaw = typeof obj.lineHeight === 'number' ? String(obj.lineHeight) : obj.lineHeight
   if (typeof lineHeightRaw !== 'string') {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       `Tenant "text.lineHeight" must be a string or number, got ${typeof obj.lineHeight}`,
     )
   }
   rejectMetachars(lineHeightRaw)
   if (!TEXT_LINE_HEIGHT_RE.test(lineHeightRaw)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       'Tenant "text.lineHeight" does not match the allowed grammar',
     )
@@ -234,14 +234,14 @@ function validateTextStyleValue(rawValue: unknown): TextStyleTenantValue {
  * (сигнатура возвращает объект, не строку — размер + опциональная line-height, две
  * CSS-переменные на выходе, `patch.ts` их эмитит порознь).
  *
- * @throws {ThemeonError} `UNSAFE_CSS_TOKEN` на метасимвол/`url`/комментарий;
+ * @throws {ThemeplyError} `UNSAFE_CSS_TOKEN` на метасимвол/`url`/комментарий;
  *   `BAD_VALUE` на значение вне грамматики типа;
  *   `UNSUPPORTED_TENANT_TYPE` на тип вне {@link ALLOWED_TENANT_TYPES} (shadow/gradient/…).
  */
 export function validateTenantValue(type: TokenType, rawValue: unknown): string {
   const value = typeof rawValue === 'number' ? String(rawValue) : rawValue
   if (typeof value !== 'string') {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       `Tenant value for type "${type}" must be a string or number, got ${typeof rawValue}`,
     )
@@ -261,7 +261,7 @@ export function validateTenantValue(type: TokenType, rawValue: unknown): string 
     case 'fontFamily':
       return matchOrThrow(FONT_FAMILY_RE, value, type)
     default:
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNSUPPORTED_TENANT_TYPE',
         `Tenant type "${type}" is not allowed in v1 patches (allowed: ${[...ALLOWED_TENANT_TYPES].join(', ')})`,
       )

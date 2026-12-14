@@ -1,4 +1,4 @@
-import { checkThemeContrast } from '@themeon/colors'
+import { checkThemeContrast } from '@themeply/colors'
 
 export const contrast = checkThemeContrast({
   '--color-bg-page': '#ffffff',

@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
-import type { ElementLike } from '@themeon/core/runtime'
+import type { ElementLike } from '@themeply/core/runtime'
 
 /** Minimal `localStorage`-compatible persistence interface. */
 export interface StorageLike {
@@ -13,18 +13,18 @@ export type SystemPreference = 'dark' | 'light'
 /**
  * App-wide module augmentation registry for closed typed theme names:
  * ```ts
- * declare module '@themeon/vue' {
- *   interface ThemeonRegister { theme: 'light' | 'dark' | 'sepia' }
+ * declare module '@themeply/vue' {
+ *   interface ThemeplyRegister { theme: 'light' | 'dark' | 'sepia' }
  * }
  * ```
  */
-export interface ThemeonRegister {}
+export interface ThemeplyRegister {}
 
 export type ThemeNameOf<TRegister> = TRegister extends { theme: infer TName extends string } ? TName : string
-export type ThemeName = ThemeNameOf<ThemeonRegister>
+export type ThemeName = ThemeNameOf<ThemeplyRegister>
 export type ThemePreference = ThemeName | 'system'
 
-/** Structural target element for `@themeon/vue` DOM writes and CSP-safe transition locking. */
+/** Structural target element for `@themeply/vue` DOM writes and CSP-safe transition locking. */
 export interface VueTargetElement extends ElementLike {
   setAttribute(name: string, value: string): void
   removeAttribute?(name: string): void
@@ -45,13 +45,13 @@ export interface UseThemeOptions {
   schemes?: Readonly<Record<string, 'light' | 'dark'>> | undefined
   /** Fallback preference when nothing is persisted (`'system'` or theme name). Default `'system'`. */
   default?: ThemePreference | '' | undefined
-  /** `localStorage` key, or `null` to disable persistence. Default `'themeon-theme'`. */
+  /** `localStorage` key, or `null` to disable persistence. Default `'themeply-theme'`. */
   storageKey?: string | null | undefined
   /** DOM attribute driven by theme switches. Default `'data-theme'`. */
   attribute?: string | undefined
   /** Theme names used for system `'dark'` / `'light'` resolution. */
   system?: { dark: ThemeName; light: ThemeName } | undefined
-  /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeon-switching]`. Default `true`. */
+  /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeply-switching]`. Default `true`. */
   disableTransition?: boolean | undefined
   /** Runtime CSS variable patches keyed by theme name. */
   runtimeVars?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined

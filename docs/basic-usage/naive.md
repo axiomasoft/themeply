@@ -1,12 +1,12 @@
-# @themeon/naive
+# @themeply/naive
 
-Naive UI adapter: `toNaive(resolved)` (with deprecated `toNative` alias) → `GlobalThemeOverrides`.
+Naive UI adapter: `toNaive(resolved)` → `GlobalThemeOverrides`.
 
 ## Main exports
 
 | Export | What it does |
 |:--|:--|
-| `toNaive` *(alias `toNative`)* | Builds a Naive UI `GlobalThemeOverrides` object from a resolved ThemeOn theme — feed straight into `<NConfigProvider :theme-overrides>`. |
+| `toNaive` | Builds a Naive UI `GlobalThemeOverrides` object from a resolved Themeply theme — feed straight into `<NConfigProvider :theme-overrides>`. |
 | `mergeOverrides` | Recursive deep-merge for `GlobalThemeOverrides` layers (nested `peers`/per-component keys merge instead of being wiped by `Object.assign`). |
 | `resolveResponsiveOverrides` | Folds breakpoint-scoped overrides onto a base `GlobalThemeOverrides` for the currently active breakpoints. |
 | `toHex` / `deriveInteractionStates` | Color helpers `toNaive` uses internally — converts to hex/hex8, derives `hover`/`pressed`/`suppl` when a theme doesn't define them explicitly. |
@@ -17,8 +17,8 @@ Naive UI adapter: `toNaive(resolved)` (with deprecated `toNative` alias) → `Gl
 <script setup lang="ts">
 import { computed } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { toNaive } from '@themeon/naive'
-import { useTheme } from '@themeon/vue'
+import { toNaive } from '@themeply/naive'
+import { useTheme } from '@themeply/vue'
 import { resolved } from './theme' // resolveTheme(defineTheme(...)) at build/import time
 
 const { theme, isDark } = useTheme()
@@ -34,6 +34,6 @@ const overrides = computed(() => toNaive(resolved, { theme: theme.value }))
 
 Naive UI does not read CSS custom properties for its theming — this is the only supported
 channel, a JS `GlobalThemeOverrides` object built from the same resolved theme
-`@themeon/tailwind`/`serializeThemeCss` consume.
+`@themeply/tailwind`/`serializeThemeCss` consume.
 
-Full API & options → [`packages/naive/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/naive#readme).
+Full API & options → [`packages/naive/README.md` on GitHub](https://github.com/axiomasoft/themeply/tree/main/packages/naive#readme).

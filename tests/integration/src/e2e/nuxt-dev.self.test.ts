@@ -15,7 +15,7 @@ describe('spawnNuxtDev — хелпер поднимает настоящий nu
   // Фикстура держит РАБОЧУЮ (именованную) форму экспорта темы — это self-test стенда, не
   // проверка блокера 5a (`export default` не грузится никогда, чинит P8.4).
   test(
-    'стартует на теме именованного экспорта и отдаёт токены в themeon-tokens.css',
+    'стартует на теме именованного экспорта и отдаёт токены в themeply-tokens.css',
     async () => {
       const handle = await spawnNuxtDev(FIXTURE)
       stop = handle.stop

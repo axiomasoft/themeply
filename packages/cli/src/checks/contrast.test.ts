@@ -1,4 +1,4 @@
-import type { CssVarName, ResolvedTheme, ResolvedToken } from '@themeon/core'
+import type { CssVarName, ResolvedTheme, ResolvedToken } from '@themeply/core'
 import { describe, expect, it } from 'vitest'
 import { checkContrastPairs } from './contrast'
 
@@ -31,7 +31,7 @@ describe('checkContrastPairs', () => {
       expect.objectContaining({ level: 'error', rule: 'contrast' }),
     )
     expect(findings[0]!.message).toContain('text/bg.page')
-    expect(findings[0]!.code).toBe('THEMEON_CONTRAST_WCAG_AA')
+    expect(findings[0]!.code).toBe('THEMEPLY_CONTRAST_WCAG_AA')
   })
 
   it('проходная пара — пусто', () => {
@@ -67,6 +67,6 @@ describe('checkContrastPairs', () => {
 
     expect(findings.length).toBeGreaterThanOrEqual(1)
     expect(findings.every((finding) => finding.message.includes('theme dark'))).toBe(true)
-    expect(findings.some((finding) => finding.code === 'THEMEON_CONTRAST_WCAG_AA')).toBe(true)
+    expect(findings.some((finding) => finding.code === 'THEMEPLY_CONTRAST_WCAG_AA')).toBe(true)
   })
 })

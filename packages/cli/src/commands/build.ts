@@ -2,9 +2,9 @@ import { mkdir, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import { defineCommand } from 'citty'
 import { consola } from 'consola'
-import { compileTheme } from '@themeon/core/compiler'
-import type { AliasesOption } from '@themeon/core/compiler'
-import { tailwindBridge, tailwindLayerPreamble } from '@themeon/tailwind'
+import { compileTheme } from '@themeply/core/compiler'
+import type { AliasesOption } from '@themeply/core/compiler'
+import { tailwindBridge, tailwindLayerPreamble } from '@themeply/tailwind'
 import {
   EXIT_CLI_ERROR,
   KNOWN_ALIASES,
@@ -73,13 +73,13 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
 
   const outPath = resolve(opts.cwd, opts.out)
   await atomicWriteFile(outPath, tokensCss)
-  consola.success(`themeon build → ${relative(opts.cwd, outPath)}`)
+  consola.success(`themeply build → ${relative(opts.cwd, outPath)}`)
 
   let bridgePath: string | undefined
   if (opts.tailwind && bridgeCss !== undefined) {
     bridgePath = resolve(opts.cwd, opts.tailwind)
     await atomicWriteFile(bridgePath, bridgeCss)
-    consola.success(`themeon build → ${relative(opts.cwd, bridgePath)} (Tailwind bridge)`)
+    consola.success(`themeply build → ${relative(opts.cwd, bridgePath)} (Tailwind bridge)`)
   }
 
   return bridgePath !== undefined ? { outPath, bridgePath } : { outPath }

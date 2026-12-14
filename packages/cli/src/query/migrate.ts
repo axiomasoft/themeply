@@ -1,4 +1,4 @@
-import { aggregateDiagnostics, type Diagnostic } from '@themeon/core/compiler'
+import { aggregateDiagnostics, type Diagnostic } from '@themeply/core/compiler'
 import type { MigratePayload } from './semantic-types'
 import { CLI_SEMANTIC_SCHEMA_VERSION } from './semantic-types'
 import type { QueryContext } from './context'
@@ -13,7 +13,7 @@ export function buildMigratePayload(fromCtx: QueryContext, toCtx: QueryContext):
     ...(hints.length === 0 && diff.changes.length > 0
       ? [
           {
-            code: 'THEMEON_MIGRATE_NO_HINTS',
+            code: 'THEMEPLY_MIGRATE_NO_HINTS',
             severity: 'warning',
             message: 'Changes detected but no automated migration hints were derived; review diff output',
             provenance: { stage: 'validate', producer: 'migrate' },

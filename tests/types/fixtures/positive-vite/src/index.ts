@@ -1,5 +1,5 @@
-import type { ThemeonViteOptions } from '@themeon/vite'
-import { themeon } from '@themeon/vite'
+import type { ThemeplyViteOptions } from '@themeply/vite'
+import { themeply } from '@themeply/vite'
 
-export type Options = ThemeonViteOptions
-export const factory = themeon
+export type Options = ThemeplyViteOptions
+export const factory = themeply

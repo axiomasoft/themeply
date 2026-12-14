@@ -1,5 +1,5 @@
 {
-  "name": "@themeon/core",
+  "name": "@themeply/core",
   "version": "0.0.0",
   "description": "Typed design-token engine: TS tokens → CSS custom properties (build + runtime), naming engine and DTCG interchange. Zero runtime dependencies.",
   "keywords": [
@@ -9,16 +9,16 @@
     "dtcg",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/core"
   },
   "type": "module",
@@ -77,8 +77,8 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/core",
-    "test:property": "vitest run --root ../.. --project @themeon/core src/property"
+    "test": "vitest run --root ../.. --project @themeply/core",
+    "test:property": "vitest run --root ../.. --project @themeply/core src/property"
   },
   "devDependencies": {
     "@types/node": "catalog:",

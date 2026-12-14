@@ -3,7 +3,7 @@
  * измеряемой ширины текста (P-D4). Приватный примитив-файл (не entry) — см. пояснение
  * в `container.css`.
  */
-@layer themeon.blueprints {
+@layer themeply.blueprints {
   .hero {
     display: grid;
     place-items: center;

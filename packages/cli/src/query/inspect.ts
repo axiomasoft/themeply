@@ -1,4 +1,4 @@
-import { aggregateDiagnostics, diagnosticsFromGraphIssues } from '@themeon/core/compiler'
+import { aggregateDiagnostics, diagnosticsFromGraphIssues } from '@themeply/core/compiler'
 import type { InspectPayload } from './types'
 import { CLI_QUERY_SCHEMA_VERSION } from './types'
 import type { QueryContext } from './context'

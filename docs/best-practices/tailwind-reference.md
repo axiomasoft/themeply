@@ -1,6 +1,6 @@
 # Bridge on `@theme reference`, not `@theme inline`
 
-`@themeon/tailwind`'s bridge maps ThemeOn's CSS variables into Tailwind v4's `@theme` block so
+`@themeply/tailwind`'s bridge maps Themeply's CSS variables into Tailwind v4's `@theme` block so
 utilities like `bg-action-primary` exist. The block form matters: `@theme reference` with
 literal values is the only form that survives both a responsive variant (`md:bg-*`) and either
 CSS `@import` order — `@theme inline` with a self-referential mapping breaks both, and did break
@@ -34,7 +34,7 @@ const body = `@theme inline {\n${lines.join('\n')}${lines.length > 0 ? '\n' : ''
 ```
 
 This form has two proven failure modes: on the reverse `@import` order the self-reference
-resolves to a CSS-wide `invalid at computed-value time` cycle, blanking every ThemeOn variable in
+resolves to a CSS-wide `invalid at computed-value time` cycle, blanking every Themeply variable in
 `:root`/`[data-theme]`; and Tailwind's `variants.ts` substitutes `--breakpoint-*` as a **string**
 into `@media (width >= …)`, where `var()` is not a valid media-feature value — every `md:`/`lg:`
 utility silently stops matching (both reproduced live in Chromium, `findings/P8-tailwind-bridge-form.md`).

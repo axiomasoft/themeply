@@ -1,10 +1,10 @@
-import type { ThemeInitScriptOptions } from '@themeon/core/anti-fouc'
-import type { ThemeDefinition } from '@themeon/core/authoring'
-import type { ResolveOptions, SerializeCssOptions } from '@themeon/core/compiler'
+import type { ThemeInitScriptOptions } from '@themeply/core/anti-fouc'
+import type { ThemeDefinition } from '@themeply/core/authoring'
+import type { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
 
 /** Disk artifacts for server/CSP consumers (manifest, CSS file, CSP hashes). */
-export interface ThemeonArtifactsOptions {
-  /** Output directory relative to Vite root. Default `.themeon`. */
+export interface ThemeplyArtifactsOptions {
+  /** Output directory relative to Vite root. Default `.themeply`. */
   dir?: string | undefined
   /** Manifest filename inside `dir`. Default `manifest.json`. */
   manifestFile?: string | undefined
@@ -24,7 +24,7 @@ export interface ViteFoucOptions extends ThemeInitScriptOptions {
   readonly nonce?: string | undefined
 }
 
-export interface ThemeonViteOptions {
+export interface ThemeplyViteOptions {
   /**
    * Theme definition or (async) factory invoked on initial load and HMR updates.
    */
@@ -39,11 +39,11 @@ export interface ThemeonViteOptions {
   serialize?: SerializeCssOptions | undefined
   /** Optional cache key forwarded to `compileTheme` when custom alias rules are passed. */
   aliasesCacheKey?: string | undefined
-  /** Virtual module ID. Default `'virtual:themeon.css'`. */
+  /** Virtual module ID. Default `'virtual:themeply.css'`. */
   virtualId?: string | undefined
   /**
    * Writes CSS to disk and aliases `virtualId` to it for CSS `@import` compatibility.
-   * `true` writes to `<root>/.themeon/theme.css`; object customizes the relative path.
+   * `true` writes to `<root>/.themeply/theme.css`; object customizes the relative path.
    */
   cssImport?: boolean | { file?: string } | undefined
   /**
@@ -52,8 +52,8 @@ export interface ThemeonViteOptions {
    */
   injectFouc?: boolean | ViteFoucOptions | undefined
   /**
-   * Emit machine-readable `manifest.json` (and optional `csp.json`) under `.themeon/`.
+   * Emit machine-readable `manifest.json` (and optional `csp.json`) under `.themeply/`.
    * Defaults to `true` when `cssImport` is enabled; otherwise `false`.
    */
-  artifacts?: boolean | ThemeonArtifactsOptions | undefined
+  artifacts?: boolean | ThemeplyArtifactsOptions | undefined
 }

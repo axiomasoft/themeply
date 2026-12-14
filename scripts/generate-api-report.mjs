@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Build declaration snapshots from packed @themeon/* tarballs (P2.4).
+ * Build declaration snapshots from packed @themeply/* tarballs (P2.4).
  * Traverses reachable local declaration dependencies via the TypeScript compiler API
- * so re-exported modules (unbundle: true, @themeon/nuxt module.mjs, etc.) have full
+ * so re-exported modules (unbundle: true, @themeply/nuxt module.mjs, etc.) have full
  * signatures snapshotted under etc/api/*.api.md.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -241,7 +241,7 @@ export function buildPackageApiReport(pkgDir, packageName) {
 export function generateApiReports(options = {}) {
   const baselinesDir = options.baselinesDir ?? defaultBaselinesDir
   const ownPackDir = options.packDir === undefined
-  const packDir = options.packDir ?? mkdtempSync(join(tmpdir(), 'themeon-api-packs-'))
+  const packDir = options.packDir ?? mkdtempSync(join(tmpdir(), 'themeply-api-packs-'))
   const write = options.write ?? true
 
   try {

@@ -1,62 +1,62 @@
 import { createHash } from 'node:crypto'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { compareCodeUnit } from '../internal/collections'
 import type { IrDocument, IrToken } from '../model/ir'
 import { COMPILER_VERSION } from '../pipeline/types'
 import type { CssVarName, ResolvedTheme } from '../types'
 
 /** Machine contract version for PHP-readable Vite delivery manifests. */
-export const THEMEON_VITE_MANIFEST_SCHEMA_VERSION = 1 as const
+export const THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION = 1 as const
 
-/** Ownership marker written into every ThemeOn Vite artifact directory. */
-export const THEMEON_VITE_ARTIFACT_OWNER = '@themeon/vite'
+/** Ownership marker written into every Themeply Vite artifact directory. */
+export const THEMEPLY_VITE_ARTIFACT_OWNER = '@themeply/vite'
 
-export const THEMEON_CSP_ARTIFACT_SCHEMA_VERSION = 1 as const
+export const THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION = 1 as const
 
 /** Fields shared by every CSS delivery mode of the manifest. */
-export interface ThemeonViteManifestCssBaseV1 {
+export interface ThemeplyViteManifestCssBaseV1 {
   readonly sha256: string
   readonly bytes: number
   /** Subresource-integrity form (`sha256-<base64>`). */
   readonly integrity: string
 }
 
-/** CSS served by the Vite virtual module (`import 'virtual:themeon.css'`). */
-export interface ThemeonViteManifestVirtualCssV1 extends ThemeonViteManifestCssBaseV1 {
+/** CSS served by the Vite virtual module (`import 'virtual:themeply.css'`). */
+export interface ThemeplyViteManifestVirtualCssV1 extends ThemeplyViteManifestCssBaseV1 {
   readonly delivery: 'virtual'
   /** Public virtual module id. */
   readonly virtualModuleId: string
 }
 
 /** CSS written to disk (`cssImport`), e.g. for server templates or a `<link>`. */
-export interface ThemeonViteManifestFileCssV1 extends ThemeonViteManifestCssBaseV1 {
+export interface ThemeplyViteManifestFileCssV1 extends ThemeplyViteManifestCssBaseV1 {
   readonly delivery: 'file'
   /** Project-root-relative POSIX path. */
   readonly relativePath: string
 }
 
-export type ThemeonViteManifestCssV1 = ThemeonViteManifestVirtualCssV1 | ThemeonViteManifestFileCssV1
+export type ThemeplyViteManifestCssV1 = ThemeplyViteManifestVirtualCssV1 | ThemeplyViteManifestFileCssV1
 
-export interface ThemeonViteManifestDeprecatedVarV1 {
+export interface ThemeplyViteManifestDeprecatedVarV1 {
   readonly name: CssVarName
   /** DTCG `$deprecated` string when provided; omitted when boolean `true`. */
   readonly message?: string
 }
 
-export interface ThemeonViteManifestV1 {
-  readonly schemaVersion: typeof THEMEON_VITE_MANIFEST_SCHEMA_VERSION
+export interface ThemeplyViteManifestV1 {
+  readonly schemaVersion: typeof THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION
   readonly owner: string
   readonly compilerVersion: string
   readonly fingerprint: string
-  readonly css: ThemeonViteManifestCssV1
+  readonly css: ThemeplyViteManifestCssV1
   readonly themes: readonly string[]
   readonly cssVariables: readonly string[]
   /** Present when compile IR carries `$deprecated` metadata for emitted variables. */
-  readonly deprecatedCssVariables?: readonly ThemeonViteManifestDeprecatedVarV1[]
+  readonly deprecatedCssVariables?: readonly ThemeplyViteManifestDeprecatedVarV1[]
 }
 
-export interface ThemeonCspArtifactV1 {
-  readonly schemaVersion: typeof THEMEON_CSP_ARTIFACT_SCHEMA_VERSION
+export interface ThemeplyCspArtifactV1 {
+  readonly schemaVersion: typeof THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION
   readonly owner: string
   readonly storageKey: string | null
   readonly attribute: string
@@ -113,8 +113,8 @@ function varNamesForPath(resolved: ResolvedTheme, path: readonly string[]): read
 export function deprecatedCssVariablesFromIr(
   document: IrDocument,
   resolved: ResolvedTheme,
-): readonly ThemeonViteManifestDeprecatedVarV1[] {
-  const out: ThemeonViteManifestDeprecatedVarV1[] = []
+): readonly ThemeplyViteManifestDeprecatedVarV1[] {
+  const out: ThemeplyViteManifestDeprecatedVarV1[] = []
   const seen = new Set<string>()
 
   function visit(token: IrToken): void {
@@ -157,23 +157,23 @@ export type BuildViteManifestInput = BuildViteManifestCommonInput &
   )
 
 /** Deterministic manifest object (stable field order for JSON.stringify). */
-export function buildViteManifest(input: BuildViteManifestInput): ThemeonViteManifestV1 {
+export function buildViteManifest(input: BuildViteManifestInput): ThemeplyViteManifestV1 {
   const css = input.css
   const integrityFields = {
     sha256: sha256Hex(css),
     bytes: Buffer.byteLength(css, 'utf8'),
     integrity: sha256Integrity(css),
   }
-  let cssBlock: ThemeonViteManifestCssV1
+  let cssBlock: ThemeplyViteManifestCssV1
   if (input.delivery === 'virtual') {
     cssBlock = Object.freeze({
       delivery: 'virtual',
-      virtualModuleId: input.virtualModuleId ?? 'virtual:themeon.css',
+      virtualModuleId: input.virtualModuleId ?? 'virtual:themeply.css',
       ...integrityFields,
     })
   } else {
     if (typeof input.cssRelativePath !== 'string' || input.cssRelativePath === '') {
-      throw new ThemeonError('BAD_VALUE', "buildViteManifest: delivery 'file' requires a non-empty cssRelativePath")
+      throw new ThemeplyError('BAD_VALUE', "buildViteManifest: delivery 'file' requires a non-empty cssRelativePath")
     }
     cssBlock = Object.freeze({
       delivery: 'file',
@@ -188,8 +188,8 @@ export function buildViteManifest(input: BuildViteManifestInput): ThemeonViteMan
       : undefined
 
   return Object.freeze({
-    schemaVersion: THEMEON_VITE_MANIFEST_SCHEMA_VERSION,
-    owner: input.owner ?? THEMEON_VITE_ARTIFACT_OWNER,
+    schemaVersion: THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION,
+    owner: input.owner ?? THEMEPLY_VITE_ARTIFACT_OWNER,
     compilerVersion: input.compilerVersion ?? COMPILER_VERSION,
     fingerprint: input.fingerprint,
     css: cssBlock,
@@ -199,7 +199,7 @@ export function buildViteManifest(input: BuildViteManifestInput): ThemeonViteMan
   })
 }
 
-export function serializeViteManifest(manifest: ThemeonViteManifestV1): string {
+export function serializeViteManifest(manifest: ThemeplyViteManifestV1): string {
   return `${JSON.stringify(manifest, null, 2)}\n`
 }
 
@@ -210,12 +210,12 @@ export interface BuildCspArtifactInput {
   readonly attribute: string
 }
 
-export function buildCspArtifact(input: BuildCspArtifactInput): ThemeonCspArtifactV1 {
+export function buildCspArtifact(input: BuildCspArtifactInput): ThemeplyCspArtifactV1 {
   const script = input.script
   const cspSha256 = cspSha256Base64(script)
   return Object.freeze({
-    schemaVersion: THEMEON_CSP_ARTIFACT_SCHEMA_VERSION,
-    owner: input.owner ?? THEMEON_VITE_ARTIFACT_OWNER,
+    schemaVersion: THEMEPLY_CSP_ARTIFACT_SCHEMA_VERSION,
+    owner: input.owner ?? THEMEPLY_VITE_ARTIFACT_OWNER,
     storageKey: input.storageKey,
     attribute: input.attribute,
     script: Object.freeze({
@@ -228,6 +228,6 @@ export function buildCspArtifact(input: BuildCspArtifactInput): ThemeonCspArtifa
   })
 }
 
-export function serializeCspArtifact(artifact: ThemeonCspArtifactV1): string {
+export function serializeCspArtifact(artifact: ThemeplyCspArtifactV1): string {
   return `${JSON.stringify(artifact, null, 2)}\n`
 }

@@ -1,6 +1,6 @@
-# themeon: аудит типизации, архитектуры и безопасности
+# themeply: аудит типизации, архитектуры и безопасности
 
-- Репозиторий: https://github.com/axiomasoft/themeon (публичный)
+- Репозиторий: https://github.com/axiomasoft/themeply (публичный)
 - База: `main` @ `4604eda` (2026-09-26, 162 коммита).
 - Рабочая ветка: `improve/typing-architecture-1`, 15 коммитов поверх `main`. 102 файла, +1355/−556 строк, включая регенерированные API-отчёты.
 - Дата аудита: 2026-10-06.
@@ -10,7 +10,7 @@
 
 ## 1. Кратко
 
-themeon — зрелый монорепозиторий на 9 публикуемых пакетов: core, cli, colors, css, naive, nuxt, tailwind, vite и vue. Инфраструктура качества сильная:
+themeply — зрелый монорепозиторий на 9 публикуемых пакетов: core, cli, colors, css, naive, nuxt, tailwind, vite и vue. Инфраструктура качества сильная:
 - API-отчёты;
 - матрица типов на упакованных tarball'ах;
 - property-тесты и Stryker;
@@ -20,11 +20,11 @@ themeon — зрелый монорепозиторий на 9 публикуе�
 
 Главные проблемы оказались не в стиле, а в конкретных дефектах:
 
-1. **CSS-инъекция через данные токенов (security, высокий).** Значения и ключи токенов, включая импорт из DTCG-JSON и имена тем, попадали в `tokens.css` без проверки. Строка вида `red; } body { display:none } :root { --x: 1` выходила из декларации и добавляла произвольные правила. Для `@themeon/core` это канал доставки CSS в публичные сайты. Исправлено токенайзером-гардом, fail-loud `UNSAFE_CSS_TOKEN`.
-2. **CI на `main` красный минимум с 2026-09-20.** Job `verify` падает на шаге `Build`: `@themeon/nuxt` не собирается из чистого клона, потому что нет `.nuxt/tsconfig.json`. Падает и `Release packages`. Пример: https://github.com/axiomasoft/themeon/actions/runs/36217427639. Исправлено, сборка из чистого клона проверена.
+1. **CSS-инъекция через данные токенов (security, высокий).** Значения и ключи токенов, включая импорт из DTCG-JSON и имена тем, попадали в `tokens.css` без проверки. Строка вида `red; } body { display:none } :root { --x: 1` выходила из декларации и добавляла произвольные правила. Для `@themeply/core` это канал доставки CSS в публичные сайты. Исправлено токенайзером-гардом, fail-loud `UNSAFE_CSS_TOKEN`.
+2. **CI на `main` красный минимум с 2026-09-20.** Job `verify` падает на шаге `Build`: `@themeply/nuxt` не собирается из чистого клона, потому что нет `.nuxt/tsconfig.json`. Падает и `Release packages`. Пример: https://github.com/axiomasoft/themeply/actions/runs/36217427639. Исправлено, сборка из чистого клона проверена.
 3. **Эвристика вывода типа токена по суффиксу.** `'sans'` → `duration` (оканчивается на `s`), `'system'` → `dimension` (на `em`), `'#hashtag'` → `color`. Исправлено: тип выводится только из целого литерала.
 4. **Невалидные листья молча сериализовались.** `undefined`, `null` и `true` превращались в `--x: undefined;`. Обычно это опечатка в ссылке на токен. Теперь `BAD_VALUE` с подсказкой.
-5. **Типизация контракта темы была «плоской».** `defineTheme` терял литеральные имена тем, а `sys` типизировался как `Token<TokenType>`. Теперь у каждой группы точный `Token<'color'>`, `Token<'dimension'>` и т. д. Имена тем идут литеральным union'ом через `ThemeDefinition` → `ResolvedTheme` → `themeVars`. Во Vue появилась opt-in регистрация `ThemeonRegister`.
+5. **Типизация контракта темы была «плоской».** `defineTheme` терял литеральные имена тем, а `sys` типизировался как `Token<TokenType>`. Теперь у каждой группы точный `Token<'color'>`, `Token<'dimension'>` и т. д. Имена тем идут литеральным union'ом через `ThemeDefinition` → `ResolvedTheme` → `themeVars`. Во Vue появилась opt-in регистрация `ThemeplyRegister`.
 6. **Самые строгие флаги TS по всему workspace.** `exactOptionalPropertyTypes`, `noImplicitOverride`, `noUnused*` и другие; около 91 опциональное поле публичных опций приведено к `?: T | undefined`. В итоге 0 ошибок.
 7. **Lint ничего не гейтил.** oxlint без конфига выдавал только warnings, exit 0. Добавлен `.oxlintrc.json`: correctness → error, `no-explicit-any` → error в исходниках.
 8. **Секреты: чисто.** gitleaks: 0 находок по 173 коммитам всех веток. trufflehog: 0 verified и 0 unverified.
@@ -78,7 +78,7 @@ themeon — зрелый монорепозиторий на 9 публикуе�
 | T1 | `packages/core/src/types.ts:91-92` | `ThemeDefinition<TSys>` со `sys: Tokenized<TSys>`: все токены `Token<TokenType>`, и тип группы терялся. | `WellKnownGroupTypes`, `GroupTokenType<G>`, `Tokenized<T, TType>`, `TokenizedSys<TSys>` (HEAD `types.ts:66-111`). `GROUP_TYPE_MAP … as const satisfies WellKnownGroupTypes` плюс type-guard полноты ключей, чтобы runtime и типы не расходились. |
 | T2 | `define.ts` `defineTheme` / `types.ts` | Имена тем были `string`, `schemes` — `Record<string, …>`. | `defineTheme<const TSys, const TTheme extends string = never>`, `schemes?: Partial<Record<NoInfer<TTheme> \| 'base', …>>`. Опечатка в `schemes` даёт ошибку компиляции. `ResolvedTheme<TTheme>`, `themeVars(resolved, theme?: NoInfer<TTheme>)`. |
 | T3 | `packages/core/src/internal/walk.ts:49`, `:56` | `walkTree(tree: TokenTreeInput)` вынуждал делать двойные касты `as unknown as TokenTreeInput` в resolve, to-dtcg, from-dtcg и model/*. | `TokenTreeLike` и guard `isSubtree`; касты удалены (`38a8a0a`). |
-| T4 | `packages/vue/src/*` | `useTheme()` возвращал `string`. | `ThemeonRegister`, `ThemeNameOf<R>`, `ThemeName`, `ThemePreference` (HEAD `vue/src/types.ts:35-40`). Это паттерн module augmentation, как `Register` в TanStack Router и `RouteNamedMap` во vue-router. Без аугментации поведение прежнее (`string`). |
+| T4 | `packages/vue/src/*` | `useTheme()` возвращал `string`. | `ThemeplyRegister`, `ThemeNameOf<R>`, `ThemeName`, `ThemePreference` (HEAD `vue/src/types.ts:35-40`). Это паттерн module augmentation, как `Register` в TanStack Router и `RouteNamedMap` во vue-router. Без аугментации поведение прежнее (`string`). |
 | T5 | `tsconfig.base.json` | Не было `exactOptionalPropertyTypes` и `noUnused*`; в коде встречались мёртвые параметры и импорты (13 warnings oxlint). | Строжайший набор флагов (`af498c9`). Опции на входе — `?: T \| undefined`, на выходе — условные spread'ы. |
 | T6 | Корень репо | Lint без конфига: всё warning, exit 0. | `.oxlintrc.json` (`04e2504`). |
 
@@ -89,7 +89,7 @@ themeon — зрелый монорепозиторий на 9 публикуе�
   - Mutation (2026-10-05).
   - Browser (2026-09-30).
 - 14 открытых dependabot-PR, все с красным CI. Они наследуют сломанный Build. Среди них мажоры TypeScript 7.0.2 и vitest 5.0.1.
-- `pnpm typecheck` до `pnpm build` падает в `tests/integration`: `Cannot find module '@themeon/vite'`, тесты резолвят пакеты через `dist`. В CI порядок верный (build → typecheck), но локально это ловушка. Варианты: project references или `customConditions: ["source"]`.
+- `pnpm typecheck` до `pnpm build` падает в `tests/integration`: `Cannot find module '@themeply/vite'`, тесты резолвят пакеты через `dist`. В CI порядок верный (build → typecheck), но локально это ловушка. Варианты: project references или `customConditions: ["source"]`.
 
 ---
 
@@ -108,7 +108,7 @@ themeon — зрелый монорепозиторий на 9 публикуе�
 | 9 | `1128b88 fix(core,vite): model the manifest CSS block as a discriminated union` | types + correctness | D3. Порядок полей JSON сохранён, так что манифест байт-совместим. Changeset `core-vite-manifest-delivery-union`. |
 | 10 | `59b7887 fix(cli): cap graph payload order together with nodes` | correctness | D4, тест на 4200 токенов. Changeset `cli-graph-order-cap`. |
 | 11 | `af498c9 build(ts): enable the strictest compiler flags across the workspace` | types | T5: около 91 поля опций, мёртвые параметры и импорты. Changeset `strict-optional-option-bags`. |
-| 12 | `db99ce1 feat(vue): opt-in ThemeonRegister for typed theme names` | types/DX | T4: `types.test.ts`, новая ячейка матрицы типов `positive-typed-themes` (EOPT-потребитель), документация. Changeset `vue-theme-register`. |
+| 12 | `db99ce1 feat(vue): opt-in ThemeplyRegister for typed theme names` | types/DX | T4: `types.test.ts`, новая ячейка матрицы типов `positive-typed-themes` (EOPT-потребитель), документация. Changeset `vue-theme-register`. |
 | 13 | `7b37bcf chore: drop unused bindings and a redundant spread fallback` | hygiene | D7 и unused-находки oxlint. |
 | 14 | `04e2504 build(lint): make oxlint correctness findings gating` | CI | T6. |
 | 15 | `docs(audits): …` | docs | Копия этого отчёта в `audits/2026-10-06-typing-architecture.md`. |
@@ -183,7 +183,7 @@ API-отчёты (`etc/api/*.api.md`) регенерированы в тех к�
 
 ## 6. Отложенные идеи
 
-1. **Nuxt: выводить `themes` из определения и кодогенерировать аугментацию `ThemeonRegister`** через `addTypeTemplate`. Тогда типизированные имена тем во Vue/Nuxt появятся без ручной аугментации.
+1. **Nuxt: выводить `themes` из определения и кодогенерировать аугментацию `ThemeplyRegister`** через `addTypeTemplate`. Тогда типизированные имена тем во Vue/Nuxt появятся без ручной аугментации.
 2. **Nuxt: прокинуть опции resolve/serialize** (`layer`, `selector`, `themeAttribute`) в опции модуля.
 3. **Проверка ссылок между группами на уровне типов.** Например, `'{color.brand}'` в `sys` проверяется по ключам `ref` через template literal types. Риск — время компиляции на больших деревьях; нужен бенчмарк `tsc --extendedDiagnostics`.
 4. **DTCG `$type` теряется у неизвестных групп при round-trip.** Стоит хранить исходный `$type` в `$extensions`, по аналогии с `studio.tokens.originalType` в sd-transforms.
@@ -246,7 +246,7 @@ API-отчёты (`etc/api/*.api.md`) регенерированы в тех к�
 | Невалидный composite leaf | `text.lineHeight: true/null/NaN/Infinity` проходил проверку листа. Теперь это `BAD_VALUE` как в base, так и в theme patch. |
 | Несостоятельный тип динамической группы | При `group: string` числовой лист типизировался как `Token<'number'>`, хотя группа во время выполнения могла быть `color`. Для динамической группы тип остаётся широким `Token`. |
 | Нарушение совместимости явных generic-вызовов | Сохранены старые `defineTokens<MyTree>(...)` и `defineTheme<MySys>(...)`. Без явного generic вывод остаётся точным; legacy-вызовы используют широкий контракт тем. Это дополнительно проверяется в минимальном TS consumer fixture. |
-| Опечатка в начальной Vue-теме | `ThemeonRegister` ограничивал `set()`, но пропускал `default: 'blue'`. Теперь `default` тоже принимает зарегистрированное предпочтение, `system` или пустую строку для fallback. |
+| Опечатка в начальной Vue-теме | `ThemeplyRegister` ограничивал `set()`, но пропускал `default: 'blue'`. Теперь `default` тоже принимает зарегистрированное предпочтение, `system` или пустую строку для fallback. |
 | Неполный CI | Добавлены проверки API, архитектурной документации и packed type matrix в reusable Verify; CodeQL получил требуемое `actions: read`. Исправлен неверный SHA upload-artifact в Mutation и Performance; Mutation сначала собирает пакеты. |
 | Сбой Nuxt e2e в чистом CI | Помощник запускает Nuxt напрямую через Node с явными host, development environment и single-process mode. Запросы ограничены по времени, процесс завершается при ошибке старта; тесты проходят на GitHub runner. |
 | Неверный замер Vite и непереносимые perf-пороги | Vite load возвращает Promise; прежний замер его не ожидал. Теперь замеры последовательные и awaited. CI сравнивает кандидат и фиксированный `4604eda5cf59c49cd6041300e9d43100d07d0778` на одном runner, одним harness, по трём чередующимся прогонам. Бюджет +30% сохранён; проверяются также одинаковые окружения и correctness обоих выводов. |
@@ -256,13 +256,13 @@ API-отчёты (`etc/api/*.api.md`) регенерированы в тех к�
 - Unit/coverage: **1589 passed, 1 skipped**, все 12 исходных critical coverage floors сохранены и пройдены.
 - Packed types: 6 consumer fixtures и self-check; минимальная версия **TypeScript 5.4.5** проверяется с `skipLibCheck: false` и `exactOptionalPropertyTypes`. Требование TS ≥ 5.4 записано в README.
 - Быстрые интеграционные тесты: 41 passed. Nuxt e2e: 3 passed в CI. Build, lint, typecheck, API/architecture/manifests и package contract проходят.
-- [CI на Node 22/24, Chromium, Nuxt e2e и CodeQL](https://github.com/ax1oma/themeon-mirror/actions/runs/37498897401) — green на `bc17395`.
-- [Browser: Firefox и WebKit](https://github.com/ax1oma/themeon-mirror/actions/runs/37495567901) — green. Браузерный код после этого прогона не изменялся.
-- [Mutation](https://github.com/ax1oma/themeon-mirror/actions/runs/37498356396) — green: covered MSI **73.03%** при исходном пороге 69.5%; resolver **84.21%** при пороге 82%; formatter **90.30%** при пороге 78%. Пороги не снижались.
-- [Performance](https://github.com/ax1oma/themeon-mirror/actions/runs/37500861887) — green на `884e1b9`, 8 сценариев в пределах +30% против эталона на том же runner.
+- [CI на Node 22/24, Chromium, Nuxt e2e и CodeQL](https://github.com/ax1oma/themeply-mirror/actions/runs/37498897401) — green на `bc17395`.
+- [Browser: Firefox и WebKit](https://github.com/ax1oma/themeply-mirror/actions/runs/37495567901) — green. Браузерный код после этого прогона не изменялся.
+- [Mutation](https://github.com/ax1oma/themeply-mirror/actions/runs/37498356396) — green: covered MSI **73.03%** при исходном пороге 69.5%; resolver **84.21%** при пороге 82%; formatter **90.30%** при пороге 78%. Пороги не снижались.
+- [Performance](https://github.com/ax1oma/themeply-mirror/actions/runs/37500861887) — green на `884e1b9`, 8 сценариев в пределах +30% против эталона на том же runner.
 - Fingerprint small-corpus: `6c5f23f45f918c89`; CSS SHA-256: `57c8c501624d132dde024cbb596ba95d82ec3dfa420f51bfce3c74b077015743` — исходные значения сохранены.
 
-Зеркало `ax1oma/themeon-mirror` приватное. Только для него пропускаются Scorecard и Dependency
+Зеркало `ax1oma/themeply-mirror` приватное. Только для него пропускаются Scorecard и Dependency
 Review, требующие недоступных разрешений/лицензии; CodeQL выполняет анализ без SARIF upload.
 В основном публичном репозитории эти проверки сохранены. Публикация npm-пакетов и GitHub Pages
 ограничена основным репозиторием, поэтому зеркальные прогоны проверяют build/pack без публикации.

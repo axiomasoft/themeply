@@ -1,5 +1,5 @@
 /**
- * `@themeon/core/authoring` — DSL authoring surface.
+ * `@themeply/core/authoring` — DSL authoring surface.
  *
  * Same implementations as the root entry. Does not re-export IR normalizers
  * (`normalizeDsl` / `normalizeDtcg`) or `TOKEN_BRAND`.
@@ -28,5 +28,5 @@ export type {
 } from '../types'
 export { cssVar, formatVarName, kebabSegment, NAMESPACE_TABLE } from '../naming'
 export type { NamingOptions } from '../naming'
-export { ThemeonError, THEMEON_ERROR_CODES } from '../errors'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from '../errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from '../errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from '../errors'

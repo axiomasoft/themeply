@@ -8,7 +8,7 @@
  * умолчанию браузера (по центру), полностью работоспособна (R-12 §7).
  * Приватный примитив-файл (не entry) — см. пояснение в `container.css`.
  */
-@layer themeon.blueprints {
+@layer themeply.blueprints {
   .site-header {
     display: flex;
     align-items: center;

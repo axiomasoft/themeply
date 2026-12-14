@@ -11,7 +11,7 @@ import {
   assertSafeSelector,
   assertSafeThemeAttribute,
 } from './css-safety'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { canonicalPathKey, compareCodeUnit, isTextStyleObject, isUnsafeKey } from './internal/collections'
 import { ALLOWED_TENANT_TYPES, validateTenantTextValue, validateTenantValue } from './patch-grammar'
 import {
@@ -91,11 +91,11 @@ function serializeVars(vars: Readonly<Record<string, string>>, selector: string,
 }
 
 function rejectLimit(path: readonly string[], hint: string): never {
-  throw new ThemeonError('PATCH_LIMIT', 'Tenant patch exceeds the selected trust bounds', { path, hint })
+  throw new ThemeplyError('PATCH_LIMIT', 'Tenant patch exceeds the selected trust bounds', { path, hint })
 }
 
 function rejectUnicode(path: readonly string[], hint: string): never {
-  throw new ThemeonError('PATCH_UNICODE', 'Tenant patch contains a disallowed Unicode sequence', { path, hint })
+  throw new ThemeplyError('PATCH_UNICODE', 'Tenant patch contains a disallowed Unicode sequence', { path, hint })
 }
 
 function assertValueSafe(raw: string, path: readonly string[], policy: TenantPatchPolicy): void {
@@ -112,7 +112,7 @@ function assertValueSafe(raw: string, path: readonly string[], policy: TenantPat
 
 function assertKeySafe(key: string, path: readonly string[], policy: TenantPatchPolicy): void {
   if (isReservedPatchKey(key)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNSAFE_PATH',
       'Tenant patch path segment is reserved and not allowed',
       { path: [...path, key], hint: 'Remove __proto__, constructor and prototype keys from tenant JSON' },
@@ -129,7 +129,7 @@ function assertKeySafe(key: string, path: readonly string[], policy: TenantPatch
     if (key.length > policy.bounds.maxKeyLength) {
       rejectLimit(path, `Shorten the object key (max ${policy.bounds.maxKeyLength} characters)`)
     }
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
       'Tenant patch object key is not in the allowed alphabet',
       { path: [...path, key], hint: 'Use keys matching [A-Za-z0-9_-]{1,64}' },
@@ -139,7 +139,7 @@ function assertKeySafe(key: string, path: readonly string[], policy: TenantPatch
 
 function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLeaf[] {
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) {
-    throw new ThemeonError('BAD_VALUE', 'Tenant patch must be a JSON object', {
+    throw new ThemeplyError('BAD_VALUE', 'Tenant patch must be a JSON object', {
       hint: 'Send a plain object of token path groups, not an array or primitive',
     })
   }
@@ -166,7 +166,7 @@ function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLea
 
       if (isToken(value)) {
         if (!policy.allowTokenReferences) {
-          throw new ThemeonError('PATCH_POLICY', 'Tenant patch must not supply token graph references', {
+          throw new ThemeplyError('PATCH_POLICY', 'Tenant patch must not supply token graph references', {
             path: childPath,
             hint: 'Send a literal value, or select the trusted policy for owner-authored references',
           })
@@ -187,7 +187,7 @@ function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLea
 
       if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
         if (typeof value === 'boolean') {
-          throw new ThemeonError('BAD_VALUE', 'Tenant patch values must be strings, numbers or text composites', {
+          throw new ThemeplyError('BAD_VALUE', 'Tenant patch values must be strings, numbers or text composites', {
             path: childPath,
             hint: 'Replace booleans with a typed token value',
           })
@@ -198,7 +198,7 @@ function collectPatchLeaves(patch: unknown, policy: TenantPatchPolicy): PatchLea
       }
 
       if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-        throw new ThemeonError('BAD_VALUE', 'Tenant patch nodes must be objects or typed leaves', {
+        throw new ThemeplyError('BAD_VALUE', 'Tenant patch nodes must be objects or typed leaves', {
           path: childPath,
           hint: 'Remove arrays, nulls and non-JSON token payloads',
         })
@@ -218,7 +218,7 @@ function assertNoReferenceCycle(start: Token, path: readonly string[]): void {
     const next: Token = current.value
     const key = canonicalPathKey(next.path)
     if (seen.has(key)) {
-      throw new ThemeonError('PATCH_CYCLE', 'Tenant patch introduced a token reference cycle', {
+      throw new ThemeplyError('PATCH_CYCLE', 'Tenant patch introduced a token reference cycle', {
         path,
         hint: 'Break the reference loop before applying the patch',
       })
@@ -248,7 +248,7 @@ function resolveTouchedVars(
             : allowed.reason === 'denied'
               ? 'This token path is explicitly denied by the active tenant policy'
               : 'branding allows semantic colors, fonts, radii and logos only; pass policy: "extended" or "trusted"'
-      throw new ThemeonError('PATCH_POLICY', 'Tenant patch path is outside the selected trust policy', { path, hint })
+      throw new ThemeplyError('PATCH_POLICY', 'Tenant patch path is outside the selected trust policy', { path, hint })
     }
 
     let leaf: unknown = value
@@ -261,7 +261,7 @@ function resolveTouchedVars(
 
     const matches = tokensByPath.get(canonicalPathKey(path))
     if (matches === undefined || matches.length === 0) {
-      throw new ThemeonError('UNKNOWN_PATH', 'Tenant patch references an unknown path', {
+      throw new ThemeplyError('UNKNOWN_PATH', 'Tenant patch references an unknown path', {
         path,
         hint: 'Patch only paths that exist on the resolved base theme',
       })
@@ -269,7 +269,7 @@ function resolveTouchedVars(
 
     const type = matches[0]!.type
     if (!ALLOWED_TENANT_TYPES.has(type)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNSUPPORTED_TENANT_TYPE',
         'Tenant patch touches a token type that is not allowed',
         {
@@ -283,7 +283,7 @@ function resolveTouchedVars(
       const styled = validateTenantTextValue(leaf)
       const sizeToken = matches.find((t) => !t.varName.endsWith('--line-height'))
       if (sizeToken === undefined) {
-        throw new ThemeonError('UNKNOWN_PATH', 'Tenant patch path has no size variable in base', {
+        throw new ThemeplyError('UNKNOWN_PATH', 'Tenant patch path has no size variable in base', {
           path,
           hint: 'The base theme must expose the text size CSS variable',
         })
@@ -292,7 +292,7 @@ function resolveTouchedVars(
       if (styled.lineHeight !== undefined) {
         const lineHeightToken = matches.find((t) => t.varName.endsWith('--line-height'))
         if (lineHeightToken === undefined) {
-          throw new ThemeonError(
+          throw new ThemeplyError(
             'UNKNOWN_PATH',
             'Tenant patch sets lineHeight but base has no line-height companion variable',
             { path, hint: 'Define a text token with a line-height companion in the base theme' },
@@ -335,7 +335,7 @@ function resolveTouchedVars(
 function validateBaseVarsSafety(base: ResolvedTheme): void {
   for (const name of Object.getOwnPropertyNames(base.vars)) {
     if (isUnsafeKey(name)) {
-      throw new ThemeonError('UNSAFE_PATH', `Resolved base variable key "${name}" is unsafe`)
+      throw new ThemeplyError('UNSAFE_PATH', `Resolved base variable key "${name}" is unsafe`)
     }
     assertSafeCustomPropertyName(name, `Base CSS variable "${name}"`)
     assertSafeDeclarationValue(base.vars[name]!, `Value of base CSS variable "${name}"`)
@@ -469,13 +469,13 @@ export function composeTenantTheme(
   const rawTenantThemes = tenant.themes ?? {}
   for (const name of Object.getOwnPropertyNames(rawTenantThemes)) {
     if (isUnsafeKey(name)) {
-      throw new ThemeonError('UNSAFE_PATH', `Tenant theme name "${name}" is reserved and not allowed`)
+      throw new ThemeplyError('UNSAFE_PATH', `Tenant theme name "${name}" is reserved and not allowed`)
     }
     assertSafeAttributeValue(name, 'Theme name')
     if (!Object.hasOwn(base.themes, name)) {
       const sub = rawTenantThemes[name]
       if (sub !== undefined && Object.getOwnPropertyNames(sub).length > 0) {
-        throw new ThemeonError('UNKNOWN_PATH', `Tenant patch targets unknown theme "${name}"`, {
+        throw new ThemeplyError('UNKNOWN_PATH', `Tenant patch targets unknown theme "${name}"`, {
           path: [name],
         })
       }

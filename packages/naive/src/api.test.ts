@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { DeriveInput } from './color'
-import type { ToNaiveOptions, ToNativeOptions } from './types'
+import type { ToNaiveOptions } from './types'
 
 test('публичная поверхность заморожена (рантайм-экспорты)', async () => {
   const mod = await import('./index')
@@ -11,14 +11,12 @@ test('публичная поверхность заморожена (ранта
       "resolveResponsiveOverrides",
       "toHex",
       "toNaive",
-      "toNative",
     ]
   `)
-  expect(mod.toNative).toBe(mod.toNaive)
 })
 
-test('ToNaiveOptions / ToNativeOptions — публичные поля заморожены', () => {
-  const opts: Required<ToNaiveOptions> & Required<ToNativeOptions> = {
+test('ToNaiveOptions — публичные поля заморожены', () => {
+  const opts: Required<ToNaiveOptions> = {
     theme: 'dark',
     appearance: 'light',
     onInvalidColor: 'skip',
@@ -36,7 +34,7 @@ test('ToNaiveOptions / ToNativeOptions — публичные поля замо�
 
 /**
  * `DeriveInput` — параметр `deriveInteractionStates` (P8.9, findings/P8-naive-color-canon.md
- * §5): та же дисциплина, что `ToNativeOptions` выше — типизированный литерал ловит tsc
+ * §5): та же дисциплина, что `ToNaiveOptions` выше — типизированный литерал ловит tsc
  * excess/missing-property, снапшот ключей ловит переименование.
  */
 test('DeriveInput — публичные поля заморожены (typecheck ловит переименование/удаление)', () => {

@@ -2,7 +2,7 @@
  * Minimal intentional CSS reset (Comeau/Bell hybrid).
  * Zero !important rules (D8 invariant).
  */
-@layer themeon.reset {
+@layer themeply.reset {
   *, *::before, *::after { box-sizing: border-box; }
   :where(*:not(dialog)) { margin: 0; }
   html {

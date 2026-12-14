@@ -1,5 +1,5 @@
-import { aggregateDiagnostics, canonicalId } from '@themeon/core/compiler'
-import type { IrDocument, IrToken, ResolvedToken } from '@themeon/core/compiler'
+import { aggregateDiagnostics, canonicalId } from '@themeply/core/compiler'
+import type { IrDocument, IrToken, ResolvedToken } from '@themeply/core/compiler'
 import type { QueryContext } from './context'
 import { requireCompile } from './context'
 import { pathLabel } from './token-lookup'

@@ -1,6 +1,6 @@
 # Architecture documentation
 
-Durable descriptions of ThemeOn's compiler, packages, and machine contracts. When behavior changes, update the doc named here and its owning tests in the same change.
+Durable descriptions of Themeply's compiler, packages, and machine contracts. When behavior changes, update the doc named here and its owning tests in the same change.
 
 ## Index
 

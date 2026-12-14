@@ -1,13 +1,13 @@
-import { compileTheme, type CompileResult } from '@themeon/core/compiler'
+import { compileTheme, type CompileResult } from '@themeply/core/compiler'
 import { resolve as resolveFromRoot } from 'node:path'
 import { normalizePath } from 'vite'
 import { resolveArtifactPaths, writeDeliveryArtifacts, type ArtifactPaths } from './artifacts'
 import { atomicWriteText } from './fs'
-import type { ThemeonArtifactsOptions, ThemeonViteOptions } from './types'
+import type { ThemeplyArtifactsOptions, ThemeplyViteOptions } from './types'
 
-const DEFAULT_CSS_IMPORT_FILE = '.themeon/theme.css'
+const DEFAULT_CSS_IMPORT_FILE = '.themeply/theme.css'
 
-export function resolveArtifactsOption(options: ThemeonViteOptions): false | ThemeonArtifactsOptions {
+export function resolveArtifactsOption(options: ThemeplyViteOptions): false | ThemeplyArtifactsOptions {
   if (options.artifacts === false) return false
   if (options.artifacts !== undefined) {
     return options.artifacts === true ? {} : options.artifacts
@@ -17,7 +17,7 @@ export function resolveArtifactsOption(options: ThemeonViteOptions): false | The
 
 export function resolveCssImportPath(
   root: string,
-  cssImport: ThemeonViteOptions['cssImport'],
+  cssImport: ThemeplyViteOptions['cssImport'],
 ): string | undefined {
   if (!cssImport) return undefined
   const rel = typeof cssImport === 'object' && cssImport.file ? cssImport.file : DEFAULT_CSS_IMPORT_FILE
@@ -46,7 +46,7 @@ interface Waiter {
  * - serializes writes and coalesces overlapping triggers into a single trailing rerun
  * - deduplicates concurrent multi-environment `hotUpdate` events for the same token file
  */
-export function createDeliveryController(options: ThemeonViteOptions, virtualModuleId: string): DeliveryController {
+export function createDeliveryController(options: ThemeplyViteOptions, virtualModuleId: string): DeliveryController {
   const artifactsOpt = resolveArtifactsOption(options)
 
   let projectRoot = process.cwd()
@@ -105,7 +105,7 @@ export function createDeliveryController(options: ThemeonViteOptions, virtualMod
 
   function startRun(): Promise<CompileResult> {
     if (disposed) {
-      return Promise.reject(new Error('[themeon] vite delivery controller has been disposed'))
+      return Promise.reject(new Error('[themeply] vite delivery controller has been disposed'))
     }
     const run = compileAndWriteOnce().finally(() => {
       activeRun = undefined
@@ -130,7 +130,7 @@ export function createDeliveryController(options: ThemeonViteOptions, virtualMod
 
   function deliverNow(): Promise<CompileResult> {
     if (disposed) {
-      return Promise.reject(new Error('[themeon] vite delivery controller has been disposed'))
+      return Promise.reject(new Error('[themeply] vite delivery controller has been disposed'))
     }
     if (!activeRun) {
       return startRun()
@@ -143,7 +143,7 @@ export function createDeliveryController(options: ThemeonViteOptions, virtualMod
 
   function scheduleDebouncedDeliver(): Promise<CompileResult> {
     if (disposed) {
-      return Promise.reject(new Error('[themeon] vite delivery controller has been disposed'))
+      return Promise.reject(new Error('[themeply] vite delivery controller has been disposed'))
     }
     if (debounceMs <= 0) {
       return deliverNow()
@@ -218,7 +218,7 @@ export function createDeliveryController(options: ThemeonViteOptions, virtualMod
         clearTimeout(debounceTimer)
         debounceTimer = undefined
       }
-      const err = new Error('[themeon] vite delivery controller disposed')
+      const err = new Error('[themeply] vite delivery controller disposed')
       for (const w of debounceWaiters.splice(0)) w.reject(err)
       for (const w of queuedWaiters.splice(0)) w.reject(err)
       activeHotRefresh = undefined

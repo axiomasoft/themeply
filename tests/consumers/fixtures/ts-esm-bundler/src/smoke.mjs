@@ -1,8 +1,8 @@
-import { defineTheme } from '@themeon/core'
-import { compileTheme } from '@themeon/core/compiler'
-import { fromDTCG } from '@themeon/core/dtcg'
-import { resolveThemePreference, themeInitScript } from '@themeon/core/anti-fouc'
-import { buildCspArtifact, buildViteManifest } from '@themeon/core/delivery'
+import { defineTheme } from '@themeply/core'
+import { compileTheme } from '@themeply/core/compiler'
+import { fromDTCG } from '@themeply/core/dtcg'
+import { resolveThemePreference, themeInitScript } from '@themeply/core/anti-fouc'
+import { buildCspArtifact, buildViteManifest } from '@themeply/core/delivery'
 
 const theme = defineTheme({
   base: { color: { action: { primary: 'oklch(0.5 0.1 250)' } } },
@@ -20,7 +20,7 @@ if (!dtcg.definition) {
 }
 
 const script = themeInitScript({ themes: ['light', 'dark'] })
-const csp = buildCspArtifact({ script, storageKey: 'themeon-theme', attribute: 'data-theme' })
+const csp = buildCspArtifact({ script, storageKey: 'themeply-theme', attribute: 'data-theme' })
 if (!csp.script.directive.startsWith("'sha256-")) {
   throw new Error('expected sha256 CSP directive')
 }

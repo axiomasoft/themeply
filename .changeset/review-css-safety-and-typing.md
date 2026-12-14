@@ -1,6 +1,6 @@
 ---
-"@themeon/core": minor
-"@themeon/vue": minor
+"@themeply/core": minor
+"@themeply/vue": minor
 ---
 
 Reject malformed unquoted CSS URL tokens, including escaped `url` names, that could bypass

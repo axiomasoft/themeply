@@ -1,5 +1,5 @@
 {
-  "name": "themeon-monorepo",
+  "name": "themeply-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.10.0+sha512.0b7f8b98060031904c017e3a41eb187a16d40eeb829b95c4f8cb03681761fc4ab53dd219115b9b447f4dce1a05a214764461e7d3703392a9f32f9511ce8c86c8",
@@ -9,7 +9,7 @@
   "scripts": {
     "build": "pnpm -r --filter \"./packages/*\" build",
     "test": "vitest run",
-    "test:property": "pnpm --filter @themeon/core test:property",
+    "test:property": "pnpm --filter @themeply/core test:property",
     "test:mutation": "node --test scripts/mutation-baseline-self-check.test.mjs && pnpm exec stryker run && node scripts/check-mutation-baseline.mjs",
     "test:mutation:report": "pnpm exec stryker run",
     "test:coverage": "node --test scripts/critical-coverage-baseline.test.mjs && vitest run --coverage && node --test scripts/critical-coverage-baseline-self-check.test.mjs && node scripts/check-critical-coverage.mjs",
@@ -30,7 +30,7 @@
     "bench": "node benchmarks/run.mjs",
     "check:perf": "node --test scripts/performance-baseline-self-check.test.mjs benchmarks/lib/measure.test.mjs && pnpm build && node benchmarks/run.mjs && node scripts/check-performance-baseline.mjs",
     "test:perf": "pnpm check:perf",
-    "pack:inspect": "mkdir -p /tmp/themeon-pack-inspect && rm -f /tmp/themeon-pack-inspect/*.tgz && pnpm -r --filter \"./packages/*\" pack --pack-destination /tmp/themeon-pack-inspect",
+    "pack:inspect": "mkdir -p /tmp/themeply-pack-inspect && rm -f /tmp/themeply-pack-inspect/*.tgz && pnpm -r --filter \"./packages/*\" pack --pack-destination /tmp/themeply-pack-inspect",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
@@ -41,8 +41,11 @@
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/typescript-checker": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
-    "@themeon/core": "workspace:*",
-    "@themeon/vite": "workspace:*",
+    "@themeply/colors": "workspace:*",
+    "@themeply/core": "workspace:*",
+    "@themeply/naive": "workspace:*",
+    "@themeply/tailwind": "workspace:*",
+    "@themeply/vite": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "oxlint": "catalog:",
     "publint": "catalog:",

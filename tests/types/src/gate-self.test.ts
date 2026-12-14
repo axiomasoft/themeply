@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, expect, test } from 'vitest'
 import { FIXTURES_ROOT, MATRIX_MANIFEST_PATH, packDirFromEnv } from './harness/paths.js'
-import { loadPackManifest, themeonInstallSpec } from './harness/run-cell.js'
+import { loadPackManifest, themeplyInstallSpec } from './harness/run-cell.js'
 import type { TypesMatrixManifest } from './harness/types.js'
 
 const matrix = JSON.parse(readFileSync(MATRIX_MANIFEST_PATH, 'utf8')) as TypesMatrixManifest
@@ -22,7 +22,7 @@ describe('types matrix gate self-check', () => {
         readFileSync(srcPath, 'utf8').replace(/^\/\/ @ts-expect-error.*\n/m, ''),
       )
 
-      const installSpec = themeonInstallSpec(
+      const installSpec = themeplyInstallSpec(
         packManifest.pack_destination,
         packManifest,
         { ...negativeCell.dependencies, typescript: negativeCell.dependencies.typescript ?? '6.0.3' },
@@ -57,7 +57,7 @@ describe('types matrix gate self-check', () => {
       const diag = `${typecheck.stdout}${typecheck.stderr}`
       expect(diag).toMatch(/forbidden\.ts/)
       expect(diag).toMatch(/TS2307/)
-      expect(diag).toMatch(/@themeon\/core\/internal\/not-published/)
+      expect(diag).toMatch(/@themeply\/core\/internal\/not-published/)
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

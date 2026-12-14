@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { THEMEON_ERROR_CODES, ThemeonError } from './errors'
-import { THEMEON_ERROR_TO_DIAGNOSTIC } from './diagnostics/catalog'
+import { THEMEPLY_ERROR_CODES, ThemeplyError } from './errors'
+import { THEMEPLY_ERROR_TO_DIAGNOSTIC } from './diagnostics/catalog'
 
-describe('ThemeonError', () => {
+describe('ThemeplyError', () => {
   test('несёт код и сообщение, является instanceof Error', () => {
-    const err = new ThemeonError('CYCLE', 'Circular token reference: color.a → color.b → color.a')
+    const err = new ThemeplyError('CYCLE', 'Circular token reference: color.a → color.b → color.a')
 
     expect(err).toBeInstanceOf(Error)
-    expect(err).toBeInstanceOf(ThemeonError)
+    expect(err).toBeInstanceOf(ThemeplyError)
     expect(err.code).toBe('CYCLE')
     expect(err.message).toBe('Circular token reference: color.a → color.b → color.a')
-    expect(err.name).toBe('ThemeonError')
+    expect(err.name).toBe('ThemeplyError')
   })
 
   test.each([
@@ -25,18 +25,18 @@ describe('ThemeonError', () => {
     'PATCH_UNICODE',
     'PATCH_CYCLE',
   ] as const)('код %s сохраняется на инстансе', (code) => {
-    const err = new ThemeonError(code, 'msg')
+    const err = new ThemeplyError(code, 'msg')
     expect(err.code).toBe(code)
   })
 
-  test('every ThemeonError code has an additive diagnostic mapping', () => {
-    for (const code of THEMEON_ERROR_CODES) {
-      expect(THEMEON_ERROR_TO_DIAGNOSTIC[code]).toMatch(/^THEMEON_/)
+  test('every ThemeplyError code has an additive diagnostic mapping', () => {
+    for (const code of THEMEPLY_ERROR_CODES) {
+      expect(THEMEPLY_ERROR_TO_DIAGNOSTIC[code]).toMatch(/^THEMEPLY_/)
     }
   })
 
   test('path and hint are optional structured diagnostics and omit hostile payload by contract of callers', () => {
-    const err = new ThemeonError('PATCH_LIMIT', 'Tenant patch exceeds the selected trust bounds', {
+    const err = new ThemeplyError('PATCH_LIMIT', 'Tenant patch exceeds the selected trust bounds', {
       path: ['color', 'bg', 'page'],
       hint: 'Shorten the value',
     })
@@ -46,7 +46,7 @@ describe('ThemeonError', () => {
   })
 
   test('omitted options do not define optional properties while cause and diagnostics are preserved when supplied', () => {
-    const plain = new ThemeonError('BAD_VALUE', 'bad')
+    const plain = new ThemeplyError('BAD_VALUE', 'bad')
     expect('cause' in plain).toBe(false)
     expect(plain.cause).toBeUndefined()
     expect(plain.hint).toBeUndefined()
@@ -54,11 +54,11 @@ describe('ThemeonError', () => {
     expect(plain.diagnostics).toBeUndefined()
 
     const rootCause = new Error('root failure')
-    const detailed = new ThemeonError('VALIDATION_FAILED', 'failed', {
+    const detailed = new ThemeplyError('VALIDATION_FAILED', 'failed', {
       cause: rootCause,
       hint: 'fix it',
       path: ['color', 'a'],
-      diagnostics: [{ code: 'THEMEON_X', severity: 'error', message: 'm' }],
+      diagnostics: [{ code: 'THEMEPLY_X', severity: 'error', message: 'm' }],
     })
     expect(detailed.cause).toBe(rootCause)
     expect(detailed.hint).toBe('fix it')

@@ -1,20 +1,20 @@
-# @themeon/colors
+# @themeply/colors
 
-Seed → 12-step OKLCH scale (Radix-shaped) and APCA contrast gate for ThemeOn. Zero UI
-surface — pure functions over color strings, meant to be consumed by `@themeon/css`'s
-default theme (P2.7) and by `themeon check` (P4).
+Seed → 12-step OKLCH scale (Radix-shaped) and APCA contrast gate for Themeply. Zero UI
+surface — pure functions over color strings, meant to be consumed by `@themeply/css`'s
+default theme (P2.7) and by `themeply check` (P4).
 
 ## Quickstart
 
 ```ts
-import { generateScalePair, scaleToTokens, checkContrast } from '@themeon/colors'
+import { generateScalePair, scaleToTokens, checkContrast } from '@themeply/colors'
 
 // One seed → 12-step light + dark OKLCH scale pair (Radix-shaped: same step roles,
 // gaussian chroma distribution, contrast-solved text steps).
 const accent = generateScalePair('oklch(0.55 0.15 155)')
 
 // Flatten a scale into a plain string dictionary — feeds `defineTokens('color', …)`
-// from `@themeon/core`.
+// from `@themeply/core`.
 const accentLightTokens = scaleToTokens(accent.light) // { '1': 'oklch(…)', …, '12': 'oklch(…)' }
 
 // APCA contrast gate — fail-closed: an unparsable color always throws, never silently skips.
@@ -100,15 +100,15 @@ not a guess. `ContrastPair.base` carries the same option through `checkContrast`
 ### `SEMANTIC_CONTRAST_PAIRS` / `checkThemeContrast`
 
 `SEMANTIC_CONTRAST_PAIRS` is the single source of truth for the 14 role pairs that gate
-`@themeon/css`'s default theme (`text`/`bg`, `link`/`bg`, `focusRing`/`bg`, …) — both
-`packages/css/scripts/gen-tokens.mjs` and `themeon check` are meant to consume it instead of
+`@themeply/css`'s default theme (`text`/`bg`, `link`/`bg`, `focusRing`/`bg`, …) — both
+`packages/css/scripts/gen-tokens.mjs` and `themeply check` are meant to consume it instead of
 keeping their own copies, so the two gates can no longer disagree on the same question.
 `checkThemeContrast(lookup)` runs the table against a flat `varName → literal value` dictionary
 for one theme, resolving the alpha backdrop from that theme's own `--color-bg-page`; a pair
 whose role is absent from `lookup` is skipped, not failed.
 
 ```ts
-import { checkThemeContrast } from '@themeon/colors'
+import { checkThemeContrast } from '@themeply/colors'
 
 const result = checkThemeContrast({
   '--color-text': '#1a1a1a',

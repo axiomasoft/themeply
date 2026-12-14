@@ -1,21 +1,21 @@
 import { defineNuxtPlugin, useRuntimeConfig } from '#app'
 import { useHead } from '#imports'
-import { themeInitScript } from '@themeon/core/anti-fouc'
+import { themeInitScript } from '@themeply/core/anti-fouc'
 import type { ModulePublicRuntimeConfig } from '../types'
 
 /**
- * Per-request SSR anti-FOUC head script generator driven from `runtimeConfig.public.themeon`.
+ * Per-request SSR anti-FOUC head script generator driven from `runtimeConfig.public.themeply`.
  */
 export default defineNuxtPlugin({
-  name: 'themeon:fouc',
+  name: 'themeply:fouc',
   enforce: 'pre',
   setup() {
-    const cfg = useRuntimeConfig().public.themeon as ModulePublicRuntimeConfig['themeon']
+    const cfg = useRuntimeConfig().public.themeply as ModulePublicRuntimeConfig['themeply']
 
     useHead({
       script: [
         {
-          key: 'themeon-fouc',
+          key: 'themeply-fouc',
           innerHTML: themeInitScript({
             storageKey: cfg.storageKey,
             attribute: cfg.attribute,

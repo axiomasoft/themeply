@@ -1,6 +1,6 @@
 import { createJiti } from 'jiti'
 import { pathToFileURL } from 'node:url'
-import type { ThemeDefinition } from '@themeon/core/authoring'
+import type { ThemeDefinition } from '@themeply/core/authoring'
 
 /** Контракт файла пользовательской темы (`options.theme`, codegen P3.4). */
 export interface ThemeModuleExports {
@@ -48,7 +48,7 @@ export function createThemeLoader(
       const loaded = themeModule.default ?? themeModule.theme ?? themeModule.defaultTheme
       if (!loaded) {
         throw new Error(
-          `[themeon] module: файл темы "${themeOption}" должен экспортировать тему ` +
+          `[themeply] module: файл темы "${themeOption}" должен экспортировать тему ` +
             `(default export либо именованный "theme"/"defaultTheme")`,
         )
       }

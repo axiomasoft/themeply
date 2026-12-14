@@ -57,14 +57,14 @@ jobs:
           fi
 
       - name: Pack workspaces and snapshot manifests
-        run: mkdir -p /tmp/themeon-pack-inspect && rm -f /tmp/themeon-pack-inspect/*.tgz && pnpm -r --filter "./packages/*" pack --pack-destination /tmp/themeon-pack-inspect
+        run: mkdir -p /tmp/themeply-pack-inspect && rm -f /tmp/themeply-pack-inspect/*.tgz && pnpm -r --filter "./packages/*" pack --pack-destination /tmp/themeply-pack-inspect
 
       - name: Diff packed manifests against workspace
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, tarfile, pathlib, sys
-          pack_dir = pathlib.Path('/tmp/themeon-pack-inspect')
+          pack_dir = pathlib.Path('/tmp/themeply-pack-inspect')
           tarballs = sorted(pack_dir.glob('*.tgz'))
           if not tarballs:
               sys.exit('no packed tarballs')
@@ -102,8 +102,8 @@ jobs:
       - name: Upload packed tarballs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: themeon-pack-tarballs
-          path: /tmp/themeon-pack-inspect/*.tgz
+          name: themeply-pack-tarballs
+          path: /tmp/themeply-pack-inspect/*.tgz
           if-no-files-found: error
 
   sbom:
@@ -121,13 +121,13 @@ jobs:
         uses: anchore/sbom-action@3ad7283483fc7af8ff2b4ea19663c2d5ca935e26 # v0.24.2
         with:
           format: spdx-json
-          artifact-name: themeon-sbom.spdx.json
+          artifact-name: themeply-sbom.spdx.json
           upload-artifact: true
 
   publish:
     name: publish
     needs: [verify, pack-inspect, sbom]
-    if: github.repository == 'axiomasoft/themeon' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.repository == 'axiomasoft/themeply' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release

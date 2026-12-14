@@ -1,5 +1,5 @@
-import { defineTheme } from '@themeon/core'
-import { compileTheme } from '@themeon/core/compiler'
+import { defineTheme } from '@themeply/core'
+import { compileTheme } from '@themeply/core/compiler'
 import { describe, expect, it, vi } from 'vitest'
 import {
   FOUNDATION_CSS,
@@ -27,7 +27,7 @@ describe('shouldPushCss', () => {
 
 describe('FOUNDATION_CSS', () => {
   it('tokens.css идёт первым, index.css вторым (P2.7 порядок)', () => {
-    expect(FOUNDATION_CSS).toEqual(['@themeon/css/tokens.css', '@themeon/css/index.css'])
+    expect(FOUNDATION_CSS).toEqual(['@themeply/css/tokens.css', '@themeply/css/index.css'])
   })
 })
 
@@ -52,7 +52,7 @@ describe('toPublicRuntimeConfig', () => {
 
   it("пустые опции → fallback на MODULE_DEFAULTS, default: ''", () => {
     expect(toPublicRuntimeConfig({})).toEqual({
-      storageKey: 'themeon-theme',
+      storageKey: 'themeply-theme',
       default: '',
       themes: ['light', 'dark'],
       schemes: {},
@@ -99,7 +99,7 @@ describe('buildFoucScriptOptions', () => {
 
   it('пустые опции → storageKey/attribute/themes падают на MODULE_DEFAULTS, default остаётся undefined', () => {
     expect(buildFoucScriptOptions({})).toEqual({
-      storageKey: 'themeon-theme',
+      storageKey: 'themeply-theme',
       attribute: 'data-theme',
       default: undefined,
       themes: ['light', 'dark'],

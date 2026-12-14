@@ -1,6 +1,6 @@
-# @themeon/css
+# @themeply/css
 
-CSS foundation for ThemeOn: `@layer` cascade, reset, base typography, layout composition
+CSS foundation for Themeply: `@layer` cascade, reset, base typography, layout composition
 primitives, site blueprints and component skeletons — all on CSS custom properties. Ships a
 generated default theme (`tokens.css`) so the foundation works out of the box in plain HTML,
 with zero runtime JavaScript dependencies.
@@ -8,15 +8,15 @@ with zero runtime JavaScript dependencies.
 ## Quickstart
 
 ```html
-<link rel="stylesheet" href="node_modules/@themeon/css/dist/tokens.css" />
-<link rel="stylesheet" href="node_modules/@themeon/css/dist/index.css" />
+<link rel="stylesheet" href="node_modules/@themeply/css/dist/tokens.css" />
+<link rel="stylesheet" href="node_modules/@themeply/css/dist/index.css" />
 ```
 
 or, with a bundler resolving package exports:
 
 ```css
-@import "@themeon/css/tokens.css";
-@import "@themeon/css/index.css";
+@import "@themeply/css/tokens.css";
+@import "@themeply/css/index.css";
 ```
 
 `tokens.css` must be imported **before** `index.css` (or any other entry) — it declares the
@@ -29,23 +29,23 @@ palette.
 
 | Entry (`exports` subpath) | Layer(s) | Content |
 |:--|:--|:--|
-| `./tokens.css` | `themeon.tokens` | Generated default theme (light base + `dark` theme) — `@themeon/core` + `@themeon/colors` dogfood, byte-for-byte `serializeThemeCss` output, **not** minified (P-D22) |
+| `./tokens.css` | `themeply.tokens` | Generated default theme (light base + `dark` theme) — `@themeply/core` + `@themeply/colors` dogfood, byte-for-byte `serializeThemeCss` output, **not** minified (P-D22) |
 | `./layers.css` | — | `@layer` order declaration only (first statement of every other entry) |
 | `./layers-tailwind.css` | — | `@layer` order declaration for co-existing with Tailwind v4 — use **instead of** `layers.css`, see [Co-existing with Tailwind v4](#co-existing-with-tailwind-v4) |
-| `./reset.css` | `themeon.reset` | Minimal intentional reset (box-sizing, margin, focus-visible outline, …) |
-| `./base.css` | `themeon.base` | Tag typography (`body`/`h1..h4`/`p`/`a`/`code,pre,kbd`/`small`/`hr`) on contract variables |
-| `./composition.css` | `themeon.composition` | 8 layout primitives: `.container`/`.stack`/`.cluster`/`.with-sidebar`/`.center`/`.cover`/`.switcher`/`.grid` |
-| `./blueprints.css` | `themeon.blueprints` | Site-zone recipes: `.page-shell`/`.site-header`+`.site-nav`/`.hero`/`.section`/`.site-footer` (see [Blueprints](#blueprints) below) |
-| `./components.css` | `themeon.components` | `.btn`/`.badge`/`.card`/gradient utilities |
-| `./utilities.css` | `themeon.utilities` | 6 intentional utilities (`.visually-hidden`, `.text-center/-start/-end`, `.text-muted`, `.text-balance`) |
+| `./reset.css` | `themeply.reset` | Minimal intentional reset (box-sizing, margin, focus-visible outline, …) |
+| `./base.css` | `themeply.base` | Tag typography (`body`/`h1..h4`/`p`/`a`/`code,pre,kbd`/`small`/`hr`) on contract variables |
+| `./composition.css` | `themeply.composition` | 8 layout primitives: `.container`/`.stack`/`.cluster`/`.with-sidebar`/`.center`/`.cover`/`.switcher`/`.grid` |
+| `./blueprints.css` | `themeply.blueprints` | Site-zone recipes: `.page-shell`/`.site-header`+`.site-nav`/`.hero`/`.section`/`.site-footer` (see [Blueprints](#blueprints) below) |
+| `./components.css` | `themeply.components` | `.btn`/`.badge`/`.card`/gradient utilities |
+| `./utilities.css` | `themeply.utilities` | 6 intentional utilities (`.visually-hidden`, `.text-center/-start/-end`, `.text-muted`, `.text-balance`) |
 | `./index.css` | all of the above except `tokens` | Convenience aggregate — everything but the theme, so you can bring your own `tokens.css` |
-| `.` (JS) | — | `CSS_CONTRACT` / `THEMEON_LAYERS` — machine-readable variable contract, input for `themeon check` (P4) |
+| `.` (JS) | — | `CSS_CONTRACT` / `THEMEPLY_LAYERS` — machine-readable variable contract, input for `themeply check` (P4) |
 
 `@layer` order (declared once, first statement of every entry — R-12 §5):
 
 ```
-themeon.tokens, themeon.reset, themeon.base, themeon.composition,
-themeon.blueprints, themeon.components, themeon.utilities
+themeply.tokens, themeply.reset, themeply.base, themeply.composition,
+themeply.blueprints, themeply.components, themeply.utilities
 ```
 
 Any unlayered rule in your own stylesheet outranks all of them regardless of source order or
@@ -54,10 +54,10 @@ specificity (native cascade-layer semantics) — overriding the package never re
 
 ## CSS variable contract
 
-The variables `@themeon/css`'s own CSS consumes (`sys`-layer, all with literal fallbacks —
+The variables `@themeply/css`'s own CSS consumes (`sys`-layer, all with literal fallbacks —
 P-D19). This is a subset of what the default theme actually ships in `tokens.css` (which also
 defines `--color-border-strong`, `--color-on-{success,warning,error,info}` (consumed by UI
-adapters such as `@themeon/naive`, not by this package's own CSS), `--text-lg`,
+adapters such as `@themeply/naive`, not by this package's own CSS), `--text-lg`,
 `--spacing-2xs`/`--spacing-3xl`, `--duration-base` and the `--breakpoint-*` scale for your own
 use).
 
@@ -77,13 +77,13 @@ test (`test/contract.test.ts`) keeps it in sync with the real CSS and with `dist
 
 ## Bringing your own tokens
 
-`tokens.css` is generated by this package from a `@themeon/core` `defineTheme` call — you are
-not required to use it. Author your own theme with `@themeon/core` directly and serve its
+`tokens.css` is generated by this package from a `@themeply/core` `defineTheme` call — you are
+not required to use it. Author your own theme with `@themeply/core` directly and serve its
 `serializeThemeCss` output instead, as long as it defines the variable names from the
 contract table above (and their `dark`-theme counterparts, if you use `[data-theme="dark"]`):
 
 ```ts
-import { defineTheme, resolveTheme, serializeThemeCss } from '@themeon/core'
+import { defineTheme, resolveTheme, serializeThemeCss } from '@themeply/core'
 
 const theme = defineTheme({
   base: {
@@ -97,8 +97,8 @@ const theme = defineTheme({
 const css = serializeThemeCss(resolveTheme(theme))
 ```
 
-Then import your generated stylesheet instead of `@themeon/css/tokens.css`, before
-`@themeon/css/index.css`.
+Then import your generated stylesheet instead of `@themeply/css/tokens.css`, before
+`@themeply/css/index.css`.
 
 ## Co-existing with Tailwind v4
 
@@ -107,44 +107,44 @@ two systems' layer orders **do** create a real conflict — the naive recipe of 
 `layers.css` before `tailwindcss` is broken: Tailwind's Preflight (`@layer base`) resets
 `h1..h6` to `font-size/font-weight: inherit` and buttons to `padding: 0; border-radius: 0;
 background-color: transparent`, and because `layers.css` alone never mentions Tailwind's own
-layer names, the browser inserts them *after* `themeon.*` on first encounter — Preflight ends up
-stronger than `themeon.base`/`themeon.components`, not weaker. Measured effect (Chromium): `h1`
+layer names, the browser inserts them *after* `themeply.*` on first encounter — Preflight ends up
+stronger than `themeply.base`/`themeply.components`, not weaker. Measured effect (Chromium): `h1`
 16px instead of 40px, `.btn` `background: rgba(0,0,0,0)`, `padding: 0`.
 
 The working recipe declares **one** order-statement, up front, that names Tailwind's four
-layers *and* all seven `themeon.*` layers in the same statement — legal per CSS Cascade 5 (an
+layers *and* all seven `themeply.*` layers in the same statement — legal per CSS Cascade 5 (an
 empty `@layer a, b, c;` statement before any `@import` fixes precedence for every later
 `@import`, regardless of import order):
 
 ```css
-/* 1. Order statement — fixes precedence: Tailwind base (Preflight) < themeon.* <
+/* 1. Order statement — fixes precedence: Tailwind base (Preflight) < themeply.* <
       Tailwind components/utilities. Use the ready-made layers-tailwind.css entry instead of
       retyping the 11 names by hand — it is exactly this statement. */
-@import "@themeon/css/layers-tailwind.css";
+@import "@themeply/css/layers-tailwind.css";
 
 /* 2. Imports — any order; precedence is already fixed above. */
 @import "tailwindcss";
-@import "@themeon/css/tokens.css";
-@import "@themeon/css/index.css";
+@import "@themeply/css/tokens.css";
+@import "@themeply/css/index.css";
 ```
 
 Equivalent, spelled out instead of using the packaged entry:
 
 ```css
 @layer theme, base,
-       themeon.tokens, themeon.reset, themeon.base, themeon.composition,
-       themeon.blueprints, themeon.components, themeon.utilities,
+       themeply.tokens, themeply.reset, themeply.base, themeply.composition,
+       themeply.blueprints, themeply.components, themeply.utilities,
        components, utilities;
 @import "tailwindcss";
-@import "@themeon/css/tokens.css";
-@import "@themeon/css/index.css";
+@import "@themeply/css/tokens.css";
+@import "@themeply/css/index.css";
 ```
 
 This gives you all three guarantees at once (measured in Chromium): (a) Preflight no longer
-overrides `themeon.base`/`themeon.components` (`h1` back to 40px, `.btn` keeps its
-background/padding/radius); (b) Tailwind utility classes still win over ThemeOn components
+overrides `themeply.base`/`themeply.components` (`h1` back to 40px, `.btn` keeps its
+background/padding/radius); (b) Tailwind utility classes still win over Themeply components
 (`class="btn p-0"` → `padding: 0`, because `components < utilities` for user-authored rules,
-and the packaged `.btn` lives in `themeon.components < components`); (c) any unlayered rule in
+and the packaged `.btn` lives in `themeply.components < components`); (c) any unlayered rule in
 your own stylesheet still outranks everything above regardless of source order (D8, no
 `!important` needed).
 
@@ -153,25 +153,25 @@ your own stylesheet still outranks everything above regardless of source order (
 Tailwind ships a different default set in a future major, update accordingly (a regression test
 on real compilation output guards this package's own claim, see `tests/integration`).
 
-**Alternative — drop Tailwind's Preflight.** `@themeon/css` ships its own reset
-(`themeon.reset`), so running both resets is redundant. Import Tailwind's `theme.css` and
+**Alternative — drop Tailwind's Preflight.** `@themeply/css` ships its own reset
+(`themeply.reset`), so running both resets is redundant. Import Tailwind's `theme.css` and
 `utilities.css` directly instead of the aggregate `"tailwindcss"` entry point, and skip
 `preflight.css`:
 
 ```css
-@layer theme, base, themeon.tokens, themeon.reset, themeon.base, themeon.composition,
-       themeon.blueprints, themeon.components, themeon.utilities, components, utilities;
+@layer theme, base, themeply.tokens, themeply.reset, themeply.base, themeply.composition,
+       themeply.blueprints, themeply.components, themeply.utilities, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@import "@themeon/css/tokens.css";
-@import "@themeon/css/index.css";
+@import "@themeply/css/tokens.css";
+@import "@themeply/css/index.css";
 ```
 
 To scope one of this package's stylesheets *inside* a layer of your own naming (e.g. to keep
 it below a `vendor` layer in your own order), wrap the import:
 
 ```css
-@import "@themeon/css/reset.css" layer(vendor);
+@import "@themeply/css/reset.css" layer(vendor);
 ```
 
 This is the same pattern used by MUI's CSS Layers integration — `@import … layer(name)`
@@ -180,8 +180,8 @@ layer names it declares internally.
 
 ## Blueprints
 
-Site-blueprint classes (`@layer themeon.blueprints`) are CSS-only recipes for common page
-zones — `@themeon/css` never ships markup or JavaScript, only the styling. Copy the HTML
+Site-blueprint classes (`@layer themeply.blueprints`) are CSS-only recipes for common page
+zones — `@themeply/css` never ships markup or JavaScript, only the styling. Copy the HTML
 snippets below into your templates/components.
 
 ### `.page-shell`

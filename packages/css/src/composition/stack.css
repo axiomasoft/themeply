@@ -1,4 +1,4 @@
-@layer themeon.composition {
+@layer themeply.composition {
   .stack {
     display: flex;
     flex-direction: column;

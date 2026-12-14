@@ -3,17 +3,17 @@ import {
   DEFAULT_STORAGE_KEY,
   themeInitScript,
   type ThemeInitScriptOptions,
-} from '@themeon/core/anti-fouc'
-import type { CompileResult } from '@themeon/core/compiler'
+} from '@themeply/core/anti-fouc'
+import type { CompileResult } from '@themeply/core/compiler'
 import {
   buildCspArtifact,
   buildViteManifest,
   serializeCspArtifact,
   serializeViteManifest,
-} from '@themeon/core/delivery'
+} from '@themeply/core/delivery'
 import { relative, resolve as resolvePath, sep } from 'node:path'
 import { atomicWriteText, removeIfOwned } from './fs'
-import type { ThemeonArtifactsOptions, ViteFoucOptions } from './types'
+import type { ThemeplyArtifactsOptions, ViteFoucOptions } from './types'
 
 /** `path.relative` uses `\\` on Windows; manifests always carry `/`. */
 export function toPosixPath(path: string, separator: string = sep): string {
@@ -29,10 +29,10 @@ export interface ArtifactPaths {
 
 export function resolveArtifactPaths(
   root: string,
-  artifacts: ThemeonArtifactsOptions,
+  artifacts: ThemeplyArtifactsOptions,
   cssImportFile?: string,
 ): ArtifactPaths {
-  const dir = resolvePath(root, artifacts.dir ?? '.themeon')
+  const dir = resolvePath(root, artifacts.dir ?? '.themeply')
   const manifest = resolvePath(dir, artifacts.manifestFile ?? 'manifest.json')
   const csp = resolvePath(dir, artifacts.cspFile ?? 'csp.json')
   return {

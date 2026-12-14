@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defineTheme, resolveTheme, serializeThemeCss } from '@themeon/core'
+import { defineTheme, resolveTheme, serializeThemeCss } from '@themeply/core'
 import { compile } from '@tailwindcss/node'
 import { describe, expect, test } from 'vitest'
 import { tailwindBridge } from './bridge'
@@ -23,7 +23,7 @@ async function withFixtureDir<T>(
   opts: { prefix?: string } | undefined,
   fn: (dir: string) => Promise<T>,
 ): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), 'themeon-tailwind-compile-'))
+  const dir = mkdtempSync(join(tmpdir(), 'themeply-tailwind-compile-'))
   try {
     const resolved = resolveTheme(fixtureTheme(), opts)
     writeFileSync(join(dir, 'input.css'), readFileSync(join(FIXTURES_DIR, 'input.css'), 'utf8'))
@@ -36,7 +36,7 @@ async function withFixtureDir<T>(
 }
 
 describe('tailwindBridge — real Tailwind 4.3.2 compile-смок (@theme reference & prefixed @theme inline)', () => {
-  test('утилита получает `var(--x, <литерал>)`, ThemeOn-переменная НЕ эмитится Tailwind-ом', async () => {
+  test('утилита получает `var(--x, <литерал>)`, Themeply-переменная НЕ эмитится Tailwind-ом', async () => {
     await withFixtureDir(undefined, async (dir) => {
       const inputCss = readFileSync(join(dir, 'input.css'), 'utf8')
       const result = await compile(inputCss, { base: dir, onDependency: () => {} })

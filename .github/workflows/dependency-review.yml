@@ -12,7 +12,7 @@ concurrency:
 jobs:
   dependency-review:
     # Dependency Review requires GitHub Code Security in the private CI mirror.
-    if: github.repository != 'ax1oma/themeon-mirror'
+    if: github.repository != 'ax1oma/themeply-mirror'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

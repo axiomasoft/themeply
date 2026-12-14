@@ -1,5 +1,5 @@
-import { defineTheme, defineTokens } from '@themeon/core'
-import { generateScalePair, scaleToTokens } from '@themeon/colors'
+import { defineTheme, defineTokens } from '@themeply/core'
+import { generateScalePair, scaleToTokens } from '@themeply/colors'
 
 const neutral = generateScalePair('oklch(0.55 0.02 260)')
 const accent = generateScalePair('oklch(0.55 0.18 250)')

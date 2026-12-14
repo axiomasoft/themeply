@@ -1,13 +1,13 @@
 ---
-"@themeon/nuxt": minor
+"@themeply/nuxt": minor
 ---
 
-Fix `themeon.theme` never loading, at all — this is the module's core feature and it never
+Fix `themeply.theme` never loading, at all — this is the module's core feature and it never
 worked on a live `nuxt dev` run (audit-adjacent finding, not in the original audit list). `@nuxt/
 kit`'s `importModule` runs every loaded namespace through mlly's `interopDefault`, which tries to
 attach a synthetic `default` via `Object.defineProperty` inside a swallowed `try/catch` — but
 `defineTheme()` returns a frozen object, so the assignment throws, the catch swallows it, and
-`.default` comes back `undefined`. Every real project (including the one `themeon init`
+`.default` comes back `undefined`. Every real project (including the one `themeply init`
 scaffolds) hit this on the very first `nuxt dev`. Theme loading is now done with a dedicated
 `jiti` loader (`interopDefault: false`) that accepts both `export default defineTheme(...)` and
 `export const theme = defineTheme(...)`, and throws a clear error naming the file if neither

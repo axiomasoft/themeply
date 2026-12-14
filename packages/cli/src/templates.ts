@@ -1,12 +1,12 @@
 /**
- * Starter scaffolding templates emitted by `themeon init`.
+ * Starter scaffolding templates emitted by `themeply init`.
  */
 
-export const THEME_CONFIG_TEMPLATE = `import { defineTheme } from '@themeon/core'
+export const THEME_CONFIG_TEMPLATE = `import { defineTheme } from '@themeply/core'
 
 /**
- * Starter ThemeOn configuration — customize tokens and themes for your app.
- * Run \`themeon build\` to compile this file into \`tokens.css\`.
+ * Starter Themeply configuration — customize tokens and themes for your app.
+ * Run \`themeply build\` to compile this file into \`tokens.css\`.
  */
 export default defineTheme({
   base: {
@@ -47,10 +47,10 @@ export default defineTheme({
 `
 
 /** CSS import line documented for consuming the compiled stylesheet. */
-export const APP_CSS_IMPORT = '@import "@themeon/css";'
+export const APP_CSS_IMPORT = '@import "@themeply/css";'
 
-export const TAILWIND_BRIDGE_HINT = `/* ThemeOn + Tailwind v4:
- * 1. Run \`themeon build --tailwind\` to generate the \`@theme reference\` bridge.
+export const TAILWIND_BRIDGE_HINT = `/* Themeply + Tailwind v4:
+ * 1. Run \`themeply build --tailwind\` to generate the \`@theme reference\` bridge.
  * 2. Import order does not matter: \`reference\` emits zero duplicate :root vars while
  *    Tailwind utilities resolve via var() fallbacks (e.g. bg-action-primary).
  */

@@ -1,4 +1,4 @@
-import type { CssVarName } from '@themeon/core'
+import type { CssVarName } from '@themeply/core'
 
 /**
  * Per-component INK-оверрайды (P8.8, Blocker #3 + новая находка §4.1, найдены провенанс-

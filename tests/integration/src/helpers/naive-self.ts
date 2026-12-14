@@ -9,7 +9,7 @@ export interface NaiveSelfResult {
 /**
  * Тонкий хелпер: монтирует реальный `NConfigProvider`+`NButton` (настоящий naive-ui+Vue) с
  * переданными `themeOverrides` в jsdom. Вызывающий тест сам решает, что передать (сырые
- * значения или выход `toNative()`) и что ассертить.
+ * значения или выход `toNaive()`) и что ассертить.
  */
 export function naiveSelf(overrides: object): NaiveSelfResult {
   const host = document.createElement('div')

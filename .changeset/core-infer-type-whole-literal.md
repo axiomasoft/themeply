@@ -1,5 +1,5 @@
 ---
-"@themeon/core": patch
+"@themeply/core": patch
 ---
 
 Fix the token-type heuristic for groups outside the well-known table: a dimension or duration is

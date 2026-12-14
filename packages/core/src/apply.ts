@@ -4,7 +4,7 @@
  */
 
 import { assertSafeCustomPropertyName, assertSafeDeclarationValue } from './css-safety'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import type { ResolvedTheme, ResolvedToken } from './types'
 
 /** Structural minimum of a DOM element the applier writes to. */
@@ -51,7 +51,7 @@ export function themeVars<TTheme extends string>(
 
   if (!Object.hasOwn(resolved.themes, theme)) {
     const known = Object.keys(resolved.themes)
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNKNOWN_PATH',
       `Unknown theme "${theme}"; known themes: ${known.length > 0 ? known.join(', ') : '(none)'}`,
     )
@@ -69,16 +69,16 @@ function warnIfInvalid(name: string, value: string): void {
   try {
     assertSafeCustomPropertyName(name, 'applyTheme custom property')
   } catch (err) {
-    console.warn(`[themeon] applyTheme: ${(err as Error).message}`)
+    console.warn(`[themeply] applyTheme: ${(err as Error).message}`)
   }
   if (value === '') {
-    console.warn(`[themeon] applyTheme: value for "${name}" must be a non-empty string`)
+    console.warn(`[themeply] applyTheme: value for "${name}" must be a non-empty string`)
     return
   }
   try {
     assertSafeDeclarationValue(value, `applyTheme value for "${name}"`)
   } catch (err) {
-    console.warn(`[themeon] applyTheme: ${(err as Error).message}`)
+    console.warn(`[themeply] applyTheme: ${(err as Error).message}`)
   }
 }
 

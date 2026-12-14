@@ -1,103 +1,97 @@
 ---
 layout: home
+
 hero:
-  name: ThemeOn
-  tagline: Typed design-token pipeline — TS tokens → CSS custom properties → UI-library adapters
+  name: Themeply
+  text: Typed design tokens, from TypeScript to UI adapters
+  tagline: Author tokens once, compile to CSS custom properties and Tailwind v4, verify WCAG 2.2 + APCA contrast, and drive component libraries without drift.
+  image:
+    src: /logo.svg
+    alt: Themeply
   actions:
     - theme: brand
-      text: Get Started
+      text: Get started
+      link: /introduction/why-themeply
+    - theme: alt
+      text: Live playground
+      link: /playground
+    - theme: alt
+      text: Quick start
       link: /introduction/quick-start
     - theme: alt
-      text: Why ThemeOn
-      link: /introduction/why-themeon
-    - theme: alt
-      text: GitHub
-      link: https://github.com/axiomasoft/themeon
+      text: Comparison
+      link: /comparison
+
+features:
+  - title: Typed token pipeline
+    details: Author palettes and semantic roles in TypeScript (@themeply/core). Reference cycles, unitless dimensions, and unknown theme paths fail loud at compile time.
+  - title: Dual-channel parity
+    details: serializeThemeCss() emits build-time CSS for <head>, while applyTheme() and composeTenantTheme() patch themes and tenants at runtime from the exact same contract.
+  - title: OKLCH scales & contrast gate
+    details: "@themeply/colors generates 12-step OKLCH light/dark scales from any seed and validates semantic pairs against WCAG 2.2 AA and advisory APCA Lc."
+  - title: Tailwind v4 & Naive UI adapters
+    details: "@themeply/tailwind bridges canonical namespaces into @theme reference/inline. @themeply/naive compiles resolved colors and interaction states into GlobalThemeOverrides."
+  - title: Vue, Nuxt, Vite & anti-FOUC
+    details: Shared anti-FOUC <head> scripts, SSR-safe useTheme() state, virtual:themeply.css with HMR, and zero-!important @layer CSS foundations.
+  - title: CLI & DTCG 2025.10
+    details: Scaffold themes, build CSS/Tailwind artifacts, lint coverage and hardcoded colors, explain token graphs, and exchange DTCG 2025.10 JSON.
 ---
-
-## What's in the box
-
-<div class="themeon-features">
-
-**🔤 Typed tokens**
-Author tokens in TypeScript (`@themeon/core`) — `ref`/`sys`/`comp` model, resolver, naming
-engine, CSS/DTCG serializers, runtime applier. Zero runtime deps.
-
-**🎨 OKLCH color scales**
-Seed → 12-step OKLCH scale generator with WCAG 2.2 AA and advisory APCA contrast gate (`@themeon/colors`).
-
-**🏗️ CSS foundation**
-`@layer` cascade, reset, base typography, layout composition, component skeletons
-(`@themeon/css`).
-
-**⚡ Vue/Nuxt/Vite wiring**
-`useTheme()` (persist, `prefers-color-scheme`, N themes), anti-FOUC script, HMR-aware Vite plugin
-(`@themeon/vue`, `@themeon/nuxt`, `@themeon/vite`).
-
-**🧩 Naive UI adapter**
-`toNaive(resolved)` → `GlobalThemeOverrides`, so component libraries actually respect your
-tokens (`@themeon/naive`).
-
-**🛠️ CLI**
-`init` / `build` / `check` — scaffold a theme, compile it to `tokens.css`, lint token coverage,
-contrast and hardcoded values (`themeon`).
-
-</div>
 
 ## One theme, three steps
 
 ::: code-group
 
-```ts [1. Define]
-// theme.config.ts
-import { defineTokens, defineTheme } from '@themeon/core'
+```ts [1. Define (theme.config.ts)]
+import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', {
-  forest: { 600: 'oklch(0.55 0.13 155)' },
+  forest: { 600: 'oklch(0.55 0.13 155)', 500: 'oklch(0.62 0.15 155)' },
   neutral: { 0: 'oklch(0.99 0 0)', 900: 'oklch(0.15 0 0)' },
 })
 
-const theme = defineTheme({
+export const theme = defineTheme({
   base: {
     color: {
       bg: { page: palette.neutral[0] },
-      action: { primary: palette.forest[600] },
+      text: palette.neutral[900],
+      action: { primary: palette.forest[600], primaryHover: palette.forest[500] },
     },
     space: { 4: '1rem' },
     text: { '2xl': { size: '1.5rem', lineHeight: 1.33 } },
   },
   themes: {
-    dark: { color: { bg: { page: palette.neutral[900] } } },
+    dark: {
+      color: {
+        bg: { page: palette.neutral[900] },
+        text: palette.neutral[0],
+      },
+    },
   },
+  schemes: { dark: 'dark' },
 })
 ```
 
-```sh [2. Build]
-themeon build
+```sh [2. Build & check]
+themeply build
 # compiles theme/theme.config.ts → tokens.css
+
+themeply check
+# verifies token coverage, WCAG 2.2 AA + APCA contrast, and hardcoded literals
 ```
 
-```ts [3. Consume — Vue]
-import { useTheme } from '@themeon/vue'
+```ts [3. Consume — Vue / Tailwind / Naive]
+import { resolveTheme } from '@themeply/core'
+import { useTheme } from '@themeply/vue'
+import { toNaive } from '@themeply/naive'
+import { tailwindBridge } from '@themeply/tailwind'
+import { theme } from './theme.config'
 
-const { theme, isDark, set, toggle, init } = useTheme({ themes: ['light', 'dark'] })
-onMounted(() => init())
+const resolved = resolveTheme(theme)
+const { theme: activeTheme, toggle } = useTheme({ themes: ['light', 'dark'] })
+const naiveOverrides = toNaive(resolved, { theme: activeTheme.value === 'dark' ? 'dark' : undefined })
+const tailwindCss = tailwindBridge(resolved, { darkVariant: true })
 ```
 
 :::
 
-→ [Full quick-start →](/introduction/quick-start) (Vue, Nuxt, Vite, Laravel targets)
-
-## How it compares
-
-| | ThemeOn | Raw CSS vars | Tailwind `@theme` alone |
-|---|:---:|:---:|:---:|
-| Typed token authoring (TS, compile-time checked) | ✅ | ❌ | ❌ |
-| Runtime theme/tenant switching without rebuild | ✅ | ⚠️ manual | ⚠️ manual |
-| UI-library adapters (Naive UI) | ✅ | ❌ | ❌ |
-| OKLCH contrast-gated color scale generator | ✅ | ❌ | ❌ |
-| CSS foundation (`@layer`, reset, layout primitives) | ✅ | ❌ | ⚠️ utilities only |
-
-No direct competitor covers the same ground (see [Architecture docs](/architecture/)) — the closest, TokiForge, stops at token compilation and ships no adapters to component libraries.
-
-→ [Why ThemeOn →](/introduction/why-themeon)
+Try it directly in your browser in the [Live Playground](/playground), or compare trade-offs in the [Comparison](/comparison).

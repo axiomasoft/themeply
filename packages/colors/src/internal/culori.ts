@@ -1,4 +1,4 @@
-// Single lazy culori/fn registration boundary for `@themeon/colors` (sideEffects: false).
+// Single lazy culori/fn registration boundary for `@themeply/colors` (sideEffects: false).
 import {
   formatHex as culoriFormatHex,
   inGamut as culoriInGamut,

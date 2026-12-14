@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { buildCss } from '../scripts/build.mjs'
-import { THEMEON_LAYERS } from '../src/contract'
+import { THEMEPLY_LAYERS } from '../src/contract'
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST_ENTRIES = [
@@ -24,7 +24,7 @@ const DIST_ENTRIES = [
 let tempRoot = ''
 
 beforeAll(() => {
-  tempRoot = mkdtempSync(join(tmpdir(), 'themeon-css-dist-'))
+  tempRoot = mkdtempSync(join(tmpdir(), 'themeply-css-dist-'))
   symlinkSync(join(PKG_ROOT, 'src'), join(tempRoot, 'src'), 'dir')
   buildCss(tempRoot)
 })
@@ -73,17 +73,17 @@ function findVarCallsWithoutFallback(css: string): string[] {
   return bad
 }
 
-describe('@themeon/css — инварианты dist', () => {
+describe('@themeply/css — инварианты dist', () => {
   for (const entry of DIST_ENTRIES) {
     describe(`dist/${entry}`, () => {
-      test('содержит все 7 имён слоёв themeon.*', () => {
+      test('содержит все 7 имён слоёв themeply.*', () => {
         const css = readFileSync(join(tempRoot, 'dist', entry), 'utf-8')
         if (entry === 'layers-tailwind.css') {
           expect(css.startsWith('@layer theme,base,')).toBe(true)
         } else {
-          expect(css.startsWith('@layer themeon.tokens')).toBe(true)
+          expect(css.startsWith('@layer themeply.tokens')).toBe(true)
         }
-        for (const layer of THEMEON_LAYERS) {
+        for (const layer of THEMEPLY_LAYERS) {
           expect(css).toContain(layer)
         }
       })
@@ -133,9 +133,9 @@ describe('@themeon/css — инварианты dist', () => {
     expect(css).toContain(':where(.card')
   })
 
-  test('dist/utilities.css содержит CSP-safe [data-themeon-switching] transition:none без !important', () => {
+  test('dist/utilities.css содержит CSP-safe [data-themeply-switching] transition:none без !important', () => {
     const css = readFileSync(join(tempRoot, 'dist', 'utilities.css'), 'utf-8')
-    expect(css).toContain('[data-themeon-switching]')
+    expect(css).toContain('[data-themeply-switching]')
     expect(css).not.toContain('!important')
   })
 })

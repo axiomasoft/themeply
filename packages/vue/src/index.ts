@@ -1,11 +1,11 @@
 /**
- * `@themeon/vue` — SSR-isolated reactive theme state & Vue plugin backed by `@themeon/core`.
+ * `@themeply/vue` — SSR-isolated reactive theme state & Vue plugin backed by `@themeply/core`.
  */
 export { SYSTEM_PREFERENCE } from './defaults'
-export { ThemeonVueError } from './errors'
-export type { ThemeonVueErrorCode } from './errors'
+export { ThemeplyVueError } from './errors'
+export type { ThemeplyVueErrorCode } from './errors'
 export * from './global-extensions'
-export { THEME_INJECTION_KEY, themeonPlugin } from './plugin'
+export { THEME_INJECTION_KEY, themeplyPlugin } from './plugin'
 export { createThemeState } from './state'
 export { useTheme } from './use-theme'
 export type {
@@ -15,7 +15,7 @@ export type {
   ThemeName,
   ThemeNameOf,
   ThemePreference,
-  ThemeonRegister,
+  ThemeplyRegister,
   UseThemeOptions,
   UseThemeReturn,
   VueTargetElement,

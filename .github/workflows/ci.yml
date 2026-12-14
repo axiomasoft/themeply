@@ -68,11 +68,11 @@ jobs:
         uses: github/codeql-action/analyze@3ea06614dafe36dec890db3446326e0d40ce53d4 # v3.38.1
         with:
           # The private CI mirror has no GitHub Code Security license. Still run analysis.
-          upload: ${{ github.repository != 'ax1oma/themeon-mirror' }}
+          upload: ${{ github.repository != 'ax1oma/themeply-mirror' }}
 
   scorecard:
     name: scorecard
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository != 'ax1oma/themeon-mirror'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository != 'ax1oma/themeply-mirror'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

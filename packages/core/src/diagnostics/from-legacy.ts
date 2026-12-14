@@ -1,4 +1,4 @@
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { GRAPH_MAX_DEPTH } from '../graph/build'
 import type { GraphIssue } from '../graph/build'
 import type { DTCGDiagnostic } from '../dtcg/diagnostics'
@@ -6,7 +6,7 @@ import { aggregateDiagnostics } from './aggregate'
 import {
   diagnosticCodeFromDtcg,
   diagnosticCodeFromGraphIssue,
-  diagnosticCodeFromThemeonError,
+  diagnosticCodeFromThemeplyError,
 } from './catalog'
 import { redactDiagnostic } from './redact'
 import type { Diagnostic, DiagnosticProvenance, RelatedLocation } from './types'
@@ -23,12 +23,12 @@ function pathFromCanonicalId(id: string): readonly string[] | undefined {
   return undefined
 }
 
-export function diagnosticFromThemeonError(
-  error: ThemeonError,
+export function diagnosticFromThemeplyError(
+  error: ThemeplyError,
   extras: { readonly provenance?: DiagnosticProvenance; readonly source?: Diagnostic['source'] } = {},
 ): Diagnostic {
   return redactDiagnostic({
-    code: diagnosticCodeFromThemeonError(error.code),
+    code: diagnosticCodeFromThemeplyError(error.code),
     severity: 'error',
     message: error.message,
     ...(error.path !== undefined ? { path: error.path } : {}),
@@ -93,10 +93,10 @@ export function diagnosticFromUnknown(
   error: unknown,
   extras: { readonly provenance?: DiagnosticProvenance; readonly source?: Diagnostic['source'] } = {},
 ): Diagnostic {
-  if (error instanceof ThemeonError) return diagnosticFromThemeonError(error, extras)
+  if (error instanceof ThemeplyError) return diagnosticFromThemeplyError(error, extras)
   const message = error instanceof Error ? error.message : String(error)
   return redactDiagnostic({
-    code: 'THEMEON_INTERNAL',
+    code: 'THEMEPLY_INTERNAL',
     severity: 'error',
     message,
     ...(extras.source !== undefined ? { source: extras.source } : {}),

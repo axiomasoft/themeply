@@ -10,9 +10,9 @@ import {
   serializeCspArtifact,
   serializeViteManifest,
   sha256Hex,
-  THEMEON_VITE_ARTIFACT_OWNER,
-  THEMEON_VITE_MANIFEST_SCHEMA_VERSION,
-  type ThemeonViteManifestCssV1,
+  THEMEPLY_VITE_ARTIFACT_OWNER,
+  THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION,
+  type ThemeplyViteManifestCssV1,
 } from './vite-delivery'
 
 const theme = defineTheme({
@@ -29,11 +29,11 @@ describe('vite delivery manifest (P3.3)', () => {
       resolved: compiled.resolved,
       document: compiled.document,
       delivery: 'virtual',
-      virtualModuleId: 'virtual:themeon.css',
+      virtualModuleId: 'virtual:themeply.css',
     })
-    expect(manifest.schemaVersion).toBe(THEMEON_VITE_MANIFEST_SCHEMA_VERSION)
-    expect(manifest.owner).toBe(THEMEON_VITE_ARTIFACT_OWNER)
-    expect(manifest.css).toMatchObject({ delivery: 'virtual', virtualModuleId: 'virtual:themeon.css' })
+    expect(manifest.schemaVersion).toBe(THEMEPLY_VITE_MANIFEST_SCHEMA_VERSION)
+    expect(manifest.owner).toBe(THEMEPLY_VITE_ARTIFACT_OWNER)
+    expect(manifest.css).toMatchObject({ delivery: 'virtual', virtualModuleId: 'virtual:themeply.css' })
     expect(manifest.css.sha256).toBe(sha256Hex(compiled.css))
     expect(manifest.css.integrity).toBe(`sha256-${cspSha256Base64(compiled.css)}`)
     expect(manifest.themes).toEqual(['dark'])
@@ -49,11 +49,11 @@ describe('vite delivery manifest (P3.3)', () => {
       resolved: compiled.resolved,
       document: compiled.document,
       delivery: 'file',
-      cssRelativePath: '.themeon/theme.css',
+      cssRelativePath: '.themeply/theme.css',
     })
     expect(manifest.css.delivery).toBe('file')
     if (manifest.css.delivery !== 'file') throw new Error('unreachable')
-    expect(manifest.css.relativePath).toBe('.themeon/theme.css')
+    expect(manifest.css.relativePath).toBe('.themeply/theme.css')
     expect('virtualModuleId' in manifest.css).toBe(false)
   })
 
@@ -68,11 +68,11 @@ describe('vite delivery manifest (P3.3)', () => {
   })
 
   test('manifest css block is a discriminated union', () => {
-    expectTypeOf<ThemeonViteManifestCssV1>()
+    expectTypeOf<ThemeplyViteManifestCssV1>()
       .extract<{ delivery: 'file' }>()
       .toHaveProperty('relativePath')
       .toEqualTypeOf<string>()
-    expectTypeOf<ThemeonViteManifestCssV1>()
+    expectTypeOf<ThemeplyViteManifestCssV1>()
       .extract<{ delivery: 'virtual' }>()
       .toHaveProperty('virtualModuleId')
       .toEqualTypeOf<string>()
@@ -115,7 +115,7 @@ describe('anti-FOUC CSP artifact (core builder)', () => {
     const script = '(function(){})()'
     const artifact = buildCspArtifact({
       script,
-      storageKey: 'themeon-theme',
+      storageKey: 'themeply-theme',
       attribute: 'data-theme',
     })
     expect(artifact.script.content).toBe(script)

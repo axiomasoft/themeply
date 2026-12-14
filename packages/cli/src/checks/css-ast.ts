@@ -24,7 +24,7 @@ export interface CssAstFacts {
   readonly parseErrors: readonly { readonly file: string; readonly line: number; readonly message: string }[]
 }
 
-const IGNORE_DIRECTIVE_WITH_REASON_RE = /^\s*themeon-ignore:\s*\S[\s\S]*$/i
+const IGNORE_DIRECTIVE_WITH_REASON_RE = /^\s*themeply-ignore:\s*\S[\s\S]*$/i
 const HEX_LITERAL_RE = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const PX_LITERAL_RE = /^(-?(?:\d+(?:\.\d+)?|\.\d+))px$/i
 const COLOR_FUNCTIONS = new Set([
@@ -80,7 +80,7 @@ function isReasonedIgnoreComment(node: Node | undefined): boolean {
   return IGNORE_DIRECTIVE_WITH_REASON_RE.test((node as Comment).text)
 }
 
-function hasThemeonIgnore(decl: Declaration): boolean {
+function hasThemeplyIgnore(decl: Declaration): boolean {
   if (isReasonedIgnoreComment(decl.prev())) return true
   const next = decl.next()
   if (
@@ -150,7 +150,7 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
         }
 
         const parsedValue = valueParser(decl.value)
-        const ignoredHardcode = hasThemeonIgnore(decl)
+        const ignoredHardcode = hasThemeplyIgnore(decl)
 
         walkValueNodes(parsedValue.nodes, (node) => {
           if (node.type === 'function') {

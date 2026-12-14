@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from 'vitest'
 import { closeChromium, withChromium } from '../helpers/chromium'
 
 /**
- * `@themeon/css` — блюпринты (`@layer themeon.blueprints`), README рецепты
+ * `@themeply/css` — блюпринты (`@layer themeply.blueprints`), README рецепты
  * (`.page-shell`/`.site-header`+`.site-nav`/`.hero`/`.section`/`.site-footer`) без покрывающего
  * теста — контракт-тест (`contract.test.ts`) проверяет только присутствие var-имён, не
  * фактическое поведение. P8.14 (README-грep: «рецепт без теста → убрать») — здесь тест вместо
@@ -17,7 +17,7 @@ const CSS =
   readFileSync(fileURLToPath(new URL('../../../../packages/css/dist/blueprints.css', import.meta.url)), 'utf-8') +
   '\nbody { margin: 0; }\n'
 
-describe('@themeon/css — blueprints (README-рецепты)', () => {
+describe('@themeply/css — blueprints (README-рецепты)', () => {
   afterAll(async () => {
     await closeChromium()
   })

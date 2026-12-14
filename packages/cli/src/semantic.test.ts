@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { createJiti } from 'jiti'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-const BASE_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const BASE_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -25,7 +25,7 @@ export default defineTheme({
 
 const VALUE_CHANGED_CONFIG = BASE_CONFIG.replace("'#111111'", "'#222222'")
 
-const RENAMED_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const RENAMED_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -45,7 +45,7 @@ export default defineTheme({
 })
 `
 
-const REMOVED_TOKEN_CONFIG = `import { defineTokens, defineTheme } from '@themeon/core'
+const REMOVED_TOKEN_CONFIG = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -65,7 +65,7 @@ export default defineTheme({
 `
 
 const jiti = createJiti(import.meta.url, {
-  nativeModules: ['@themeon/core', '@themeon/tailwind', '@themeon/colors'],
+  nativeModules: ['@themeply/core', '@themeply/tailwind', '@themeply/colors'],
 })
 
 interface SemanticModule {
@@ -157,7 +157,7 @@ describe('semantic diff / doctor / migrate (P3.2)', () => {
   })
 
   it('emits ambiguous rename candidates with lowered confidence', async () => {
-    const ambiguousNew = `import { defineTokens, defineTheme } from '@themeon/core'
+    const ambiguousNew = `import { defineTokens, defineTheme } from '@themeply/core'
 
 const palette = defineTokens('color', { neutral: { 900: '#111111' } })
 
@@ -217,7 +217,7 @@ export default defineTheme({
   })
 
   it('handles composite text line-height diff cleanly without false double-counting', async () => {
-    const oldComposite = `import { defineTheme } from '@themeon/core'
+    const oldComposite = `import { defineTheme } from '@themeply/core'
 export default defineTheme({
   base: {
     color: { text: '#111111', bg: { page: '#ffffff' } },
@@ -238,7 +238,7 @@ export default defineTheme({
   })
 
   it('produces deterministic change IDs invariant to metadata key order and object insertion order', async () => {
-    const oldOrderA = `import { defineTheme } from '@themeon/core'
+    const oldOrderA = `import { defineTheme } from '@themeply/core'
 export default defineTheme({
   base: {
     color: { text: { value: '#111111', metadata: { b: 2, a: 1 } }, bg: { page: '#ffffff' } },
@@ -246,7 +246,7 @@ export default defineTheme({
   },
 })
 `
-    const newOrderB = `import { defineTheme } from '@themeon/core'
+    const newOrderB = `import { defineTheme } from '@themeply/core'
 export default defineTheme({
   base: {
     space: { sm: '0.5rem', md: '1rem' },

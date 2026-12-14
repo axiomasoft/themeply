@@ -9,7 +9,7 @@
  * `validateTenantPatchAgainstSchema` — МИНИМАЛЬНЫЙ walker поднадмножества JSON Schema,
  * которое реально эмитит `tenantThemeSchema()` (object/additionalProperties/required/pattern/
  * anyOf/number-min-max-multipleOf). Это НЕ замена ajv/opis настоящего Flex*-сервера — здесь он
- * лишь играет роль внешнего потребителя схемы (P6.2 Scope Excluded: `@themeon/core` рантайм-
+ * лишь играет роль внешнего потребителя схемы (P6.2 Scope Excluded: `@themeply/core` рантайм-
  * валидацию схемой сознательно не делает, "ядро лишь строит объект, не валидирует рантайм").
  */
 import {
@@ -23,9 +23,9 @@ import {
   type JsonSchemaNode,
   type ResolvedTheme,
   type TokenTreeInput,
-} from '@themeon/core'
-import { checkThemeContrast } from '@themeon/colors'
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+} from '@themeply/core'
+import { checkThemeContrast } from '@themeply/colors'
+import { themeInitScript } from '@themeply/vue/anti-fouc'
 
 /** Демо-nonce фиксирован (детерминированный тест-снапшот); в проде — криптослучайный per-request. */
 export const DEMO_NONCE = 'demo-nonce-9f3a'
@@ -131,7 +131,7 @@ function validateAgainstSchemaNode(node: JsonSchemaNode, value: unknown, path: s
 }
 
 /** Внешний (симулированный) рубеж 1 — играет роль PHP/Flex*-сервера, валидирующего tenant-ввод
- *  ДО того, как патч доходит до `@themeon/core` (defense-in-depth, P6.2 Why). */
+ *  ДО того, как патч доходит до `@themeply/core` (defense-in-depth, P6.2 Why). */
 export function validateTenantPatchAgainstSchema(schema: JsonSchema, patch: unknown): void {
   validateAgainstSchemaNode(schema as unknown as JsonSchemaNode, patch, '$')
 }

@@ -1,4 +1,4 @@
-import { defineTheme } from '@themeon/core'
+import { defineTheme } from '@themeply/core'
 
 /** @param {number} leafCount */
 export function flatColorLeaves(leafCount) {

@@ -11,7 +11,7 @@ import {
   assertSafeCustomPropertyName,
   assertSafeDeclarationValue,
 } from './css-safety'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import {
   GRAPH_MAX_DEPTH,
   analyzeDocument,
@@ -61,7 +61,7 @@ type ResolvedLeafValue = string | number | TextStyleValue
 function irLeafValue(token: IrToken): ResolvedLeafValue {
   if (token.value.kind === 'composite') return token.value.value
   if (token.value.kind === 'literal') return token.value.value
-  throw new ThemeonError('CYCLE', `Unresolved alias token ${token.path.join('.')}`, { path: token.path })
+  throw new ThemeplyError('CYCLE', `Unresolved alias token ${token.path.join('.')}`, { path: token.path })
 }
 
 function resolveIrChain(
@@ -73,7 +73,7 @@ function resolveIrChain(
   while (current.value.kind === 'alias') {
     const next = nodes.get(canonicalId(current.value.ref))
     if (!next) {
-      throw new ThemeonError('UNKNOWN_PATH', `Missing token reference: ${current.value.ref.join('.')}`, {
+      throw new ThemeplyError('UNKNOWN_PATH', `Missing token reference: ${current.value.ref.join('.')}`, {
         path: current.value.ref,
       })
     }
@@ -115,19 +115,19 @@ function reconstructCycleMessage(analysis: DocumentAnalysis, issue: Extract<Grap
   return `Circular token reference: ${issue.paths.map((p) => p.join('.')).join(' → ')}`
 }
 
-/** Throw deterministic public `ThemeonError` for the highest-priority blocking graph issue. */
+/** Throw deterministic public `ThemeplyError` for the highest-priority blocking graph issue. */
 export function throwGraphFailure(analysis: DocumentAnalysis): void {
   const issues = analysis.issues
   const depth = issues.find((issue) => issue.code === 'DEPTH')
   if (depth) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'CYCLE',
       `Token reference chain exceeds GRAPH_MAX_DEPTH (${GRAPH_MAX_DEPTH}) at ${depth.from}`,
     )
   }
   const missing = issues.find((issue) => issue.code === 'MISSING_REF')
   if (missing) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'UNKNOWN_PATH',
       `Missing token reference: ${missing.ref.join('.')}`,
       { path: missing.ref },
@@ -135,7 +135,7 @@ export function throwGraphFailure(analysis: DocumentAnalysis): void {
   }
   const cycle = issues.find((issue) => issue.code === 'CYCLE')
   if (cycle) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'CYCLE',
       reconstructCycleMessage(analysis, cycle),
       cycle.paths[0] !== undefined ? { path: cycle.paths[0] } : {},
@@ -200,7 +200,7 @@ export function resolveDocument<TTheme extends string = string>(
       const prevDisplay = prev.startsWith('[')
         ? (JSON.parse(prev) as string[]).join('.')
         : prev
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'NAME_COLLISION',
         `CSS variable "${varName}" is produced by conflicting tokens/aliases: ` +
           `"${prevDisplay}" and "${path.join('.')}"`,
@@ -224,7 +224,7 @@ export function resolveDocument<TTheme extends string = string>(
 
     if (typeof finalValue === 'object' && finalValue !== null) {
       if (typeof finalValue.size !== 'string' || isNonZeroBareNumber(finalValue.size)) {
-        throw new ThemeonError(
+        throw new ThemeplyError(
           'BAD_VALUE',
           `Text token '${path.join('.')}' size must be a string with units`,
           { path },
@@ -277,7 +277,7 @@ export function resolveDocument<TTheme extends string = string>(
       type === 'dimension' &&
       (typeof finalValue === 'number' || (typeof finalValue === 'string' && isNonZeroBareNumber(finalValue)))
     ) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'BAD_VALUE',
         `Dimension token '${path.join('.')}' must be a string with units, got ${JSON.stringify(finalValue)}`,
         { path },
@@ -404,7 +404,7 @@ export function resolveDocument<TTheme extends string = string>(
       if (alias !== null) {
         const target = formatVarName(token.path, opts)
         if (alias === target) {
-          throw new ThemeonError(
+          throw new ThemeplyError(
             'NAME_COLLISION',
             `CSS alias "${alias}" for "${token.path.join('.')}" cannot target itself`,
             { path: token.path },

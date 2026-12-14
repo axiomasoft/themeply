@@ -1,11 +1,11 @@
-# @themeon/vite
+# @themeply/vite
 
-Vite plugin for ThemeOn: a `virtual:themeon.css` module (theme CSS as an importable virtual
+Vite plugin for Themeply: a `virtual:themeply.css` module (theme CSS as an importable virtual
 module, no build step of your own) with HMR (`hotUpdate`) and an optional generated anti-FOUC
 script — for Laravel/plain (non-Nuxt) projects. Same pattern as
 [UnoCSS's Vite integration](https://github.com/unocss/unocss).
 
-> Nuxt has its own channel — [`@themeon/nuxt`](https://github.com/axiomasoft/themeon/tree/main/packages/nuxt).
+> Nuxt has its own channel — [`@themeply/nuxt`](https://github.com/axiomasoft/themeply/tree/main/packages/nuxt).
 > This plugin is for everything else that runs on Vite: Laravel + Vite, plain Vue/vanilla SPAs.
 
 > **Status: pre-1.0 — the API may change.**
@@ -13,11 +13,11 @@ script — for Laravel/plain (non-Nuxt) projects. Same pattern as
 ## Install
 
 ```sh
-pnpm add @themeon/vite @themeon/core vite
+pnpm add @themeply/vite @themeply/core vite
 ```
 
-ESM-only, Node `>= 22.12`, `vite: ^7 || ^8` (peer). Does **not** require `@themeon/vue` or `vue` in your
-dependency graph — the anti-FOUC script comes from the zero-dep `@themeon/core/anti-fouc`
+ESM-only, Node `>= 22.12`, `vite: ^7 || ^8` (peer). Does **not** require `@themeply/vue` or `vue` in your
+dependency graph — the anti-FOUC script comes from the zero-dep `@themeply/core/anti-fouc`
 subpath.
 
 ## Quickstart
@@ -28,12 +28,12 @@ The only supported connection is a JS/TS import — **not** a CSS `@import` (see
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
-import { themeon } from '@themeon/vite'
+import { themeply } from '@themeply/vite'
 import { theme } from './theme.config'
 
 export default defineConfig({
   plugins: [
-    themeon({
+    themeply({
       theme,
       tokensFiles: ['./theme.config.ts'],
       injectFouc: true, // inserts the anti-FOUC script into index.html
@@ -44,8 +44,8 @@ export default defineConfig({
 
 ```ts
 // src/main.ts
-import 'virtual:themeon.css'
-import '@themeon/css/index.css'
+import 'virtual:themeply.css'
+import '@themeply/css/index.css'
 ```
 
 **Note:** importing `theme` statically into `vite.config.ts` (as above) makes the theme file a
@@ -68,13 +68,13 @@ pnpm add -D jiti
 // vite.config.ts
 import { defineConfig } from 'vite'
 import { createJiti } from 'jiti'
-import { themeon } from '@themeon/vite'
+import { themeply } from '@themeply/vite'
 
 const jiti = () => createJiti(import.meta.url, { moduleCache: false, fsCache: false })
 
 export default defineConfig({
   plugins: [
-    themeon({
+    themeply({
       theme: async () => (await jiti().import('./theme.config.ts')).theme,
       tokensFiles: ['./theme.config.ts'],
       injectFouc: true,
@@ -83,11 +83,11 @@ export default defineConfig({
 })
 ```
 
-`src/main.ts` stays the same (`import 'virtual:themeon.css'`).
+`src/main.ts` stays the same (`import 'virtual:themeply.css'`).
 
 ## Laravel + Vite
 
-ThemeOn ships no framework glue for Laravel — Laravel projects consume the plugin exactly
+Themeply ships no framework glue for Laravel — Laravel projects consume the plugin exactly
 like any other Vite project, through `vite.config.js`. This section covers this plugin's own
 channel (custom theme, JS-import); see [`docs/recipes/laravel-vite.md`](../../docs/recipes/laravel-vite.md) for the full
 picture of all three Laravel-facing channels (including the shipped-default-theme `@import`
@@ -97,23 +97,23 @@ recipe this plugin does not cover) and for the Blade anti-FOUC snippet:
 // vite.config.js
 import laravel from 'laravel-vite-plugin'
 import { defineConfig } from 'vite'
-import { themeon } from '@themeon/vite'
+import { themeply } from '@themeply/vite'
 import { theme } from './resources/theme.config'
 
 export default defineConfig({
   plugins: [
     laravel({ input: ['resources/css/app.css', 'resources/js/app.js'], refresh: true }),
-    themeon({ theme, tokensFiles: ['./resources/theme.config.ts'], injectFouc: true }),
+    themeply({ theme, tokensFiles: ['./resources/theme.config.ts'], injectFouc: true }),
   ],
 })
 ```
 
 ```js
 // resources/js/app.js
-import 'virtual:themeon.css'
+import 'virtual:themeply.css'
 ```
 
-`resources/css/app.css` is left untouched — **do not** add `@import 'virtual:themeon.css'`
+`resources/css/app.css` is left untouched — **do not** add `@import 'virtual:themeply.css'`
 there, it never works (see "Why not CSS `@import`"). In hot mode Laravel's `@vite` directive
 emits a `<script type="module">` for the JS entry, and Vite's dev client injects the theme CSS
 as a `<style>` tag; in a production build, Laravel emits `<link rel=stylesheet>` for the CSS
@@ -125,7 +125,7 @@ instead — see "CSS-only projects" below.
 `injectFouc: true` inserts the anti-FOUC script into the page `<head>` via
 `transformIndexHtml` — but Laravel serves Blade templates, not `index.html`, so
 `transformIndexHtml` never runs in a classic Laravel setup. Either inline the same script
-yourself in the Blade layout using `@themeon/core/anti-fouc`'s `themeInitScript()`, or (for a
+yourself in the Blade layout using `@themeply/core/anti-fouc`'s `themeInitScript()`, or (for a
 Vue/Inertia SPA shell that does go through Vite's `index.html`) rely on `injectFouc` as shown
 above.
 
@@ -135,44 +135,44 @@ Any Vite project — no framework at all:
 
 ```ts
 // src/main.ts
-import 'virtual:themeon.css'
+import 'virtual:themeply.css'
 ```
 
-No `useTheme()` composable here — that lives in `@themeon/vue`. This plugin only ships CSS;
+No `useTheme()` composable here — that lives in `@themeply/vue`. This plugin only ships CSS;
 runtime theme switching is up to you (toggle the `data-theme` attribute, or bring in
-`@themeon/vue` for the ready-made composable).
+`@themeply/vue` for the ready-made composable).
 
 ## CSS-only projects (no JS entry)
 
 If your project has no JS/TS entry point to `import` from (pure CSS entry, e.g. a Blade layout
 with only `resources/css/app.css`), enable `cssImport`: the plugin writes the theme's CSS to a
 real file on disk and aliases `virtualId` to it, so the documented
-`@import 'virtual:themeon.css'` syntax works — it now resolves to an ordinary file instead of a
+`@import 'virtual:themeply.css'` syntax works — it now resolves to an ordinary file instead of a
 virtual module (virtual modules can't be resolved by CSS `@import`, see below):
 
 ```ts
 // vite.config.ts
-themeon({
+themeply({
   theme,
   tokensFiles: ['./theme.config.ts'],
-  cssImport: true, // writes `.themeon/theme.css`, aliases virtual:themeon.css → that file
+  cssImport: true, // writes `.themeply/theme.css`, aliases virtual:themeply.css → that file
 })
 ```
 
 ```css
 /* resources/css/app.css */
-@import 'virtual:themeon.css';
+@import 'virtual:themeply.css';
 @import './other.css';
 ```
 
-Add `.themeon/` to `.gitignore` — it's a generated artifact, rewritten on every theme change.
+Add `.themeply/` to `.gitignore` — it's a generated artifact, rewritten on every theme change.
 HMR here is driven entirely by Vite's own filesystem watcher (no custom `hot.send` needed): it
 sees the real file change and updates the CSS module that imports it. This is not a replacement
 for the canonical JS-import channel above — it's an additional option for CSS-first setups.
 
 ## Why not CSS `@import`?
 
-`@import 'virtual:themeon.css'` **cannot** work from CSS — only from JS/TS. Vite's CSS pipeline
+`@import 'virtual:themeply.css'` **cannot** work from CSS — only from JS/TS. Vite's CSS pipeline
 resolves `@import` through `postcss-import`, which uses its own filesystem-only resolver; plugin
 `resolveId`/`load` hooks are never consulted for `@import` targets in CSS files, virtual or not.
 This isn't a bug in this plugin — the same limitation applies to
@@ -180,7 +180,7 @@ This isn't a bug in this plugin — the same limitation applies to
 identical restriction and is documented as JS-import-only. The `cssImport` option above works
 around this by aliasing the virtual id to a real file instead.
 
-## Options (`ThemeonViteOptions`)
+## Options (`ThemeplyViteOptions`)
 
 | Option | Type | Default | Notes |
 |:--|:--|:--|:--|
@@ -188,25 +188,25 @@ around this by aliasing the virtual id to a real file instead.
 | `tokensFiles` | `string[]` | `[]` | Paths (relative to project root, or absolute) that trigger HMR of the virtual module when changed. Without it, HMR is inactive — restart Vite to see theme changes. |
 | `resolve` | `ResolveOptions` (core) | — | Passed through to `resolveTheme` as-is. |
 | `serialize` | `SerializeCssOptions` (core) | — | Passed through to `serializeThemeCss` as-is. |
-| `virtualId` | `string` | `'virtual:themeon.css'` | Public id of the virtual module. |
-| `cssImport` | `boolean \| { file?: string }` | `false` | CSS-first channel for projects with no JS entry — writes the theme CSS to a real file and aliases `virtualId` to it (see "CSS-only projects"). `true` uses `.themeon/theme.css`; `{ file }` overrides the path (relative to project root). |
-| `injectFouc` | `boolean \| ThemeInitScriptOptions` | `false` | Inserts the generated anti-FOUC script (`@themeon/core/anti-fouc`) into `index.html` via `transformIndexHtml`, `head-prepend`. |
-| `artifacts` | `boolean \| ThemeonArtifactsOptions` | `true` when `cssImport` is set | Writes PHP-readable `.themeon/manifest.json` (fingerprint, CSS integrity, theme + CSS variable inventory) and, when `injectFouc` is enabled, `.themeon/csp.json` with the CSP `sha256-…` digest of the anti-FOUC script. Updates are atomic (temp + rename) and debounced during HMR. |
+| `virtualId` | `string` | `'virtual:themeply.css'` | Public id of the virtual module. |
+| `cssImport` | `boolean \| { file?: string }` | `false` | CSS-first channel for projects with no JS entry — writes the theme CSS to a real file and aliases `virtualId` to it (see "CSS-only projects"). `true` uses `.themeply/theme.css`; `{ file }` overrides the path (relative to project root). |
+| `injectFouc` | `boolean \| ThemeInitScriptOptions` | `false` | Inserts the generated anti-FOUC script (`@themeply/core/anti-fouc`) into `index.html` via `transformIndexHtml`, `head-prepend`. |
+| `artifacts` | `boolean \| ThemeplyArtifactsOptions` | `true` when `cssImport` is set | Writes PHP-readable `.themeply/manifest.json` (fingerprint, CSS integrity, theme + CSS variable inventory) and, when `injectFouc` is enabled, `.themeply/csp.json` with the CSP `sha256-…` digest of the anti-FOUC script. Updates are atomic (temp + rename) and debounced during HMR. |
 
 ## Typed virtual module
 
 Add a reference to the client types, then import the virtual CSS module from JS/TS:
 
 ```ts
-/// <reference types="@themeon/vite/client" />
-import 'virtual:themeon.css'
+/// <reference types="@themeply/vite/client" />
+import 'virtual:themeply.css'
 ```
 
 ## Laravel / PHP consumers
 
 With `cssImport: true` and `artifacts: true` (default when `cssImport` is on), PHP can read
-`.themeon/manifest.json` after Vite writes artifacts — no TypeScript resolver in PHP. The manifest
-`owner` field is always `@themeon/vite`; foreign files in `.themeon/` are left untouched.
+`.themeply/manifest.json` after Vite writes artifacts — no TypeScript resolver in PHP. The manifest
+`owner` field is always `@themeply/vite`; foreign files in `.themeply/` are left untouched.
 
 ## How HMR works
 

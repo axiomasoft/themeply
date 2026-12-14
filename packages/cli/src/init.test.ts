@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runInit } from './commands/init'
 
 /**
- * `themeon init` (P4.3): скаффолд стартового `theme/theme.config.ts` на tmp-директории —
+ * `themeply init` (P4.3): скаффолд стартового `theme/theme.config.ts` на tmp-директории —
  * идемпотентность/force/tailwind-заготовка (Implementation Rules #4/#5/#8, обязательные тесты).
  * Место темы — `theme/theme.config.ts`, НЕ rootDir (P8.13, `findings/P8-nuxt-vue-runtime.md`
  * §2): тема в корне лишает Nuxt-модуль granular CSS-HMR.
@@ -14,7 +14,7 @@ describe('runInit', () => {
   let cwd: string
 
   beforeEach(() => {
-    cwd = mkdtempSync(join(tmpdir(), 'themeon-cli-'))
+    cwd = mkdtempSync(join(tmpdir(), 'themeply-cli-'))
   })
 
   afterEach(() => {
@@ -63,7 +63,7 @@ describe('runInit', () => {
     runInit({ cwd })
 
     const content = readFileSync(join(cwd, 'theme', 'theme.config.ts'), 'utf8')
-    expect(content).toContain("import { defineTheme } from '@themeon/core'")
+    expect(content).toContain("import { defineTheme } from '@themeply/core'")
     expect(content).toContain('export default defineTheme(')
   })
 })

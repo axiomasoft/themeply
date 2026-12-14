@@ -1,5 +1,5 @@
 /**
- * Export ThemeOn models (`ThemeDefinition` or `IrDocument`) to DTCG Format Module 2025.10.
+ * Export Themeply models (`ThemeDefinition` or `IrDocument`) to DTCG Format Module 2025.10.
  */
 
 import { compareCodeUnit, isUnsafeKey, sortPlainKeys } from '../internal/collections'
@@ -7,7 +7,7 @@ import { isIrDocument } from '../model/build'
 import { irFromDefinition } from '../model/from-definition'
 import { canonicalId } from '../model/ir'
 import type { IrDocument, IrMetadata, IrToken } from '../model/ir'
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 import { parseColor } from './color'
 import { createDtcgCollector } from './diagnostics'
 import type { DTCGCollector, DTCGDiagnostic } from './diagnostics'
@@ -18,7 +18,7 @@ import type { TextStyleValue, ThemeDefinition, TokenType } from '../types'
 export interface ToDTCGOptions {
   /** Emit one patch file per theme (`<theme>.tokens.json`). Default `true`; `false` emits base only. */
   splitThemes?: boolean | undefined
-  /** Emit `themeon.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
+  /** Emit `themeply.resolver.json` (Resolver Module 2025.10). Default `true` when themes exist. */
   resolverFile?: boolean | undefined
 }
 
@@ -48,7 +48,7 @@ export function setByPath(root: Record<string, unknown>, path: readonly string[]
   for (let i = 0; i < path.length; i++) {
     const key = path[i]!
     if (isUnsafeKey(key)) {
-      throw new ThemeonError(
+      throw new ThemeplyError(
         'UNSAFE_PATH',
         `Token path segment "${key}" is reserved and not allowed (path: ${path.join('.')})`,
       )
@@ -145,7 +145,7 @@ function toDTCGPath(
   const escapedId = hasSpecial ? canonicalId(escaped) : origId
   const seen = pathMap.get(escapedId)
   if (seen !== undefined && seen.id !== origId) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'DTCG_NAME_COLLISION',
       `DTCG token names "${seen.path.join('.')}" and "${path.join('.')}" both escape to "${escaped.join('.')}" — rename one of the tokens`,
       { path },
@@ -176,13 +176,13 @@ function attachTokenMetadataAndPath(
       ? (sortPlainKeys(metadata!.extensions) as Record<string, unknown>)
       : {}
     if (needsPathBridge) {
-      const prevThemeon =
-        typeof extOut['com.themeon'] === 'object' &&
-        extOut['com.themeon'] !== null &&
-        !Array.isArray(extOut['com.themeon'])
-          ? (extOut['com.themeon'] as Record<string, unknown>)
+      const prevThemeply =
+        typeof extOut['com.themeply'] === 'object' &&
+        extOut['com.themeply'] !== null &&
+        !Array.isArray(extOut['com.themeply'])
+          ? (extOut['com.themeply'] as Record<string, unknown>)
           : {}
-      extOut['com.themeon'] = { ...prevThemeon, path: [...originalPath] }
+      extOut['com.themeply'] = { ...prevThemeply, path: [...originalPath] }
     }
     node.$extensions = extOut
   }
@@ -221,9 +221,9 @@ function attachRootBridge(
   const hasSchemes = customSchemes !== undefined && Object.keys(customSchemes).length > 0
   if (!hasBridge && !hasSchemes) return
 
-  const themeonExt: Record<string, unknown> = {}
-  if (hasBridge) themeonExt.unrepresentable = bridge
-  if (hasSchemes) themeonExt.schemes = customSchemes
+  const themeplyExt: Record<string, unknown> = {}
+  if (hasBridge) themeplyExt.unrepresentable = bridge
+  if (hasSchemes) themeplyExt.schemes = customSchemes
 
   const existingExt =
     typeof (doc as Record<string, unknown>).$extensions === 'object' &&
@@ -232,7 +232,7 @@ function attachRootBridge(
       : {}
   ;(doc as Record<string, unknown>).$extensions = {
     ...existingExt,
-    'com.themeon': themeonExt,
+    'com.themeply': themeplyExt,
   }
 }
 
@@ -254,7 +254,7 @@ function toDTCGValue(
       const parsed = parseColor(value)
       if (parsed) return { ok: true, dtcgValue: parsed }
       collector.push(
-        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE',
         `color token "${path.join('.')}" is not representable as a DTCG structural value ("${value}"), skipped and bridged via $extensions`,
         path,
       )
@@ -265,7 +265,7 @@ function toDTCGValue(
       const dim = toDTCGDimension(value)
       if (dim) return { ok: true, dtcgValue: dim }
       collector.push(
-        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE',
         `dimension token "${path.join('.')}" has a unit unsupported by DTCG (spec §8.2.1 — only px/rem; got "${value}"), skipped and bridged via $extensions`,
         path,
       )
@@ -287,7 +287,7 @@ function toDTCGValue(
       const bezier = toDTCGCubicBezier(value)
       if (bezier) return { ok: true, dtcgValue: bezier }
       collector.push(
-        'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+        'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE',
         `cubicBezier token "${path.join('.')}" is not a recognized easing ("${value}"), skipped and bridged via $extensions`,
         path,
       )
@@ -310,15 +310,15 @@ function emitText(
   const dim = toDTCGDimension(ts.size)
   if (!dim) {
     collector.push(
-      'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+      'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE',
       `text token "${where}" has a fontSize unit unsupported by DTCG dimension ("${ts.size}"), skipped and bridged via $extensions`,
       originalPath,
     )
     return null
   }
   collector.push(
-    'THEMEON_DTCG_EXPORT_TEXT_DEGRADED',
-    `text token "${where}" emitted as dimension/number primitives, not DTCG "typography" (spec §9.8 requires fontFamily/fontWeight/letterSpacing, out of scope for the ThemeOn text model); original composite bridged via $extensions`,
+    'THEMEPLY_DTCG_EXPORT_TEXT_DEGRADED',
+    `text token "${where}" emitted as dimension/number primitives, not DTCG "typography" (spec §9.8 requires fontFamily/fontWeight/letterSpacing, out of scope for the Themeply text model); original composite bridged via $extensions`,
     originalPath,
   )
   const group: Record<string, DTCGToken> = { fontSize: { $type: 'dimension', $value: dim } }
@@ -340,7 +340,7 @@ function emitLeaf(
   if (type === 'text') return emitText(value as TextStyleValue, originalPath, dtcgPath, collector, bridge)
   if (type === 'shadow' || type === 'gradient') {
     collector.push(
-      'THEMEON_DTCG_EXPORT_UNREPRESENTABLE',
+      'THEMEPLY_DTCG_EXPORT_UNREPRESENTABLE',
       `${type} token "${originalPath.join('.')}" has no DTCG structural form (v1 scope, P-D60), skipped and bridged via $extensions as a legacy string`,
       originalPath,
     )
@@ -443,7 +443,7 @@ export function toDTCG(input: ThemeDefinition | IrDocument, opts: ToDTCGOptions 
   const themeNameList = Object.getOwnPropertyNames(doc.themes)
 
   if (themeNameList.includes('base')) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'DTCG_NAME_COLLISION',
       'Theme name "base" collides with the reserved "base.tokens.json" filename — rename the theme',
     )
@@ -492,7 +492,7 @@ export function toDTCG(input: ThemeDefinition | IrDocument, opts: ToDTCGOptions 
       for (const name of themeNameList) contexts[name] = [{ $ref: `./${name}.tokens.json` }]
       const defaultKey = pickResolverDefaultKey(themeNameList)
       contexts[defaultKey] = []
-      files['themeon.resolver.json'] = {
+      files['themeply.resolver.json'] = {
         version: '2025.10',
         sets: { base: { sources: [{ $ref: './base.tokens.json' }] } },
         modifiers: { theme: { contexts, default: defaultKey } },

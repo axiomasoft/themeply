@@ -1,5 +1,5 @@
 /**
- * `themeon` — public entry `.` (программный API для тестов/встраивания, отдельно от bin).
+ * `themeply` — public entry `.` (программный API для тестов/встраивания, отдельно от bin).
  *
  * Re-exports only. Public surface is frozen by `api.test.ts`.
  */

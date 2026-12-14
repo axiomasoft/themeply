@@ -4,7 +4,7 @@ import { afterAll, describe, expect, test } from 'vitest'
 import { closeChromium, withChromium } from '../helpers/chromium'
 
 /**
- * `@themeon/css` — самодостаточность `composition.css` БЕЗ `reset.css` (P8.7, аудит #26,
+ * `@themeply/css` — самодостаточность `composition.css` БЕЗ `reset.css` (P8.7, аудит #26,
  * findings/P8-css-layers-cli-checks.md §2). `.container`/`.cover`/`.with-sidebar` объявляют
  * `box-sizing: border-box` локально — импорт ТОЛЬКО `composition.css` (без reset) обязан дать
  * тот же геометрический результат, что документированный контракт, а не UA content-box.
@@ -17,7 +17,7 @@ const CSS =
   readFileSync(fileURLToPath(new URL('../../../../packages/css/dist/composition.css', import.meta.url)), 'utf-8') +
   '\nbody { margin: 0; }\n'
 
-describe('@themeon/css — composition.css самодостаточен без reset.css', () => {
+describe('@themeply/css — composition.css самодостаточен без reset.css', () => {
   afterAll(async () => {
     await closeChromium()
   })

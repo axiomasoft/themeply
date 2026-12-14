@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
  * `ModulePublicRuntimeConfig` (покрыты typecheck'ом, рантайм-снапшот для типов не имеет
  * смысла — на выходе только значения). Снапшотим форму default-экспорта: он должен остаться
  * функцией (Nuxt module factory) и нести ожидаемые `meta` (имя/configKey/совместимость),
- * которые составляют публичный контракт для потребителя (`modules: ['@themeon/nuxt']`).
+ * которые составляют публичный контракт для потребителя (`modules: ['@themeply/nuxt']`).
  */
 test('публичная поверхность заморожена (default export — функция Nuxt-модуля)', async () => {
   const mod = await import('./module')
@@ -28,8 +28,8 @@ test('meta модуля (name/configKey/compatibility) заморожена', as
       "compatibility": {
         "nuxt": ">=4.0.0",
       },
-      "configKey": "themeon",
-      "name": "@themeon/nuxt",
+      "configKey": "themeply",
+      "name": "@themeply/nuxt",
     }
   `)
 })

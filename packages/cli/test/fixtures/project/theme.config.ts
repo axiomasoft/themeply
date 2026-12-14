@@ -1,8 +1,8 @@
-import { defineTheme, defineTokens } from '@themeon/core'
+import { defineTheme, defineTokens } from '@themeply/core'
 
 /**
  * Фикстура e2e-смока P4.6 — минимальная, но реалистичная тема (neutral+accent+dark-патч),
- * используется живым прогоном `themeon build`/`themeon check` из `dist/cli.js` (не через
+ * используется живым прогоном `themeply build`/`themeply check` из `dist/cli.js` (не через
  * jiti-юнит-тест, а реальный bin), см. `phases/P4.md` P4.6 Completion Notes.
  */
 const palette = defineTokens('color', {

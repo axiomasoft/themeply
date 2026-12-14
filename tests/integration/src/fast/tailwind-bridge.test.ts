@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { defineTheme, resolveTheme, serializeThemeCss } from '@themeon/core'
-import { tailwindBridge } from '@themeon/tailwind'
+import { defineTheme, resolveTheme, serializeThemeCss } from '@themeply/core'
+import { tailwindBridge } from '@themeply/tailwind'
 import { mkFixture, rmFixture } from '../helpers/fixture'
 import { tailwindCompile } from '../helpers/tailwind-compile'
 
 /**
- * `@themeon/tailwind` — форма моста `@theme reference` (P8.3, Blocker #4/#5).
+ * `@themeply/tailwind` — форма моста `@theme reference` (P8.3, Blocker #4/#5).
  * Настоящая компиляция Tailwind 4.3.2 (`@tailwindcss/node`), не мок границы: старый
  * `tailwind-compile.test.ts` билдил только `bg-action-primary` (без `md:`-варианта) и
  * истолковал self-referential цикл как успех (`selfRefCount === 1`) — оба блокера прошли
@@ -76,7 +76,7 @@ describe('tailwindBridge — real Tailwind 4.3.2 compile (@theme reference)', ()
     }
   })
 
-  test('2) нулевая эмиссия ThemeOn-переменных: Tailwind не добавляет деклараций сверх tokens.css', async () => {
+  test('2) нулевая эмиссия Themeply-переменных: Tailwind не добавляет деклараций сверх tokens.css', async () => {
     const { dir, entryCss, tokensCss } = prepareFixture('tw-bridge-zero-emit', 'O1')
     try {
       const out = await tailwindCompile(entryCss, CANDIDATES, dir)

@@ -1,7 +1,7 @@
-import { ThemeonError } from '../errors'
+import { ThemeplyError } from '../errors'
 
-/** Shared defaults between SSR/build-time anti-FOUC injection and runtime `@themeon/vue` state. */
-export const DEFAULT_STORAGE_KEY = 'themeon-theme'
+/** Shared defaults between SSR/build-time anti-FOUC injection and runtime `@themeply/vue` state. */
+export const DEFAULT_STORAGE_KEY = 'themeply-theme'
 export const DEFAULT_ATTRIBUTE = 'data-theme'
 export const DEFAULT_DARK_THEME = 'dark'
 export const DEFAULT_LIGHT_THEME = 'light'
@@ -33,7 +33,7 @@ export interface ResolvedThemePreference {
 }
 
 /**
- * Shared preference -> active theme resolver used by both `@themeon/core/anti-fouc` and `@themeon/vue`.
+ * Shared preference -> active theme resolver used by both `@themeply/core/anti-fouc` and `@themeply/vue`.
  */
 export function resolveThemePreference(input: ResolveThemePreferenceInput): ResolvedThemePreference {
   const darkTheme = input.darkTheme ?? DEFAULT_DARK_THEME
@@ -58,7 +58,7 @@ export function resolveThemePreference(input: ResolveThemePreferenceInput): Reso
 }
 
 export interface ThemeInitScriptOptions {
-  /** `localStorage` key, `'themeon-theme'` by default; `null` disables `localStorage` reads. */
+  /** `localStorage` key, `'themeply-theme'` by default; `null` disables `localStorage` reads. */
   readonly storageKey?: string | null | undefined
   /** DOM attribute set on `<html>`, `'data-theme'` by default (must match `^data-[a-z][a-z0-9-]*$`). */
   readonly attribute?: string | undefined
@@ -74,9 +74,9 @@ export interface ThemeInitScriptOptions {
 
 function assertSafeScriptToken(value: string, label: string): void {
   if (UNSAFE_SCRIPT_TOKEN_RE.test(value)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
-      `[themeon] themeInitScript: ${label} must not contain quotes, angle brackets, backslash or newlines: ${JSON.stringify(value)}`,
+      `[themeply] themeInitScript: ${label} must not contain quotes, angle brackets, backslash or newlines: ${JSON.stringify(value)}`,
     )
   }
 }
@@ -102,9 +102,9 @@ export function themeInitScript(options: ThemeInitScriptOptions = {}): string {
   const lightTheme = options.lightTheme ?? DEFAULT_LIGHT_THEME
 
   if (!ATTRIBUTE_RE.test(attribute)) {
-    throw new ThemeonError(
+    throw new ThemeplyError(
       'BAD_VALUE',
-      `[themeon] themeInitScript: attribute must match /^data-[a-z][a-z0-9-]*$/, received ${JSON.stringify(attribute)}`,
+      `[themeply] themeInitScript: attribute must match /^data-[a-z][a-z0-9-]*$/, received ${JSON.stringify(attribute)}`,
     )
   }
 

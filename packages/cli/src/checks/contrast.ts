@@ -2,8 +2,8 @@
  * `checkContrastPairs` — WCAG 2.2 AA (normative) + APCA (advisory) contrast checks
  * across the base theme and every named theme patch.
  */
-import type { ResolvedTheme } from '@themeon/core'
-import { checkThemeContrast } from '@themeon/colors'
+import type { ResolvedTheme } from '@themeply/core'
+import { checkThemeContrast } from '@themeply/colors'
 import type { Finding } from './types'
 
 function buildLookup(resolved: ResolvedTheme, themeName: string | undefined): Record<string, string> {
@@ -31,7 +31,7 @@ export function checkContrastPairs(resolved: ResolvedTheme, prefix?: string): Fi
         findings.push({
           level: isHardFailure ? 'error' : 'warning',
           rule: 'contrast',
-          code: isHardFailure ? 'THEMEON_CONTRAST_BAD_COLOR' : 'THEMEON_CONTRAST_WCAG_INDETERMINATE',
+          code: isHardFailure ? 'THEMEPLY_CONTRAST_BAD_COLOR' : 'THEMEPLY_CONTRAST_WCAG_INDETERMINATE',
           message: `WCAG indeterminate (${report.result.reason}) for ${label} (theme ${themeLabel}): ${report.result.message}`,
         })
         continue
@@ -40,7 +40,7 @@ export function checkContrastPairs(resolved: ResolvedTheme, prefix?: string): Fi
         findings.push({
           level: 'error',
           rule: 'contrast',
-          code: 'THEMEON_CONTRAST_WCAG_AA',
+          code: 'THEMEPLY_CONTRAST_WCAG_AA',
           message:
             `WCAG 2.2 AA ${report.result.ratio.toFixed(2)}:1 < ${report.result.threshold}:1 for ${label} (theme ${themeLabel})`,
         })
@@ -53,7 +53,7 @@ export function checkContrastPairs(resolved: ResolvedTheme, prefix?: string): Fi
         findings.push({
           level: 'warning',
           rule: 'contrast',
-          code: 'THEMEON_CONTRAST_APCA_ADVISORY',
+          code: 'THEMEPLY_CONTRAST_APCA_ADVISORY',
           message: `APCA advisory |Lc| ${Math.abs(report.lc).toFixed(1)} < ${report.required} for ${report.pair.label} (theme ${themeLabel})`,
         })
       }

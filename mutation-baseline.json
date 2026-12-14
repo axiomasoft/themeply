@@ -1,5 +1,5 @@
 {
-  "$schema": "themeon/mutation-baseline/v1",
+  "$schema": "themeply/mutation-baseline/v1",
   "stryker": "10.0.0",
   "vitest": "4.1.10",
   "includes": [

@@ -1,5 +1,5 @@
 {
-  "schema": "themeon-property-replay/v1",
+  "schema": "themeply-property-replay/v1",
   "law": "resolve-deterministic",
   "seed": 20260919,
   "counterexample": {

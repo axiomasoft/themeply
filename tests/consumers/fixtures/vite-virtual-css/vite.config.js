@@ -1,5 +1,5 @@
-import { defineTheme } from '@themeon/core'
-import { themeon } from '@themeon/vite'
+import { defineTheme } from '@themeply/core'
+import { themeply } from '@themeply/vite'
 
 const theme = defineTheme({
   base: {
@@ -9,5 +9,5 @@ const theme = defineTheme({
 })
 
 export default {
-  plugins: [themeon({ theme, artifacts: true })],
+  plugins: [themeply({ theme, artifacts: true })],
 }

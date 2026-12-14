@@ -63,7 +63,7 @@ describe('resolveWatchTarget', () => {
         srcDir: SRC,
         buildDir: BUILD,
       }),
-    ).toThrow('[themeon] tokensDir не может быть rootDir/srcDir проекта')
+    ).toThrow('[themeply] tokensDir не может быть rootDir/srcDir проекта')
   })
 
   it('явный tokensDir === srcDir → тоже бросает (адверсариальный ревью P8.4: granular-watcher вытеснил бы подписку на srcDir не только на rootDir)', () => {
@@ -75,7 +75,7 @@ describe('resolveWatchTarget', () => {
         srcDir: SRC,
         buildDir: BUILD,
       }),
-    ).toThrow('[themeon] tokensDir не может быть rootDir/srcDir проекта')
+    ).toThrow('[themeply] tokensDir не может быть rootDir/srcDir проекта')
   })
 
   it('явный tokensDir, содержащий buildDir → бросает (watch съел бы .nuxt/)', () => {
@@ -87,7 +87,7 @@ describe('resolveWatchTarget', () => {
         srcDir: SRC,
         buildDir: join(ROOT, 'wide', '.nuxt'),
       }),
-    ).toThrow('[themeon] tokensDir не может быть rootDir/srcDir проекта')
+    ).toThrow('[themeply] tokensDir не может быть rootDir/srcDir проекта')
   })
 
   it('никогда не отдаёт rootDir ни в одном режиме', () => {

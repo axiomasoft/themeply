@@ -1,5 +1,5 @@
 {
-  "$schema": "themeon/mutation-survivors/v1",
+  "$schema": "themeply/mutation-survivors/v1",
   "measuredAt": "2026-09-20",
   "tool": "stryker@10.0.0",
   "summary": {
@@ -20,7 +20,7 @@
       "id": "catalog-string-literals",
       "file": "packages/core/src/diagnostics/catalog.ts",
       "status": "deferred",
-      "evidence": "Survivors are mostly `StringLiteral` mutations on THEMEON_* code constants; tests assert mapping existence and prefix, not every literal value. Ratchet via targeted catalog tests in a follow-up, not semantics change."
+      "evidence": "Survivors are mostly `StringLiteral` mutations on THEMEPLY_* code constants; tests assert mapping existence and prefix, not every literal value. Ratchet via targeted catalog tests in a follow-up, not semantics change."
     },
     {
       "id": "patch-bulk-survivors",

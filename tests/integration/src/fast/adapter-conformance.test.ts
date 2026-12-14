@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { defineTheme, resolveTheme } from '@themeon/core'
-import { tailwindBridge } from '@themeon/tailwind'
-import { toNative } from '@themeon/naive'
-import { themeon } from '@themeon/vite'
-import { themeInitScript } from '@themeon/vue/anti-fouc'
+import { defineTheme, resolveTheme } from '@themeply/core'
+import { tailwindBridge } from '@themeply/tailwind'
+import { toNaive } from '@themeply/naive'
+import { themeply } from '@themeply/vite'
+import { themeInitScript } from '@themeply/vue/anti-fouc'
 import { buildFoucScriptOptions } from '../../../../packages/nuxt/src/internal/normalize'
 import {
   canonicalThemeCss,
@@ -53,11 +53,11 @@ describe('adapter conformance matrix (P2.6)', () => {
   test('vite-consumed-css: plugin load path matches serializeThemeCss(resolveTheme(theme))', async () => {
     const dir = mkFixture('adapter-vite-css', {
       'index.html': '<!doctype html><html><body><script type="module" src="/main.js"></script></body></html>',
-      'main.js': `import 'virtual:themeon.css'\n`,
+      'main.js': `import 'virtual:themeply.css'\n`,
     })
     try {
       const expected = canonicalThemeCss()
-      const { css } = await viteBuild(dir, { plugins: [themeon({ theme: conformanceTheme })] })
+      const { css } = await viteBuild(dir, { plugins: [themeply({ theme: conformanceTheme })] })
       expect(css.replace(/\s+/g, ' ')).toContain(
         expected.replace(/\s+/g, ' ').slice(0, 80),
       )
@@ -67,25 +67,25 @@ describe('adapter conformance matrix (P2.6)', () => {
     }
   })
 
-  test('vite-diagnostic-resolve: broken theme fails build with [themeon] diagnostic text', async () => {
+  test('vite-diagnostic-resolve: broken theme fails build with [themeply] diagnostic text', async () => {
     const broken = defineTheme({
       base: { space: { 4: 16 as unknown as string } },
     })
     const dir = mkFixture('adapter-vite-broken', {
       'index.html': '<!doctype html><html><body><script type="module" src="/main.js"></script></body></html>',
-      'main.js': `import 'virtual:themeon.css'\n`,
+      'main.js': `import 'virtual:themeply.css'\n`,
     })
     try {
-      await expect(viteBuild(dir, { plugins: [themeon({ theme: broken })] })).rejects.toThrow(
-        /\[themeon\].*THEMEON_BAD_VALUE/,
+      await expect(viteBuild(dir, { plugins: [themeply({ theme: broken })] })).rejects.toThrow(
+        /\[themeply\].*THEMEPLY_BAD_VALUE/,
       )
     } finally {
       rmFixture(dir)
     }
   })
 
-  test('vite-fouc-consumed: transformIndexHtml uses the same themeInitScript() as @themeon/vue', () => {
-    const plugin = themeon({
+  test('vite-fouc-consumed: transformIndexHtml uses the same themeInitScript() as @themeply/vue', () => {
+    const plugin = themeply({
       theme: conformanceTheme,
       injectFouc: { themes: ['light', 'dark'], attribute: 'data-theme' },
     })
@@ -112,8 +112,8 @@ describe('adapter conformance matrix (P2.6)', () => {
     expect(fromNuxt).toBe(fromVue)
   })
 
-  test('naive-consumed-hex: toNative(resolveTheme(theme)) never emits var() color strings', () => {
-    const out = toNative(resolvedConformanceContract()) as { common: Record<string, unknown> }
+  test('naive-consumed-hex: toNaive(resolveTheme(theme)) never emits var() color strings', () => {
+    const out = toNaive(resolvedConformanceContract()) as { common: Record<string, unknown> }
     for (const [key, value] of Object.entries(out.common)) {
       if (typeof value !== 'string') continue
       if (!/color/i.test(key)) continue
@@ -128,7 +128,7 @@ describe('adapter conformance matrix (P2.6)', () => {
     })
     let thrown: unknown
     try {
-      toNative(resolveTheme(theme))
+      toNaive(resolveTheme(theme))
     } catch (e) {
       thrown = e
     }

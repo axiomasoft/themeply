@@ -6,9 +6,9 @@ import { spawnNuxtDev } from '../helpers/nuxt-dev'
 
 /**
  * P8.4 T1 (findings/P8-nuxt-vue-runtime.md §5): живой `nuxt dev` на теме `export default
- * defineTheme(...)` (форма `themeon init`, замороженный объект — Blocker §0) — codegen обязан
+ * defineTheme(...)` (форма `themeply init`, замороженный объект — Blocker §0) — codegen обязан
  * подняться, а правка темы И правка ФАЙЛА, который тема ИМПОРТИРУЕТ, обязаны обновлять
- * `.nuxt/themeon-tokens.css` без ручного рестарта (Major #19).
+ * `.nuxt/themeply-tokens.css` без ручного рестарта (Major #19).
  */
 
 async function pollUntil(fn: () => boolean, timeoutMs = 15_000, stepMs = 200): Promise<void> {
@@ -35,10 +35,10 @@ describe('живой nuxt dev — codegen + theme-HMR (P8.4)', () => {
     'export default defineTheme(...) поднимается; правка темы и правка импортируемого файла обновляют CSS',
     async () => {
       dir = mkFixture('nuxt-theme-hmr', {
-        'nuxt.config.ts': `export default defineNuxtConfig({\n  compatibilityDate: '2026-07-14',\n  modules: ['@themeon/nuxt'],\n  themeon: { theme: './theme/theme.config.ts' },\n})\n`,
+        'nuxt.config.ts': `export default defineNuxtConfig({\n  compatibilityDate: '2026-07-14',\n  modules: ['@themeply/nuxt'],\n  themeply: { theme: './theme/theme.config.ts' },\n})\n`,
         'app.vue': '<template><div>nuxt-theme-hmr fixture</div></template>\n',
         'theme/theme.config.ts':
-          "import { defineTheme } from '@themeon/core'\nimport { primary } from './palette'\n\n" +
+          "import { defineTheme } from '@themeply/core'\nimport { primary } from './palette'\n\n" +
           'export default defineTheme({\n' +
           "  base: { color: { action: { primary }, bg: { page: 'oklch(1 0 0)' } } },\n" +
           '})\n',
@@ -48,7 +48,7 @@ describe('живой nuxt dev — codegen + theme-HMR (P8.4)', () => {
       const handle = await spawnNuxtDev(dir)
       stop = handle.stop
 
-      // Blocker §0 регресс-гейт: `export default` — форма `themeon init`. На старом `importModule`
+      // Blocker §0 регресс-гейт: `export default` — форма `themeply init`. На старом `importModule`
       // codegen падал на `setup()` ещё до первого запроса.
       const res = await fetch(handle.url)
       expect(res.status).toBe(200)
@@ -59,7 +59,7 @@ describe('живой nuxt dev — codegen + theme-HMR (P8.4)', () => {
       // Правка файла темы (entry) — dev-watcher обязан перегенерировать CSS.
       writeFileSync(
         join(dir, 'theme/theme.config.ts'),
-        "import { defineTheme } from '@themeon/core'\nimport { primary } from './palette'\n\n" +
+        "import { defineTheme } from '@themeply/core'\nimport { primary } from './palette'\n\n" +
           'export default defineTheme({\n' +
           "  base: { color: { action: { primary }, bg: { page: 'oklch(0.5 0 0)' } } },\n" +
           '})\n',

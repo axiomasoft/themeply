@@ -1,12 +1,12 @@
-import type { ResolveOptions, SerializeCssOptions } from '@themeon/core/compiler'
+import type { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
 
 /**
- * Public module options for `@themeon/nuxt` (`configKey: 'themeon'`).
+ * Public module options for `@themeply/nuxt` (`configKey: 'themeply'`).
  */
 export interface ModuleOptions {
-  /** Inject `@themeon/css` foundation stylesheets (`tokens.css` + `index.css`). Default `true`. */
+  /** Inject `@themeply/css` foundation stylesheets (`tokens.css` + `index.css`). Default `true`. */
   css?: boolean | undefined
-  /** `localStorage` persistence key shared between anti-FOUC script and `@themeon/vue`. Default `'themeon-theme'`. */
+  /** `localStorage` persistence key shared between anti-FOUC script and `@themeply/vue`. Default `'themeply-theme'`. */
   storageKey?: string | undefined
   /** Fallback preference when nothing is persisted (`'system'` or explicit theme name). */
   default?: string | undefined
@@ -29,10 +29,10 @@ export interface ModuleOptions {
 }
 
 /**
- * Public `runtimeConfig.public.themeon` shape read by client/server Nuxt runtime plugins.
+ * Public `runtimeConfig.public.themeply` shape read by client/server Nuxt runtime plugins.
  */
 export interface ModulePublicRuntimeConfig {
-  themeon: {
+  themeply: {
     storageKey: string
     default: string
     themes: string[]

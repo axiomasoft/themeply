@@ -1,4 +1,4 @@
-# @themeon/nuxt
+# @themeply/nuxt
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -18,15 +18,15 @@ export { type ModuleOptions } from './module.mjs'
 
 ```dts
 import * as _nuxt_schema from '@nuxt/schema';
-import { ResolveOptions, SerializeCssOptions } from '@themeon/core/compiler';
+import { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler';
 
 /**
- * Public module options for `@themeon/nuxt` (`configKey: 'themeon'`).
+ * Public module options for `@themeply/nuxt` (`configKey: 'themeply'`).
  */
 interface ModuleOptions {
-    /** Inject `@themeon/css` foundation stylesheets (`tokens.css` + `index.css`). Default `true`. */
+    /** Inject `@themeply/css` foundation stylesheets (`tokens.css` + `index.css`). Default `true`. */
     css?: boolean | undefined;
-    /** `localStorage` persistence key shared between anti-FOUC script and `@themeon/vue`. Default `'themeon-theme'`. */
+    /** `localStorage` persistence key shared between anti-FOUC script and `@themeply/vue`. Default `'themeply-theme'`. */
     storageKey?: string | undefined;
     /** Fallback preference when nothing is persisted (`'system'` or explicit theme name). */
     default?: string | undefined;

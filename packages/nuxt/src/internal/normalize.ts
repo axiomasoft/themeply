@@ -1,13 +1,13 @@
-import type { ThemeInitScriptOptions } from '@themeon/core/anti-fouc'
-import type { ResolvedTheme } from '@themeon/core/compiler'
+import type { ThemeInitScriptOptions } from '@themeply/core/anti-fouc'
+import type { ResolvedTheme } from '@themeply/core/compiler'
 import type { ModuleOptions, ModulePublicRuntimeConfig } from '../types'
 
 /** Foundation CSS imports injected in order (`tokens.css` before `index.css`). */
-export const FOUNDATION_CSS = ['@themeon/css/tokens.css', '@themeon/css/index.css'] as const
+export const FOUNDATION_CSS = ['@themeply/css/tokens.css', '@themeply/css/index.css'] as const
 
 export const MODULE_DEFAULTS = {
   css: true,
-  storageKey: 'themeon-theme',
+  storageKey: 'themeply-theme',
   themes: ['light', 'dark'] as readonly string[],
   schemes: {} as Readonly<Record<string, 'light' | 'dark'>>,
   attribute: 'data-theme',
@@ -38,7 +38,7 @@ export function shouldPushCss(options: ModuleOptions): boolean {
 export function toPublicRuntimeConfig(
   options: ModuleOptions,
   derived?: DerivedThemeMeta,
-): ModulePublicRuntimeConfig['themeon'] {
+): ModulePublicRuntimeConfig['themeply'] {
   return {
     storageKey: options.storageKey ?? MODULE_DEFAULTS.storageKey,
     default: options.default ?? '',

@@ -11,7 +11,7 @@ import { themeInitScript } from './anti-fouc'
 describe('themeInitScript', () => {
   test('дефолтные опции дают детерминированную строку', () => {
     expect(themeInitScript()).toMatchInlineSnapshot(
-      `"(function(){var r='';try{r=localStorage.getItem('themeon-theme')||''}catch(_){}try{var e=document.documentElement,s=r.trim()?r:'',p=s?s:'system',t=p==='system'?((typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'):p;e.setAttribute('data-theme',t)}catch(_){}})()"`,
+      `"(function(){var r='';try{r=localStorage.getItem('themeply-theme')||''}catch(_){}try{var e=document.documentElement,s=r.trim()?r:'',p=s?s:'system',t=p==='system'?((typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'):p;e.setAttribute('data-theme',t)}catch(_){}})()"`,
     )
   })
 

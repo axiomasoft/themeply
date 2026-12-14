@@ -1,4 +1,4 @@
-# @themeon/vite
+# @themeply/vite
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -9,15 +9,15 @@
 ### File `dist/index.d.ts`
 
 ```dts
-import { ThemeInitScriptOptions } from "@themeon/core/anti-fouc";
-import { ResolveOptions, SerializeCssOptions } from "@themeon/core/compiler";
+import { ThemeInitScriptOptions } from "@themeply/core/anti-fouc";
+import { ResolveOptions, SerializeCssOptions } from "@themeply/core/compiler";
 import { Plugin } from "vite";
-import { ThemeDefinition } from "@themeon/core/authoring";
+import { ThemeDefinition } from "@themeply/core/authoring";
 
 //#region src/types.d.ts
 /** Disk artifacts for server/CSP consumers (manifest, CSS file, CSP hashes). */
-interface ThemeonArtifactsOptions {
-  /** Output directory relative to Vite root. Default `.themeon`. */
+interface ThemeplyArtifactsOptions {
+  /** Output directory relative to Vite root. Default `.themeply`. */
   dir?: string | undefined;
   /** Manifest filename inside `dir`. Default `manifest.json`. */
   manifestFile?: string | undefined;
@@ -35,7 +35,7 @@ interface ViteFoucOptions extends ThemeInitScriptOptions {
   /** Optional CSP `nonce` attribute added to the injected anti-FOUC `<script>` tag. */
   readonly nonce?: string | undefined;
 }
-interface ThemeonViteOptions {
+interface ThemeplyViteOptions {
   /**
    * Theme definition or (async) factory invoked on initial load and HMR updates.
    */
@@ -50,11 +50,11 @@ interface ThemeonViteOptions {
   serialize?: SerializeCssOptions | undefined;
   /** Optional cache key forwarded to `compileTheme` when custom alias rules are passed. */
   aliasesCacheKey?: string | undefined;
-  /** Virtual module ID. Default `'virtual:themeon.css'`. */
+  /** Virtual module ID. Default `'virtual:themeply.css'`. */
   virtualId?: string | undefined;
   /**
    * Writes CSS to disk and aliases `virtualId` to it for CSS `@import` compatibility.
-   * `true` writes to `<root>/.themeon/theme.css`; object customizes the relative path.
+   * `true` writes to `<root>/.themeply/theme.css`; object customizes the relative path.
    */
   cssImport?: boolean | {
     file?: string;
@@ -65,17 +65,17 @@ interface ThemeonViteOptions {
    */
   injectFouc?: boolean | ViteFoucOptions | undefined;
   /**
-   * Emit machine-readable `manifest.json` (and optional `csp.json`) under `.themeon/`.
+   * Emit machine-readable `manifest.json` (and optional `csp.json`) under `.themeply/`.
    * Defaults to `true` when `cssImport` is enabled; otherwise `false`.
    */
-  artifacts?: boolean | ThemeonArtifactsOptions | undefined;
+  artifacts?: boolean | ThemeplyArtifactsOptions | undefined;
 }
 //#endregion
 //#region src/index.d.ts
-/** Creates the ThemeOn Vite plugin with single-flight HMR, virtual CSS module, and CSP artifacts. */
-declare function themeon(options: ThemeonViteOptions): Plugin;
+/** Creates the Themeply Vite plugin with single-flight HMR, virtual CSS module, and CSP artifacts. */
+declare function themeply(options: ThemeplyViteOptions): Plugin;
 //#endregion
-export { type ThemeonArtifactsOptions, type ThemeonViteOptions, type ViteFoucOptions, themeon };
+export { type ThemeplyArtifactsOptions, type ThemeplyViteOptions, type ViteFoucOptions, themeply };
 ```
 
 ## Export `./client`
@@ -86,31 +86,31 @@ export { type ThemeonArtifactsOptions, type ThemeonViteOptions, type ViteFoucOpt
 
 ```dts
 /**
- * Ambient types for ThemeOn Vite virtual CSS modules.
+ * Ambient types for Themeply Vite virtual CSS modules.
  *
  * @example
  * ```ts
- * /// <reference types="@themeon/vite/client" />
- * import themeCss from 'virtual:themeon.css'
- * import inlineCss from 'virtual:themeon.css?inline'
+ * /// <reference types="@themeply/vite/client" />
+ * import themeCss from 'virtual:themeply.css'
+ * import inlineCss from 'virtual:themeply.css?inline'
  * ```
  */
-declare module 'virtual:themeon.css' {
+declare module 'virtual:themeply.css' {
   const css: string
   export default css
 }
 
-declare module 'virtual:themeon.css?inline' {
+declare module 'virtual:themeply.css?inline' {
   const css: string
   export default css
 }
 
-declare module 'virtual:themeon.css?raw' {
+declare module 'virtual:themeply.css?raw' {
   const css: string
   export default css
 }
 
-declare module 'virtual:themeon.css?url' {
+declare module 'virtual:themeply.css?url' {
   const url: string
   export default url
 }

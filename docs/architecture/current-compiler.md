@@ -1,6 +1,6 @@
 # Compiler module map (terminal P1–P3)
 
-Observed `@themeon/core` layout after the compiler-hardening plan. Target IR contracts are in
+Observed `@themeply/core` layout after the compiler-hardening plan. Target IR contracts are in
 `docs/adr/ir-*.md`; this file tracks **where code lives today**.
 
 ## Flow
@@ -21,8 +21,8 @@ compatibility adapter used inside the pipeline and by legacy call sites.
 | Diagnostics | `diagnostics/` | Structured codes + format adapters |
 | DTCG | `dtcg/` | Import/export + DTCG diagnostics |
 | Tenant | `patch*.ts`, `patch-policy.ts`, `schema.ts` | Untrusted JSON envelope |
-| Delivery formats | `formats/vite-delivery.ts` | Manifest + CSP artifact builders (`@themeon/core/delivery`) |
-| Anti-FOUC | `anti-fouc/index.ts` | Zero-dep `themeInitScript` + `resolveThemePreference` (`@themeon/core/anti-fouc`) |
+| Delivery formats | `formats/vite-delivery.ts` | Manifest + CSP artifact builders (`@themeply/core/delivery`) |
+| Anti-FOUC | `anti-fouc/index.ts` | Zero-dep `themeInitScript` + `resolveThemePreference` (`@themeply/core/anti-fouc`) |
 | Public | `index.ts`, `public/*.ts` | Root + subpath exports |
 
 `TOKEN_BRAND` stays package-internal (not on root export).
@@ -41,7 +41,7 @@ build tooling (Vite, Nuxt, CLI) and `./runtime` in browser code.
 | `nuxt` | `compiler`, `serialize`, `anti-fouc` |
 | `vue` | `runtime`, `anti-fouc` |
 | `css`, `tailwind` | root define/resolve/serialize |
-| `naive` | `ResolvedTheme` types, errors, `@themeon/colors` |
+| `naive` | `ResolvedTheme` types, errors, `@themeply/colors` |
 
 Executable inventory: `packages/core/src/characterization.test.ts`.
 

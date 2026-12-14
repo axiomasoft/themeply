@@ -1,6 +1,6 @@
 /**
  * Tailwind v4 `@theme` namespaces recognised for utility generation.
- * ThemeOn-specific extensions (`gradient`/`z`/`duration`) remain excluded.
+ * Themeply-specific extensions (`gradient`/`z`/`duration`) remain excluded.
  */
 export const TAILWIND_NAMESPACES = [
   'color',

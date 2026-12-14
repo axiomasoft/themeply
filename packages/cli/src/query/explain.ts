@@ -1,5 +1,5 @@
-import { aggregateDiagnostics } from '@themeon/core/compiler'
-import type { IrPath, IrToken } from '@themeon/core/compiler'
+import { aggregateDiagnostics } from '@themeply/core/compiler'
+import type { IrPath, IrToken } from '@themeply/core/compiler'
 import type { ExplainAliasStep, ExplainPayload } from './types'
 import { CLI_QUERY_SCHEMA_VERSION } from './types'
 import type { QueryContext } from './context'
@@ -46,7 +46,7 @@ export function buildExplainPayload(ctx: QueryContext, rawPath: string): Explain
   if (!token) {
     const diagnostics = aggregateDiagnostics([
       {
-        code: 'THEMEON_QUERY_UNKNOWN_TOKEN',
+        code: 'THEMEPLY_QUERY_UNKNOWN_TOKEN',
         severity: 'error',
         message: `No token at path ${pathLabel(path)}`,
         path,

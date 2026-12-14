@@ -38,7 +38,7 @@ function runScript(
   return attrs[opts.attribute ?? DEFAULT_ATTRIBUTE]
 }
 
-describe('@themeon/core/anti-fouc', () => {
+describe('@themeply/core/anti-fouc', () => {
   test('isolates SecurityError from localStorage.getItem and still applies system/default fallback', () => {
     const script = themeInitScript({ themes: ['light', 'dark'] })
     expect(runScript(script, { throwOnStorage: true, systemDark: true })).toBe('dark')

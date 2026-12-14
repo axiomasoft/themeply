@@ -1,23 +1,23 @@
 {
-  "name": "@themeon/cli",
+  "name": "@themeply/cli",
   "version": "0.0.0",
-  "description": "ThemeOn design-token CLI: init, build, AST-based check, JSON schema emission, and inspect/explain/graph/diff/doctor/migrate commands.",
+  "description": "Themeply design-token CLI: init, build, AST-based check, JSON schema emission, and inspect/explain/graph/diff/doctor/migrate commands.",
   "keywords": [
     "design-tokens",
     "cli",
     "theming",
     "design-system"
   ],
-  "homepage": "https://github.com/axiomasoft/themeon#readme",
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
   "bugs": {
-    "url": "https://github.com/axiomasoft/themeon/issues"
+    "url": "https://github.com/axiomasoft/themeply/issues"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/axiomasoft/themeon.git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
     "directory": "packages/cli"
   },
   "type": "module",
@@ -29,7 +29,7 @@
   "sideEffects": false,
   "files": ["dist"],
   "bin": {
-    "themeon": "./dist/cli.js"
+    "themeply": "./dist/cli.js"
   },
   "exports": {
     ".": {
@@ -40,12 +40,12 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --root ../.. --project @themeon/cli"
+    "test": "vitest run --root ../.. --project @themeply/cli"
   },
   "dependencies": {
-    "@themeon/core": "workspace:*",
-    "@themeon/tailwind": "workspace:*",
-    "@themeon/colors": "workspace:*",
+    "@themeply/core": "workspace:*",
+    "@themeply/tailwind": "workspace:*",
+    "@themeply/colors": "workspace:*",
     "@vue/compiler-sfc": "catalog:",
     "citty": "catalog:",
     "consola": "catalog:",

@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { runInit } from '@themeon/cli'
+import { runInit } from '@themeply/cli'
 import { afterEach, describe, expect, test } from 'vitest'
 import { mkFixture, rmFixture } from '../helpers/fixture'
 import { spawnNuxtDev } from '../helpers/nuxt-dev'
 
 /**
  * P8.13 (`findings/P8-nuxt-vue-runtime.md` §2, `findings/P8-css-layers-cli-checks.md` §4):
- * связка `themeon init` → `nuxt dev` целиком, а не по частям — `runInit` пишет РЕАЛЬНЫЙ
+ * связка `themeply init` → `nuxt dev` целиком, а не по частям — `runInit` пишет РЕАЛЬНЫЙ
  * скаффолд (`theme/theme.config.ts`, не rootDir), а не ручную фикстуру (как `nuxt-theme-hmr.
  * test.ts` P8.4). Регресс-гейт: до P8.13 `init` писал `theme.config.ts` в корень проекта —
  * `tokensDir === rootDir` заставил бы dev-watcher подписаться на весь проект (findings §2), а
@@ -26,7 +26,7 @@ async function pollUntil(fn: () => boolean, timeoutMs = 15_000, stepMs = 200): P
   throw new Error(`условие не выполнилось за ${timeoutMs}ms`)
 }
 
-describe('themeon init → nuxt dev (P8.13)', () => {
+describe('themeply init → nuxt dev (P8.13)', () => {
   let dir: string | undefined
   let stop: (() => Promise<void>) | undefined
 
@@ -42,7 +42,7 @@ describe('themeon init → nuxt dev (P8.13)', () => {
     async () => {
       dir = mkFixture('cli-init-nuxt', {
         'nuxt.config.ts':
-          "export default defineNuxtConfig({\n  compatibilityDate: '2026-07-14',\n  modules: ['@themeon/nuxt'],\n  themeon: { theme: './theme/theme.config.ts' },\n})\n",
+          "export default defineNuxtConfig({\n  compatibilityDate: '2026-07-14',\n  modules: ['@themeply/nuxt'],\n  themeply: { theme: './theme/theme.config.ts' },\n})\n",
         'app.vue': '<template><div>cli-init-nuxt fixture</div></template>\n',
       })
 
@@ -59,7 +59,7 @@ describe('themeon init → nuxt dev (P8.13)', () => {
       await pollUntil(() => readFileSync(handle.tokensCssPath, 'utf8').includes('--color-bg-page'))
 
       // Правка РЕАЛЬНОГО init-скаффолда (не ручной фикстуры) — dev-watcher обязан среагировать
-      // и без перезапуска процесса пересобрать `.nuxt/themeon-tokens.css` (MED#2 adversarial-
+      // и без перезапуска процесса пересобрать `.nuxt/themeply-tokens.css` (MED#2 adversarial-
       // review commit 04aec27: старый тест поднимал сервер, но не проверял, что watcher вообще
       // следит за файлом именно там, куда его положил `init`).
       const themeConfigPath = join(dir, 'theme', 'theme.config.ts')

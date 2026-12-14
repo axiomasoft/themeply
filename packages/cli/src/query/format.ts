@@ -1,4 +1,4 @@
-import { formatDiagnostics } from '@themeon/core/compiler'
+import { formatDiagnostics } from '@themeply/core/compiler'
 import type { CliOutputFormat, ExplainPayload, GraphPayload, InspectPayload, QueryPayload } from './types'
 import { pathLabel } from './token-lookup'
 
@@ -21,7 +21,7 @@ function sortKeys(value: unknown): unknown {
 
 function renderInspectPretty(payload: InspectPayload): string {
   const lines = [
-    `themeon inspect (${payload.config})`,
+    `themeply inspect (${payload.config})`,
     `compiler ${payload.compilerVersion}`,
     ...(payload.fingerprint ? [`fingerprint ${payload.fingerprint}`] : []),
     `sys tokens ${payload.counts.sysTokens}, theme variants ${payload.counts.themeVariantTokens}`,
@@ -61,7 +61,7 @@ function renderExplainPretty(payload: ExplainPayload): string {
 
 function renderGraphPretty(payload: GraphPayload): string {
   const lines = [
-    `themeon graph (${payload.config})`,
+    `themeply graph (${payload.config})`,
     `nodes ${payload.nodes.length}${payload.truncated ? ' (truncated)' : ''}, edges ${payload.edges.length}, order ${payload.order.length}`,
   ]
   if (payload.diagnostics.length > 0) {

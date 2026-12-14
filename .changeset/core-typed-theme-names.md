@@ -1,5 +1,5 @@
 ---
-"@themeon/core": minor
+"@themeply/core": minor
 ---
 
 Typed theme names end to end. `defineTheme` infers the literal theme names from `themes`

@@ -7,7 +7,7 @@ CLI checks.
 
 - Type: `Diagnostic` in `packages/core/src/diagnostics/types.ts`
 - Catalog: `DIAGNOSTIC_CODES` in `packages/core/src/diagnostics/catalog.ts` (additive evolution only)
-- Legacy bridge: `ThemeonError` → diagnostic via `diagnosticFromThemeonError`
+- Legacy bridge: `ThemeplyError` → diagnostic via `diagnosticFromThemeplyError`
 
 ## Formats
 
@@ -23,8 +23,8 @@ CLI, Vite, and Nuxt map diagnostics to their surfaces without re-implementing co
 
 ## Contrast policy (D3)
 
-- **Normative:** WCAG 2.2 ratio gates (`THEMEON_CONTRAST_WCAG_*`)
-- **Advisory:** APCA (`THEMEON_CONTRAST_APCA_ADVISORY`) — cannot be the sole compliance gate
+- **Normative:** WCAG 2.2 ratio gates (`THEMEPLY_CONTRAST_WCAG_*`)
+- **Advisory:** APCA (`THEMEPLY_CONTRAST_APCA_ADVISORY`) — cannot be the sole compliance gate
 
 ## Tests
 

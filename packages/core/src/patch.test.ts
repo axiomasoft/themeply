@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { defineTheme } from './define'
-import { ThemeonError } from './errors'
+import { ThemeplyError } from './errors'
 import { resolveTheme } from './resolve'
 import { applyTenantThemePatch, applyThemePatch, composeTenantTheme, serializeThemePatch } from './patch'
 import { TOKEN_BRAND } from './types'
@@ -34,7 +34,7 @@ function code(fn: () => unknown): string {
   try {
     fn()
   } catch (e) {
-    return (e as ThemeonError).code
+    return (e as ThemeplyError).code
   }
   throw new Error('expected a throw')
 }
@@ -53,10 +53,10 @@ describe('applyThemePatch — вектора атак сквозь путь (pat
     ['color.bg.page', 'a\\3c b', undefined],
     ['space.4', '10px\n}', 'extended'],
     ['font.sans', 'system-ui" onload="alert(1)', undefined],
-  ] as const)('%s = %s → throw ThemeonError, не проходит в CSS', (dottedPath, value, policy) => {
+  ] as const)('%s = %s → throw ThemeplyError, не проходит в CSS', (dottedPath, value, policy) => {
     const [group, ...rest] = dottedPath.split('.')
     const patch: TokenTreeInput = { [group!]: buildNested(rest, value) }
-    expect(() => applyThemePatch(base, patch, policy ? { policy } : {})).toThrow(ThemeonError)
+    expect(() => applyThemePatch(base, patch, policy ? { policy } : {})).toThrow(ThemeplyError)
   })
 })
 
@@ -277,7 +277,7 @@ describe('P0.3 — tenant patch security envelope', () => {
         try {
           applyThemePatch(base, dangerous)
         } catch (e) {
-          return e as ThemeonError
+          return e as ThemeplyError
         }
         throw new Error('expected a throw')
       })()
@@ -299,7 +299,7 @@ describe('P0.3 — tenant patch security envelope', () => {
       try {
         applyThemePatch(base, { color: { bg: { page: '#101014\u0000' } } })
       } catch (e) {
-        return e as ThemeonError
+        return e as ThemeplyError
       }
       throw new Error('expected a throw')
     })()
@@ -476,43 +476,43 @@ describe('Phase 5 — alias propagation and multi-tenant composition', () => {
 
     const badTheme = Object.create(null) as Record<string, TokenTreeInput>
     Object.defineProperty(badTheme, 'prototype', { value: {}, enumerable: true })
-    expect(() => applyTenantThemePatch(base, { themes: badTheme })).toThrow(ThemeonError)
+    expect(() => applyTenantThemePatch(base, { themes: badTheme })).toThrow(ThemeplyError)
     expect(() =>
       applyTenantThemePatch(base, { themes: { unknownTheme: { color: { bg: { page: '#000' } } } } }),
-    ).toThrow(ThemeonError)
+    ).toThrow(ThemeplyError)
   })
 })
 
 describe('Phase 11 mutation hardening for tenant patches', () => {
-  function catchThemeon(fn: () => unknown): ThemeonError {
+  function catchThemeply(fn: () => unknown): ThemeplyError {
     try {
       fn()
     } catch (e) {
-      expect(e).toBeInstanceOf(ThemeonError)
-      return e as ThemeonError
+      expect(e).toBeInstanceOf(ThemeplyError)
+      return e as ThemeplyError
     }
-    throw new Error('Expected ThemeonError')
+    throw new Error('Expected ThemeplyError')
   }
 
   test('verifies exact error codes, messages, paths, and hints across rejection classes', () => {
     const base = fullBase()
 
-    const valLimit = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: 'x'.repeat(200) } } }))
+    const valLimit = catchThemeply(() => applyThemePatch(base, { color: { bg: { page: 'x'.repeat(200) } } }))
     expect(valLimit.code).toBe('PATCH_LIMIT')
     expect(valLimit.message).toBe('Tenant patch exceeds the selected trust bounds')
     expect(valLimit.path).toEqual(['color', 'bg', 'page'])
     expect(valLimit.hint).toContain('max 128 characters')
 
-    const keyLimit = catchThemeon(() => applyThemePatch(base, { ['k'.repeat(70)]: '#fff' } as TokenTreeInput))
+    const keyLimit = catchThemeply(() => applyThemePatch(base, { ['k'.repeat(70)]: '#fff' } as TokenTreeInput))
     expect(keyLimit.code).toBe('PATCH_LIMIT')
     expect(keyLimit.path).toEqual([])
     expect(keyLimit.hint).toContain('object key (max 64 characters)')
 
-    const depthLimit = catchThemeon(() => applyThemePatch(base, nestDepth(8, '#fff')))
+    const depthLimit = catchThemeply(() => applyThemePatch(base, nestDepth(8, '#fff')))
     expect(depthLimit.code).toBe('PATCH_LIMIT')
     expect(depthLimit.hint).toContain('max depth')
 
-    const countLimit = catchThemeon(() => {
+    const countLimit = catchThemeply(() => {
       const many: Record<string, string> = {}
       for (let i = 0; i < 150; i++) many[`k${i}`] = '#fff'
       return applyThemePatch(base, { color: many })
@@ -520,57 +520,57 @@ describe('Phase 11 mutation hardening for tenant patches', () => {
     expect(countLimit.code).toBe('PATCH_LIMIT')
     expect(countLimit.hint).toContain('number of keys')
 
-    const valSurrogate = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: `a${String.fromCharCode(0xd800)}` } } }))
+    const valSurrogate = catchThemeply(() => applyThemePatch(base, { color: { bg: { page: `a${String.fromCharCode(0xd800)}` } } }))
     expect(valSurrogate.code).toBe('PATCH_UNICODE')
     expect(valSurrogate.message).toBe('Tenant patch contains a disallowed Unicode sequence')
     expect(valSurrogate.path).toEqual(['color', 'bg', 'page'])
     expect(valSurrogate.hint).toContain('UTF-16 surrogates')
 
-    const valCtrl = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: 'a\u0007b' } } }))
+    const valCtrl = catchThemeply(() => applyThemePatch(base, { color: { bg: { page: 'a\u0007b' } } }))
     expect(valCtrl.code).toBe('PATCH_UNICODE')
     expect(valCtrl.hint).toContain('Unicode control')
 
-    const keySurrogate = catchThemeon(() =>
+    const keySurrogate = catchThemeply(() =>
       applyThemePatch(base, { [`k${String.fromCharCode(0xd800)}`]: '#fff' } as TokenTreeInput),
     )
     expect(keySurrogate.code).toBe('PATCH_UNICODE')
     expect(keySurrogate.hint).toContain('UTF-16 surrogates in object keys')
 
-    const keyCtrl = catchThemeon(() => applyThemePatch(base, { 'k\u0007': '#fff' } as TokenTreeInput))
+    const keyCtrl = catchThemeply(() => applyThemePatch(base, { 'k\u0007': '#fff' } as TokenTreeInput))
     expect(keyCtrl.code).toBe('PATCH_UNICODE')
     expect(keyCtrl.hint).toContain('Unicode control characters from object keys')
 
-    const badKey = catchThemeon(() => applyThemePatch(base, { 'bad key!': '#fff' } as TokenTreeInput))
+    const badKey = catchThemeply(() => applyThemePatch(base, { 'bad key!': '#fff' } as TokenTreeInput))
     expect(badKey.code).toBe('BAD_VALUE')
     expect(badKey.path).toEqual(['bad key!'])
     expect(badKey.hint).toContain('[A-Za-z0-9_-]')
 
     const reservedKey = JSON.parse('{"__proto__": {"x": "1"}}') as TokenTreeInput
-    const unsafeKey = catchThemeon(() => applyThemePatch(base, reservedKey))
+    const unsafeKey = catchThemeply(() => applyThemePatch(base, reservedKey))
     expect(unsafeKey.code).toBe('UNSAFE_PATH')
     expect(unsafeKey.path).toEqual(['__proto__'])
     expect(unsafeKey.hint).toContain('__proto__')
 
-    const nonObj = catchThemeon(() => applyThemePatch(base, ['bad'] as unknown as TokenTreeInput))
+    const nonObj = catchThemeply(() => applyThemePatch(base, ['bad'] as unknown as TokenTreeInput))
     expect(nonObj.code).toBe('BAD_VALUE')
     expect(nonObj.hint).toContain('plain object')
 
-    const boolVal = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: false as unknown as string } } }))
+    const boolVal = catchThemeply(() => applyThemePatch(base, { color: { bg: { page: false as unknown as string } } }))
     expect(boolVal.code).toBe('BAD_VALUE')
     expect(boolVal.path).toEqual(['color', 'bg', 'page'])
     expect(boolVal.hint).toContain('booleans')
 
-    const arrVal = catchThemeon(() => applyThemePatch(base, { color: { bg: { page: [] as unknown as string } } }))
+    const arrVal = catchThemeply(() => applyThemePatch(base, { color: { bg: { page: [] as unknown as string } } }))
     expect(arrVal.code).toBe('BAD_VALUE')
     expect(arrVal.path).toEqual(['color', 'bg', 'page'])
     expect(arrVal.hint).toContain('arrays, nulls')
 
-    const textLhSurrogate = catchThemeon(() =>
+    const textLhSurrogate = catchThemeply(() =>
       applyThemePatch(base, { text: { '2xl': { size: '1rem', lineHeight: `1${String.fromCharCode(0xd800)}` } } }, { policy: 'extended' }),
     )
     expect(textLhSurrogate.code).toBe('PATCH_UNICODE')
 
-    const shadowDenied = catchThemeon(() =>
+    const shadowDenied = catchThemeply(() =>
       applyThemePatch(base, { shadow: { card: '0 0 0 #000' } }, { policy: 'trusted' }),
     )
     expect(shadowDenied.code).toBe('UNSUPPORTED_TENANT_TYPE')
@@ -585,23 +585,23 @@ describe('Phase 11 mutation hardening for tenant patches', () => {
         },
       }),
     )
-    const polInternal = catchThemeon(() => applyThemePatch(withInternalAndPrimitive, { color: { _priv: '#000' } }))
+    const polInternal = catchThemeply(() => applyThemePatch(withInternalAndPrimitive, { color: { _priv: '#000' } }))
     expect(polInternal.code).toBe('PATCH_POLICY')
     expect(polInternal.hint).toContain('Internal/private')
 
-    const polPrimitive = catchThemeon(() =>
+    const polPrimitive = catchThemeply(() =>
       applyThemePatch(withInternalAndPrimitive, { color: { palette: { 500: '#000' } } }),
     )
     expect(polPrimitive.code).toBe('PATCH_POLICY')
     expect(polPrimitive.hint).toContain('Primitive/palette')
 
-    const polDenied = catchThemeon(() =>
+    const polDenied = catchThemeply(() =>
       applyThemePatch(withInternalAndPrimitive, { color: { bg: { deny: '#000' } } }, { policy: { trust: 'branding', denyPaths: ['color.bg.deny'] } }),
     )
     expect(polDenied.code).toBe('PATCH_POLICY')
     expect(polDenied.hint).toContain('explicitly denied')
 
-    const polDefault = catchThemeon(() => applyThemePatch(withInternalAndPrimitive, { space: { 4: '2rem' } }))
+    const polDefault = catchThemeply(() => applyThemePatch(withInternalAndPrimitive, { space: { 4: '2rem' } }))
     expect(polDefault.code).toBe('PATCH_POLICY')
     expect(polDefault.hint).toContain('extended')
   })

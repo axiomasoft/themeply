@@ -1,5 +1,5 @@
 /**
- * Дефолт-тема пакета `@themeon/css` (P2.7): dogfood всей вертикали core→colors→css —
+ * Дефолт-тема пакета `@themeply/css` (P2.7): dogfood всей вертикали core→colors→css —
  * доказывает, что naming/резолвер/сериализатор (P1) и шкалы/APCA-гейт (P2.1–P2.2) реально
  * стыкуются. `gen-tokens.mjs` резолвит эту тему, гоняет APCA-гейт (fail-closed) и пишет
  * `dist/tokens.css`. Имена итоговых переменных обязаны 1:1 совпасть с `CSS_CONTRACT`
@@ -7,8 +7,8 @@
  * или контракт, НЕ naming engine core (P-D14).
  */
 
-import { defineTheme, defineTokens } from '@themeon/core/authoring'
-import { generateScalePair, scaleToTokens } from '@themeon/colors'
+import { defineTheme, defineTokens } from '@themeply/core/authoring'
+import { generateScalePair, scaleToTokens } from '@themeply/colors'
 
 // Нейтральная шкала (фон/текст/бордеры) + акцентная шкала (action/link/focus) — по одному
 // seed на каждую, светлая+тёмная пара (P2.2 generateScalePair).
@@ -30,7 +30,7 @@ export const palette = defineTokens('color', {
 
 /**
  * Sys-слой + dark-тема (патч только sys, D3). Маппинг ролей — Radix-семантика (`STEP_ROLES`
- * из `@themeon/colors`): 1/2 фон, 6 бордер, 8 сильный бордер/фокус-solid, 9 solid (seed),
+ * из `@themeply/colors`): 1/2 фон, 6 бордер, 8 сильный бордер/фокус-solid, 9 solid (seed),
  * 10 hover solid, 11/12 текст (contrast-solved).
  */
 export const defaultTheme = defineTheme({

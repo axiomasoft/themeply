@@ -17,7 +17,7 @@ function loadOrSynthesizeReport(baseline) {
   const correctnessObj = baseline.correctness ?? {}
   const candidateCorrectness = correctnessObj.candidate ?? correctnessObj
   return {
-    schema_version: 'themeon/benchmark-report/v1',
+    schema_version: 'themeply/benchmark-report/v1',
     nodeVersion: process.version,
     platform: process.platform,
     arch: process.arch,
@@ -37,7 +37,7 @@ test('gate fails when a scenario floor is lowered below measured report without 
   const report = loadOrSynthesizeReport(baseline)
   const key = performanceBenchmarkIncludes[0]
 
-  const tmp = mkdtempSync(join(tmpdir(), 'themeon-perf-self-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'themeply-perf-self-'))
   try {
     const reportPath = join(tmp, 'report.json')
     writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`)
@@ -74,7 +74,7 @@ test('same-runner gate detects regressions, versioned correctness, and incompati
   const referenceCorrectness = correctnessObj.reference ?? correctnessObj
   const reference = structuredClone(report)
   reference.correctness = structuredClone(referenceCorrectness)
-  const tmp = mkdtempSync(join(tmpdir(), 'themeon-perf-ref-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'themeply-perf-ref-'))
   const reportPath = join(tmp, 'report.json')
   const referencePath = join(tmp, 'ref.json')
   const baselinePath = join(tmp, 'baseline.json')

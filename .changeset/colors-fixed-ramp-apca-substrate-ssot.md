@@ -1,5 +1,5 @@
 ---
-"@themeon/colors": minor
+"@themeply/colors": minor
 ---
 
 Fix the 12-step scale generator (audit #12/#13/#14): steps 11/12 were binary-searched to exact
@@ -21,10 +21,10 @@ backdrop that doesn't exist in the theme (this alone flipped a dark-theme pair f
 FAIL at |Lc| 60.1 to its real value, 89.8).
 
 New SSOT for contrast checks, replacing the duplicated tables that used to live separately in
-`@themeon/css`'s token generator and the `themeon` CLI (audit #22 — same theme, two different
+`@themeply/css`'s token generator and the `themeply` CLI (audit #22 — same theme, two different
 verdicts): `SEMANTIC_CONTRAST_PAIRS` (14 canonical pairs) and `checkThemeContrast(lookup)`,
-exported from `@themeon/colors` and consumed by both.
+exported from `@themeply/colors` and consumed by both.
 
 `STEP10_DELTA` (the lightness delta between the scale's step 9 and step 10, per appearance) is
-now a public export — `@themeon/naive`'s hover/pressed derivation reads it instead of using a
+now a public export — `@themeply/naive`'s hover/pressed derivation reads it instead of using a
 fixed delta of its own.

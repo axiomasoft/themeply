@@ -1,4 +1,4 @@
-# @themeon/vue
+# @themeply/vue
 
 > Packed `.d.ts` snapshot for public export map entries. Update with `pnpm api-report:update`.
 
@@ -9,17 +9,17 @@
 ### File `dist/index.d.ts`
 
 ```dts
-import { SYSTEM_PREFERENCE } from "@themeon/core/anti-fouc";
+import { SYSTEM_PREFERENCE } from "@themeply/core/anti-fouc";
 import { ComputedRef, InjectionKey, Plugin, Ref } from "vue";
-import { ElementLike } from "@themeon/core/runtime";
+import { ElementLike } from "@themeply/core/runtime";
 
 //#region src/errors.d.ts
-/** Error codes thrown by `@themeon/vue`. */
-type ThemeonVueErrorCode = 'NO_PROVIDER' | 'UNKNOWN_THEME';
-/** Typed runtime error for `@themeon/vue`. */
-declare class ThemeonVueError extends Error {
-  readonly code: ThemeonVueErrorCode;
-  constructor(code: ThemeonVueErrorCode, message: string, options?: ErrorOptions);
+/** Error codes thrown by `@themeply/vue`. */
+type ThemeplyVueErrorCode = 'NO_PROVIDER' | 'UNKNOWN_THEME';
+/** Typed runtime error for `@themeply/vue`. */
+declare class ThemeplyVueError extends Error {
+  readonly code: ThemeplyVueErrorCode;
+  constructor(code: ThemeplyVueErrorCode, message: string, options?: ErrorOptions);
 }
 //#endregion
 //#region src/types.d.ts
@@ -33,18 +33,18 @@ type SystemPreference = 'dark' | 'light';
 /**
  * App-wide module augmentation registry for closed typed theme names:
  * ```ts
- * declare module '@themeon/vue' {
- *   interface ThemeonRegister { theme: 'light' | 'dark' | 'sepia' }
+ * declare module '@themeply/vue' {
+ *   interface ThemeplyRegister { theme: 'light' | 'dark' | 'sepia' }
  * }
  * ```
  */
-interface ThemeonRegister {}
+interface ThemeplyRegister {}
 type ThemeNameOf<TRegister> = TRegister extends {
   theme: infer TName extends string;
 } ? TName : string;
-type ThemeName = ThemeNameOf<ThemeonRegister>;
+type ThemeName = ThemeNameOf<ThemeplyRegister>;
 type ThemePreference = ThemeName | 'system';
-/** Structural target element for `@themeon/vue` DOM writes and CSP-safe transition locking. */
+/** Structural target element for `@themeply/vue` DOM writes and CSP-safe transition locking. */
 interface VueTargetElement extends ElementLike {
   setAttribute(name: string, value: string): void;
   removeAttribute?(name: string): void;
@@ -63,7 +63,7 @@ interface UseThemeOptions {
   schemes?: Readonly<Record<string, 'light' | 'dark'>> | undefined;
   /** Fallback preference when nothing is persisted (`'system'` or theme name). Default `'system'`. */
   default?: ThemePreference | '' | undefined;
-  /** `localStorage` key, or `null` to disable persistence. Default `'themeon-theme'`. */
+  /** `localStorage` key, or `null` to disable persistence. Default `'themeply-theme'`. */
   storageKey?: string | null | undefined;
   /** DOM attribute driven by theme switches. Default `'data-theme'`. */
   attribute?: string | undefined;
@@ -72,7 +72,7 @@ interface UseThemeOptions {
     dark: ThemeName;
     light: ThemeName;
   } | undefined;
-  /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeon-switching]`. Default `true`. */
+  /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeply-switching]`. Default `true`. */
   disableTransition?: boolean | undefined;
   /** Runtime CSS variable patches keyed by theme name. */
   runtimeVars?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
@@ -111,15 +111,15 @@ interface UseThemeReturn {
 //#region src/global-extensions.d.ts
 declare module 'vue' {
   interface ComponentCustomProperties {
-    /** Per-app theme state provided by `themeonPlugin` (`app.use(themeonPlugin)`). */
+    /** Per-app theme state provided by `themeplyPlugin` (`app.use(themeplyPlugin)`). */
     $theme: UseThemeReturn;
   }
 }
 //#endregion
 //#region src/plugin.d.ts
-/** Injection key for the per-app theme state instance provided by `themeonPlugin`. */
+/** Injection key for the per-app theme state instance provided by `themeplyPlugin`. */
 declare const THEME_INJECTION_KEY: InjectionKey<UseThemeReturn>;
-declare const themeonPlugin: Plugin<UseThemeOptions | undefined>;
+declare const themeplyPlugin: Plugin<UseThemeOptions | undefined>;
 //#endregion
 //#region src/state.d.ts
 /** Creates an isolated per-app/per-request reactive theme state instance (SSR-safe). */
@@ -127,13 +127,13 @@ declare function createThemeState(options?: UseThemeOptions): UseThemeReturn;
 //#endregion
 //#region src/use-theme.d.ts
 /**
- * Returns the per-app theme state injected by `themeonPlugin`.
- * Throws `ThemeonVueError('NO_PROVIDER')` if called outside an app with `themeonPlugin` installed
+ * Returns the per-app theme state injected by `themeplyPlugin`.
+ * Throws `ThemeplyVueError('NO_PROVIDER')` if called outside an app with `themeplyPlugin` installed
  * (ensuring strict SSR request isolation with zero module-global mutable state).
  */
 declare function useTheme(_options?: UseThemeOptions): UseThemeReturn;
 //#endregion
-export { type MediaQueryLike, SYSTEM_PREFERENCE, type StorageLike, type SystemPreference, THEME_INJECTION_KEY, type ThemeName, type ThemeNameOf, type ThemePreference, type ThemeonRegister, ThemeonVueError, type ThemeonVueErrorCode, type UseThemeOptions, type UseThemeReturn, type VueTargetElement, createThemeState, themeonPlugin, useTheme };
+export { type MediaQueryLike, SYSTEM_PREFERENCE, type StorageLike, type SystemPreference, THEME_INJECTION_KEY, type ThemeName, type ThemeNameOf, type ThemePreference, type ThemeplyRegister, ThemeplyVueError, type ThemeplyVueErrorCode, type UseThemeOptions, type UseThemeReturn, type VueTargetElement, createThemeState, themeplyPlugin, useTheme };
 ```
 
 ## Export `./anti-fouc`
@@ -143,6 +143,6 @@ export { type MediaQueryLike, SYSTEM_PREFERENCE, type StorageLike, type SystemPr
 ### File `dist/anti-fouc.d.ts`
 
 ```dts
-import { ThemeInitScriptOptions, themeInitScript } from "@themeon/core/anti-fouc";
+import { ThemeInitScriptOptions, themeInitScript } from "@themeply/core/anti-fouc";
 export { type ThemeInitScriptOptions, themeInitScript };
 ```

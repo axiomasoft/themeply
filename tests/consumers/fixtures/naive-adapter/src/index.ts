@@ -1,6 +1,6 @@
-import { defineTheme } from '@themeon/core'
-import { compileTheme } from '@themeon/core/compiler'
-import { mergeOverrides, resolveResponsiveOverrides, toNaive } from '@themeon/naive'
+import { defineTheme } from '@themeply/core'
+import { compileTheme } from '@themeply/core/compiler'
+import { mergeOverrides, resolveResponsiveOverrides, toNaive } from '@themeply/naive'
 import type { GlobalThemeOverrides } from 'naive-ui'
 
 const def = defineTheme({

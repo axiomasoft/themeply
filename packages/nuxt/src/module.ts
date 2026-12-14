@@ -8,8 +8,8 @@ import {
   updateTemplates,
   useLogger,
 } from '@nuxt/kit'
-import { themeInitScript } from '@themeon/core/anti-fouc'
-import { compileTheme } from '@themeon/core/compiler'
+import { themeInitScript } from '@themeply/core/anti-fouc'
+import { compileTheme } from '@themeply/core/compiler'
 import { resolve as resolveAbs } from 'node:path'
 import { formatThemeFailure } from './internal/diagnostics'
 import {
@@ -31,8 +31,8 @@ export type { ModuleOptions } from './types'
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
-    name: '@themeon/nuxt',
-    configKey: 'themeon',
+    name: '@themeply/nuxt',
+    configKey: 'themeply',
     compatibility: { nuxt: '>=4.0.0' },
   },
   defaults: {
@@ -72,7 +72,7 @@ export default defineNuxtModule<ModuleOptions>({
       const initialCompiled = compileTheme(await loadTheme(), compileOpts)
       derived = deriveThemeMeta(initialCompiled.resolved)
 
-      const logger = useLogger('themeon')
+      const logger = useLogger('themeply')
       const buildCss = async (): Promise<string> => {
         try {
           return compileTheme(await loadTheme(), compileOpts).css
@@ -85,7 +85,7 @@ export default defineNuxtModule<ModuleOptions>({
       const updater = createWatchUpdater({
         initialCss: initialCompiled.css,
         buildCss,
-        updateTemplates: () => updateTemplates({ filter: (t) => t.filename === 'themeon-tokens.css' }),
+        updateTemplates: () => updateTemplates({ filter: (t) => t.filename === 'themeply-tokens.css' }),
         onError: (err) => {
           logger.error(formatThemeFailure(err, 'pretty'))
         },
@@ -93,9 +93,9 @@ export default defineNuxtModule<ModuleOptions>({
       compiledTemplateSetup = { themePath, loadTheme, updater }
     }
 
-    nuxt.options.runtimeConfig.public.themeon = toPublicRuntimeConfig(options, derived)
+    nuxt.options.runtimeConfig.public.themeply = toPublicRuntimeConfig(options, derived)
 
-    addImports({ name: 'useTheme', from: '@themeon/vue' })
+    addImports({ name: 'useTheme', from: '@themeply/vue' })
     addPlugin({ src: resolver.resolve('./runtime/plugin'), mode: 'all' })
 
     if (options.fouc !== false) {
@@ -103,7 +103,7 @@ export default defineNuxtModule<ModuleOptions>({
         nuxt.options.app.head ||= {}
         nuxt.options.app.head.script ||= []
         nuxt.options.app.head.script.push({
-          key: 'themeon-fouc',
+          key: 'themeply-fouc',
           innerHTML: themeInitScript(buildFoucScriptOptions(options, derived)),
           tagPosition: 'head',
           tagPriority: 'critical',
@@ -116,12 +116,12 @@ export default defineNuxtModule<ModuleOptions>({
     if (compiledTemplateSetup) {
       const { themePath, updater } = compiledTemplateSetup
       const template = addTemplate({
-        filename: 'themeon-tokens.css',
+        filename: 'themeply-tokens.css',
         write: true,
         getContents: () => updater.getCss(),
       })
 
-      const tokensIndex = nuxt.options.css.indexOf('@themeon/css/tokens.css')
+      const tokensIndex = nuxt.options.css.indexOf('@themeply/css/tokens.css')
       if (tokensIndex !== -1) nuxt.options.css[tokensIndex] = template.dst
       else nuxt.options.css.unshift(template.dst)
 
@@ -144,9 +144,9 @@ export default defineNuxtModule<ModuleOptions>({
             await updater.refresh()
           })
         } else {
-          useLogger('themeon').info(
-            '[themeon] Theme file is at the project root — edits will restart the dev server. ' +
-              'Move it to a dedicated folder (e.g. `theme/`) or set `themeon.tokensDir` for CSS-only HMR.',
+          useLogger('themeply').info(
+            '[themeply] Theme file is at the project root — edits will restart the dev server. ' +
+              'Move it to a dedicated folder (e.g. `theme/`) or set `themeply.tokensDir` for CSS-only HMR.',
           )
         }
       }

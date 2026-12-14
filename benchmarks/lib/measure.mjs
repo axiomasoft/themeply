@@ -2,7 +2,7 @@
  * Timing helpers: separate setup from the timed region; aggregation for noisy hosts.
  */
 
-const injectRatio = Number(process.env.THEMEON_BENCH_INJECT_RATIO ?? '1')
+const injectRatio = Number(process.env.THEMEPLY_BENCH_INJECT_RATIO ?? '1')
 
 export function benchInjectMs(ms) {
   if (!Number.isFinite(ms) || ms < 0) return ms

@@ -1,5 +1,5 @@
 /**
- * `@themeon/core/anti-fouc` — pure zero-dependency anti-FOUC inline script generator
+ * `@themeply/core/anti-fouc` — pure zero-dependency anti-FOUC inline script generator
  * and shared preference resolution helpers. Safe for browser, edge, Node, and SSR bundles.
  */
 export {
@@ -17,5 +17,5 @@ export type {
   ResolvedThemePreference,
   ThemeInitScriptOptions,
 } from '../anti-fouc/index'
-export { ThemeonError, THEMEON_ERROR_CODES } from '../errors'
-export type { ThemeonErrorCode, ThemeonErrorOptions } from '../errors'
+export { ThemeplyError, THEMEPLY_ERROR_CODES } from '../errors'
+export type { ThemeplyErrorCode, ThemeplyErrorOptions } from '../errors'

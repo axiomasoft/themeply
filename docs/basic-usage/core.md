@@ -1,9 +1,9 @@
-# @themeon/core
+# @themeply/core
 
 Token model (`ref`/`sys`/`comp`), `defineTheme`, resolver, naming engine, CSS/DTCG serializers,
 runtime applier. Zero runtime deps.
 
-Advanced seams use additive subpaths (`@themeon/core/compiler`, `./runtime`, `./dtcg`, `./tenant`, `./anti-fouc`, `./delivery`).
+Advanced seams use additive subpaths (`@themeply/core/compiler`, `./runtime`, `./dtcg`, `./tenant`, `./anti-fouc`, `./delivery`).
 See [Compiler compatibility](/architecture/compiler-compatibility) and the
 [architecture index](/architecture/).
 
@@ -14,7 +14,7 @@ See [Compiler compatibility](/architecture/compiler-compatibility) and the
 | `defineTokens` | Author a group of tokens (palette, scale) — leaves that reference another `Token` become `var()` chains. |
 | `defineTheme` | Define a theme: a base contract plus named partial patches (`dark`, …). |
 | `resolveTheme` | Resolve once — collapses reference chains, applies the naming engine, detects cycles/collisions. |
-| `compileTheme` | Staged compile (IR + CSS + fingerprint + diagnostics) — prefer from `@themeon/core/compiler`. |
+| `compileTheme` | Staged compile (IR + CSS + fingerprint + diagnostics) — prefer from `@themeply/core/compiler`. |
 | `serializeThemeCss` | Build channel — static CSS (`@layer`, `:root`, `[data-theme]`) for `<head>`. |
 | `applyTheme` / `clearTheme` / `themeVars` | Runtime channel — inline variables for theme/tenant switching without a rebuild. |
 | `toDTCG` / `fromDTCG` | Bridge to/from the [DTCG](https://www.designtokens.org/) interchange format. |
@@ -23,7 +23,7 @@ See [Compiler compatibility](/architecture/compiler-compatibility) and the
 ## Example
 
 ```ts
-import { defineTokens, defineTheme, resolveTheme, serializeThemeCss, applyTheme, themeVars } from '@themeon/core'
+import { defineTokens, defineTheme, resolveTheme, serializeThemeCss, applyTheme, themeVars } from '@themeply/core'
 
 const palette = defineTokens('color', {
   forest: { 600: 'oklch(0.55 0.13 155)' },
@@ -50,4 +50,4 @@ const css = serializeThemeCss(resolved) // static CSS for <head>
 applyTheme(document.documentElement, themeVars(resolved)) // runtime channel, same names/values
 ```
 
-Full API & options → [`packages/core/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/core#readme).
+Full API & options → [`packages/core/README.md` on GitHub](https://github.com/axiomasoft/themeply/tree/main/packages/core#readme).

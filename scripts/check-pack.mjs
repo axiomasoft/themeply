@@ -4,7 +4,7 @@
  * - runs publint across all publishable packages
  * - runs attw across ALL non-CSS export entrypoints (including subpaths)
  * - packs tarballs to a temporary directory and verifies .css export files exist,
- *   zero workspace:/catalog: specifiers leak, and @themeon/css excludes internal dist/theme/
+ *   zero workspace:/catalog: specifiers leak, and @themeply/css excludes internal dist/theme/
  */
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -75,7 +75,7 @@ for (const pkgDir of packageDirs) {
   console.log(`check-pack: publint + attw ok for ${name} (${entrypoints.join(', ')})`)
 }
 
-const packTmpDir = mkdtempSync(join(tmpdir(), 'themeon-check-pack-'))
+const packTmpDir = mkdtempSync(join(tmpdir(), 'themeply-check-pack-'))
 try {
   const packed = packConsumerTarballs(packTmpDir)
   for (const entry of packed) {
@@ -99,10 +99,10 @@ try {
       }
     }
 
-    if (entry.name === '@themeon/css') {
+    if (entry.name === '@themeply/css') {
       const leakedTheme = [...fileSet].filter((f) => f.startsWith('package/dist/theme/'))
       if (leakedTheme.length > 0) {
-        throw new Error(`@themeon/css: tarball must exclude internal dist/theme/ (${leakedTheme.join(', ')})`)
+        throw new Error(`@themeply/css: tarball must exclude internal dist/theme/ (${leakedTheme.join(', ')})`)
       }
     }
   }

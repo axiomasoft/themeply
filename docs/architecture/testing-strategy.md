@@ -1,6 +1,6 @@
 # Testing strategy
 
-ThemeOn uses Vitest across workspace packages plus a separate integration workspace
+Themeply uses Vitest across workspace packages plus a separate integration workspace
 (`tests/integration`). CI and release share the reusable `verify.yml` workflow.
 
 ## Everyday commands

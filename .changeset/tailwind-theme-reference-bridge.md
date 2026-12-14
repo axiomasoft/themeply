@@ -1,5 +1,5 @@
 ---
-"@themeon/tailwind": minor
+"@themeply/tailwind": minor
 ---
 
 Fix the generated bridge form: it now emits `@theme reference { ... }` with literal values from

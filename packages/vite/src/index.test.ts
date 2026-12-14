@@ -2,10 +2,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineTheme, defineTokens } from '@themeon/core'
-import { themeon } from './index'
+import { defineTheme, defineTokens } from '@themeply/core'
+import { themeply } from './index'
 import type { Plugin } from 'vite'
-import type { ThemeonViteOptions } from './types'
+import type { ThemeplyViteOptions } from './types'
 
 /** Минимальная тема для тестов — одна база, без доп. тем. */
 function makeTheme() {
@@ -29,21 +29,21 @@ function callWith(hook: unknown, thisArg: unknown, ...args: unknown[]): unknown 
   return (hook as (...a: unknown[]) => unknown).apply(thisArg, args)
 }
 
-function makePlugin(overrides: Partial<ThemeonViteOptions> = {}): Plugin {
-  return themeon({ theme: makeTheme(), ...overrides })
+function makePlugin(overrides: Partial<ThemeplyViteOptions> = {}): Plugin {
+  return themeply({ theme: makeTheme(), ...overrides })
 }
 
-describe('themeon() — фабрика', () => {
+describe('themeply() — фабрика', () => {
   it('без `theme` бросает', () => {
     // @ts-expect-error — теста ради: theme обязателен
-    expect(() => themeon({})).toThrow('`theme` option is required')
+    expect(() => themeply({})).toThrow('`theme` option is required')
   })
 })
 
 describe('resolveId', () => {
   it('публичный id → resolved-id с ведущим \\0', () => {
     const plugin = makePlugin()
-    expect(asFn(plugin.resolveId)('virtual:themeon.css')).toBe('\0virtual:themeon.css')
+    expect(asFn(plugin.resolveId)('virtual:themeply.css')).toBe('\0virtual:themeply.css')
   })
 
   it('чужой id → undefined', () => {
@@ -54,15 +54,15 @@ describe('resolveId', () => {
   it('кастомный `virtualId` меняет публичный/resolved id', () => {
     const plugin = makePlugin({ virtualId: 'virtual:my-theme.css' })
     expect(asFn(plugin.resolveId)('virtual:my-theme.css')).toBe('\0virtual:my-theme.css')
-    expect(asFn(plugin.resolveId)('virtual:themeon.css')).toBeUndefined()
+    expect(asFn(plugin.resolveId)('virtual:themeply.css')).toBeUndefined()
   })
 })
 
 describe('load', () => {
-  it('resolved-id → CSS с @layer themeon.tokens и :root', async () => {
+  it('resolved-id → CSS с @layer themeply.tokens и :root', async () => {
     const plugin = makePlugin()
-    const css = await asFn(plugin.load)('\0virtual:themeon.css')
-    expect(css).toContain('@layer themeon.tokens')
+    const css = await asFn(plugin.load)('\0virtual:themeply.css')
+    expect(css).toContain('@layer themeply.tokens')
     expect(css).toContain(':root')
   })
 
@@ -73,22 +73,22 @@ describe('load', () => {
 
   it('повторный load без инвалидации переиспользует последнюю доставку (один compile)', async () => {
     const themeFactory = vi.fn(() => makeTheme())
-    const plugin = themeon({ theme: themeFactory })
-    await asFn(plugin.load)('\0virtual:themeon.css')
-    await asFn(plugin.load)('\0virtual:themeon.css')
+    const plugin = themeply({ theme: themeFactory })
+    await asFn(plugin.load)('\0virtual:themeply.css')
+    await asFn(plugin.load)('\0virtual:themeply.css')
     expect(themeFactory).toHaveBeenCalledTimes(1)
   })
 
-  it('resolve failure reports THEMEON_BAD_VALUE through this.error, not message parsing', async () => {
-    const plugin = themeon({
+  it('resolve failure reports THEMEPLY_BAD_VALUE through this.error, not message parsing', async () => {
+    const plugin = themeply({
       theme: defineTheme({ base: { space: { 4: 16 as unknown as string } } }),
     })
     const error = vi.fn((message: string): never => {
       throw new Error(message)
     })
-    await expect(callWith(plugin.load, { error }, '\0virtual:themeon.css')).rejects.toThrow(/THEMEON_BAD_VALUE/)
+    await expect(callWith(plugin.load, { error }, '\0virtual:themeply.css')).rejects.toThrow(/THEMEPLY_BAD_VALUE/)
     expect(error).toHaveBeenCalledTimes(1)
-    expect(String(error.mock.calls[0]?.[0])).toContain('THEMEON_BAD_VALUE')
+    expect(String(error.mock.calls[0]?.[0])).toContain('THEMEPLY_BAD_VALUE')
     expect(String(error.mock.calls[0]?.[0])).toContain('error')
   })
 })
@@ -96,7 +96,7 @@ describe('load', () => {
 describe('configResolved — резолв tokensFiles', () => {
   it('относительный tokensFiles резолвится в абсолютный путь от config.root (D3)', async () => {
     const plugin = makePlugin({ tokensFiles: ['./theme.config.ts'] })
-    const mod = { url: '/virtual:themeon.css' }
+    const mod = { url: '/virtual:themeply.css' }
     const environment = {
       moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() },
     }
@@ -133,7 +133,7 @@ describe('hotUpdate', () => {
       makePlugin({ tokensFiles: ['/proj/tokens/theme.ts'] }),
       '/proj',
     )
-    const mod = { url: '/@id/__x00__virtual:themeon.css' }
+    const mod = { url: '/@id/__x00__virtual:themeply.css' }
     const environment = fakeEnvironment(mod)
 
     const result = await callWith(plugin.hotUpdate, { environment }, {
@@ -141,7 +141,7 @@ describe('hotUpdate', () => {
       server: {},
     })
 
-    expect(environment.moduleGraph.getModuleById).toHaveBeenCalledWith('\0virtual:themeon.css')
+    expect(environment.moduleGraph.getModuleById).toHaveBeenCalledWith('\0virtual:themeply.css')
     expect(environment.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod)
     expect(result).toEqual([mod])
   })
@@ -151,7 +151,7 @@ describe('hotUpdate', () => {
       makePlugin({ tokensFiles: ['/proj/tokens/theme.ts'] }),
       '/proj',
     )
-    const environment = fakeEnvironment({ url: '/virtual:themeon.css' })
+    const environment = fakeEnvironment({ url: '/virtual:themeply.css' })
 
     const result = await callWith(plugin.hotUpdate, { environment }, {
       file: '/proj/other-file.ts',
@@ -164,7 +164,7 @@ describe('hotUpdate', () => {
 
   it('без tokensFiles — HMR неактивен, любой файл — no-op', async () => {
     const plugin = withResolvedRoot(makePlugin(), '/proj')
-    const environment = fakeEnvironment({ url: '/virtual:themeon.css' })
+    const environment = fakeEnvironment({ url: '/virtual:themeply.css' })
 
     const result = await callWith(plugin.hotUpdate, { environment }, {
       file: '/proj/tokens/theme.ts',
@@ -229,12 +229,12 @@ describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N
   })
 
   it('coalesces overlapping multi-env hotUpdate calls and preserves lastGood across compile errors', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'themeon-vite-ctrl-'))
+    const root = mkdtempSync(join(tmpdir(), 'themeply-vite-ctrl-'))
     dirs.push(root)
     let broken = false
     let accent = 'oklch(0.6 0.15 155)'
     const compileCalls = vi.fn()
-    const plugin = themeon({
+    const plugin = themeply({
       theme: () => {
         compileCalls()
         if (broken) {
@@ -249,11 +249,11 @@ describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N
     })
 
     callWith(plugin.configResolved, undefined, { root })
-    const mod = { url: '/virtual:themeon.css' }
+    const mod = { url: '/virtual:themeply.css' }
     const clientEnv = { moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() } }
     const ssrEnv = { moduleGraph: { getModuleById: vi.fn(() => mod), invalidateModule: vi.fn() } }
 
-    const initialCss = await asFn(plugin.load)('\0virtual:themeon.css')
+    const initialCss = await asFn(plugin.load)('\0virtual:themeply.css')
     expect(initialCss).toContain('oklch(0.6 0.15 155)')
 
     // Multi-env hotUpdate for the same file within debounce window compiles once.
@@ -268,7 +268,7 @@ describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N
     expect(clientEnv.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod)
     expect(ssrEnv.moduleGraph.invalidateModule).toHaveBeenCalledWith(mod)
 
-    const updatedCss = await asFn(plugin.load)('\0virtual:themeon.css')
+    const updatedCss = await asFn(plugin.load)('\0virtual:themeply.css')
     expect(updatedCss).toContain('oklch(0.7 0.15 200)')
 
     // Broken edit surfaces via this.error WITHOUT clobbering lastGood CSS.
@@ -278,28 +278,28 @@ describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N
     })
     await expect(
       callWith(plugin.hotUpdate, { environment: clientEnv, error }, { file: tokenFile, server: {} }),
-    ).rejects.toThrow(/THEMEON_BAD_VALUE/)
-    expect(await asFn(plugin.load)('\0virtual:themeon.css')).toBe(updatedCss)
+    ).rejects.toThrow(/THEMEPLY_BAD_VALUE/)
+    expect(await asFn(plugin.load)('\0virtual:themeply.css')).toBe(updatedCss)
 
     // Subsequent valid edit recovers cleanly.
     broken = false
     accent = 'oklch(0.5 0.12 260)'
     await callWith(plugin.hotUpdate, { environment: clientEnv }, { file: tokenFile, server: {} })
-    expect(await asFn(plugin.load)('\0virtual:themeon.css')).toContain('oklch(0.5 0.12 260)')
+    expect(await asFn(plugin.load)('\0virtual:themeply.css')).toContain('oklch(0.5 0.12 260)')
   })
 
   it('forwards aliasesCacheKey cleanly', async () => {
-    const plugin = themeon({
+    const plugin = themeply({
       theme: makeTheme(),
       resolve: { aliases: () => null },
       aliasesCacheKey: 'custom-alias-v1',
     })
-    const css = await asFn(plugin.load)('\0virtual:themeon.css')
+    const css = await asFn(plugin.load)('\0virtual:themeply.css')
     expect(css).toContain(':root')
   })
 
   it('client.d.ts declares ?inline virtual import as string', () => {
     const dts = readFileSync(new URL('../client.d.ts', import.meta.url), 'utf8')
-    expect(dts).toContain("declare module 'virtual:themeon.css?inline'")
+    expect(dts).toContain("declare module 'virtual:themeply.css?inline'")
   })
 })

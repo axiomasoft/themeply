@@ -1,4 +1,4 @@
-import type { Diagnostic } from '@themeon/core/compiler'
+import type { Diagnostic } from '@themeply/core/compiler'
 
 /** Versioned machine contract for diff/doctor/migrate JSON output (P3.2). */
 export const CLI_SEMANTIC_SCHEMA_VERSION = 1 as const

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createThemeLoader } from './theme-loader'
 
-// Фикстуры ОБЯЗАНЫ жить внутри пакета (не `os.tmpdir()`): темы импортируют `@themeon/core`,
+// Фикстуры ОБЯЗАНЫ жить внутри пакета (не `os.tmpdir()`): темы импортируют `@themeply/core`,
 // и резолвер jiti идёт вверх по дереву `node_modules` от файла темы — вне монорепо резолюция
 // не найдёт workspace-пакет. `.tmp-*` — уже в `.gitignore` репозитория.
 const TMP_ROOT = join(import.meta.dirname, '..', '..', '.tmp-theme-loader')
@@ -11,9 +11,9 @@ const TMP_ROOT = join(import.meta.dirname, '..', '..', '.tmp-theme-loader')
 // Фикстуры пишутся НАСТОЯЩИМ `defineTheme(...)` (замороженный объект, P8.4 §0) — литерал-фикстура
 // прошла бы мимо блокера, который чинит этот item (findings/P8-nuxt-vue-runtime.md §0/T2).
 // Читаем `.sys.color.action.primary.value` напрямую (не через `resolveTheme`/`serializeThemeCss`
-// пакета `@themeon/core`, импортированного этим тест-файлом): jiti грузит тему через СВОЙ,
-// независимый от Vitest'овского SSR-резолвера, ESM-путь — `@themeon/core`, увиденный ИЗНУТРИ
-// загруженной темы, и `@themeon/core`, импортированный здесь наверху файла, физически два разных
+// пакета `@themeply/core`, импортированного этим тест-файлом): jiti грузит тему через СВОЙ,
+// независимый от Vitest'овского SSR-резолвера, ESM-путь — `@themeply/core`, увиденный ИЗНУТРИ
+// загруженной темы, и `@themeply/core`, импортированный здесь наверху файла, физически два разных
 // instance-а модуля в среде vitest (dual-module hazard тестового рантайма, не прод-бага: реальный
 // `nuxt dev` грузит оба через один граф Vite/Nuxt). `Token`-брендинг (`TOKEN_BRAND`-symbol)
 // поэтому не переживает эту границу в тесте — берём сырое значение листа, оно от инстанса не зависит.
@@ -32,11 +32,11 @@ afterEach(() => {
 })
 
 describe('createThemeLoader', () => {
-  it('загружает тему с default export (форма themeon init, замороженный объект)', async () => {
+  it('загружает тему с default export (форма themeply init, замороженный объект)', async () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nconst theme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n\nexport default theme\n`,
+      `import { defineTheme } from '@themeply/core'\n\nconst theme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n\nexport default theme\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)
@@ -50,7 +50,7 @@ describe('createThemeLoader', () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nexport const theme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\n\nexport const theme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)
@@ -61,7 +61,7 @@ describe('createThemeLoader', () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nexport const defaultTheme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\n\nexport const defaultTheme = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)
@@ -72,12 +72,12 @@ describe('createThemeLoader', () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nexport const somethingElse = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\n\nexport const somethingElse = defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)
     await expect(loadTheme()).rejects.toThrow(
-      '[themeon] module: файл темы "./theme.config.ts" должен экспортировать тему',
+      '[themeply] module: файл темы "./theme.config.ts" должен экспортировать тему',
     )
   })
 
@@ -85,7 +85,7 @@ describe('createThemeLoader', () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nexport default defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\n\nexport default defineTheme({\n  base: { color: { action: { primary: 'oklch(0.42 0.2 30)' } } },\n})\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)
@@ -93,7 +93,7 @@ describe('createThemeLoader', () => {
 
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\n\nexport default defineTheme({\n  base: { color: { action: { primary: 'oklch(0.11 0.05 200)' } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\n\nexport default defineTheme({\n  base: { color: { action: { primary: 'oklch(0.11 0.05 200)' } } },\n})\n`,
     )
     expect(primaryValue(await loadTheme())).toBe('oklch(0.11 0.05 200)')
   })
@@ -103,7 +103,7 @@ describe('createThemeLoader', () => {
     const file = join(dir, 'theme.config.ts')
     writeFileSync(
       file,
-      `import { defineTheme } from '@themeon/core'\nimport { primary } from './palette'\n\nexport default defineTheme({\n  base: { color: { action: { primary } } },\n})\n`,
+      `import { defineTheme } from '@themeply/core'\nimport { primary } from './palette'\n\nexport default defineTheme({\n  base: { color: { action: { primary } } },\n})\n`,
     )
 
     const { loadTheme } = createThemeLoader(file, './theme.config.ts', undefined)

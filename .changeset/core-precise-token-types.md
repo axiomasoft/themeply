@@ -1,5 +1,5 @@
 ---
-"@themeon/core": minor
+"@themeply/core": minor
 ---
 
 Precise token types. `defineTokens('color', …)` now returns `Token<'color'>` leaves (not the

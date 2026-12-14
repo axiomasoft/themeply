@@ -1,4 +1,4 @@
-# @themeon/vue
+# @themeply/vue
 
 `useTheme()` (persist, `prefers-color-scheme`, N themes), Vue plugin, anti-FOUC script
 generator.
@@ -8,42 +8,42 @@ generator.
 | Export | What it does |
 |:--|:--|
 | `useTheme` | Composable: `{ preference, theme, system, isDark, set, toggle, init }`. Falls back to a module-level singleton without the plugin (not SSR-safe). |
-| `themeonPlugin` | Vue plugin — one theme state per app instance (per request in SSR), makes `useTheme()` SSR-safe. |
-| `themeInitScript` (`@themeon/core/anti-fouc`, re-exported at `@themeon/vue/anti-fouc`) | Generates the shared anti-FOUC inline script. |
+| `themeplyPlugin` | Vue plugin — one theme state per app instance (per request in SSR), makes `useTheme()` SSR-safe. |
+| `themeInitScript` (`@themeply/core/anti-fouc`, re-exported at `@themeply/vue/anti-fouc`) | Generates the shared anti-FOUC inline script. |
 
 ## Example — SSR-safe (plugin)
 
 ```ts
 // main.ts / entry-server.ts
 import { createApp } from 'vue'
-import { themeonPlugin } from '@themeon/vue'
+import { themeplyPlugin } from '@themeply/vue'
 
 const app = createApp(App)
-app.use(themeonPlugin, { themes: ['light', 'dark'], default: 'light' })
+app.use(themeplyPlugin, { themes: ['light', 'dark'], default: 'light' })
 ```
 
 ```vue
 <!-- any component -->
 <script setup lang="ts">
-import { useTheme } from '@themeon/vue'
+import { useTheme } from '@themeply/vue'
 const { theme, isDark, set, toggle } = useTheme()
 </script>
 ```
 
-Full API & options → [`packages/vue/README.md` on GitHub](https://github.com/axiomasoft/themeon/tree/main/packages/vue#readme).
+Full API & options → [`packages/vue/README.md` on GitHub](https://github.com/axiomasoft/themeply/tree/main/packages/vue#readme).
 
 ## Typed theme names (opt-in)
 
 By default theme names are plain strings. To make `useTheme().set()`, `toggle()` and `$theme`
-accept only the themes you actually have, augment `ThemeonRegister` once, ideally deriving the
+accept only the themes you actually have, augment `ThemeplyRegister` once, ideally deriving the
 union from the theme definition:
 
 ```ts
-// themeon.d.ts
+// themeply.d.ts
 import type { theme } from './theme/theme.config'
 
-declare module '@themeon/vue' {
-  interface ThemeonRegister {
+declare module '@themeply/vue' {
+  interface ThemeplyRegister {
     theme: 'light' | keyof (typeof theme)['themes']
   }
 }

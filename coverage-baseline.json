@@ -1,5 +1,5 @@
 {
-  "$schema": "themeon/critical-coverage-baseline/v1",
+  "$schema": "themeply/critical-coverage-baseline/v1",
   "vitest": "4.1.10",
   "coverageProvider": "v8",
   "includes": [

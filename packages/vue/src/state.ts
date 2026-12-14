@@ -7,13 +7,13 @@ import {
   SYSTEM_PREFERENCE,
   asThemeName,
   resolveThemePreference,
-} from '@themeon/core/anti-fouc'
-import { createStyleApplier, type StyleApplier } from '@themeon/core/runtime'
+} from '@themeply/core/anti-fouc'
+import { createStyleApplier, type StyleApplier } from '@themeply/core/runtime'
 import type { MediaQueryLike, UseThemeOptions, UseThemeReturn, VueTargetElement } from './types'
 
 const DEFAULT_THEMES = [DEFAULT_LIGHT_THEME, DEFAULT_DARK_THEME] as const
 const DEFAULT_SYSTEM = { dark: DEFAULT_DARK_THEME, light: DEFAULT_LIGHT_THEME } as const
-const SWITCHING_ATTR = 'data-themeon-switching'
+const SWITCHING_ATTR = 'data-themeply-switching'
 const TRANSITION_FALLBACK_MS = 100
 
 function isClient(): boolean {
@@ -56,7 +56,7 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
 
   if (explicitThemes?.includes(SYSTEM_PREFERENCE)) {
     console.warn(
-      `[themeon] useTheme: "${SYSTEM_PREFERENCE}" is a reserved preference meaning "follow the OS", ` +
+      `[themeply] useTheme: "${SYSTEM_PREFERENCE}" is a reserved preference meaning "follow the OS", ` +
         `not a theme name — remove it from \`themes\`, or the persisted preference becomes ambiguous.`,
     )
   }
@@ -191,14 +191,14 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
   function set(pref: string): void {
     if (asThemeName(pref) === undefined) {
       console.warn(
-        `[themeon] useTheme: set() ignored an empty preference (${JSON.stringify(pref)}); ` +
+        `[themeply] useTheme: set() ignored an empty preference (${JSON.stringify(pref)}); ` +
           `pass a theme name or "${SYSTEM_PREFERENCE}" to follow the OS preference.`,
       )
       return
     }
     if (pref !== SYSTEM_PREFERENCE && explicitThemes && !explicitThemes.includes(pref)) {
       console.warn(
-        `[themeon] useTheme: unknown theme "${pref}"; known themes: ${explicitThemes.join(', ')} ` +
+        `[themeply] useTheme: unknown theme "${pref}"; known themes: ${explicitThemes.join(', ')} ` +
           `(or "${SYSTEM_PREFERENCE}" to follow the OS preference)`,
       )
       return

@@ -3,9 +3,9 @@
  * strictest consumer settings (exactOptionalPropertyTypes + noUncheckedIndexedAccess).
  * Every `@ts-expect-error` below must stay an error — an unused directive fails `tsc`.
  */
-import { defineTheme, defineTokens, resolveTheme, themeVars } from '@themeon/core'
-import type { ResolveOptions, Token } from '@themeon/core'
-import { useTheme } from '@themeon/vue'
+import { defineTheme, defineTokens, resolveTheme, themeVars } from '@themeply/core'
+import type { ResolveOptions, Token } from '@themeply/core'
+import { useTheme } from '@themeply/vue'
 
 const palette = defineTokens('color', { brand: { 600: 'oklch(0.55 0.13 155)' } })
 export const brand: Token<'color'> = palette.brand[600]
@@ -42,8 +42,8 @@ export function forward(refLayer: ResolveOptions['refLayer']): ResolveOptions {
   return { refLayer }
 }
 
-declare module '@themeon/vue' {
-  interface ThemeonRegister {
+declare module '@themeply/vue' {
+  interface ThemeplyRegister {
     theme: 'light' | keyof (typeof theme)['themes']
   }
 }

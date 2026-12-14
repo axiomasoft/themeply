@@ -1,9 +1,9 @@
-# @themeon/nuxt
+# @themeply/nuxt
 
-Nuxt module for ThemeOn: pushes the CSS foundation (`@themeon/css`), auto-imports
+Nuxt module for Themeply: pushes the CSS foundation (`@themeply/css`), auto-imports
 `useTheme()`, bootstraps a per-request theme state, injects the one generated anti-FOUC head
 script (D6) and — optionally — generates `tokens.css` from your own
-[`@themeon/core`](https://github.com/axiomasoft/themeon/tree/main/packages/core) theme with a
+[`@themeply/core`](https://github.com/axiomasoft/themeply/tree/main/packages/core) theme with a
 dev-time watcher. Zero manual wiring.
 
 > **Status: pre-1.0 — the API may change.**
@@ -11,7 +11,7 @@ dev-time watcher. Zero manual wiring.
 ## Install
 
 ```sh
-pnpm add @themeon/nuxt
+pnpm add @themeply/nuxt
 ```
 
 ESM-only, Node `>= 22.12`, `nuxt: >=4.0.0` (peer).
@@ -21,8 +21,8 @@ ESM-only, Node `>= 22.12`, `nuxt: >=4.0.0` (peer).
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ['@themeon/nuxt'],
-  themeon: {
+  modules: ['@themeply/nuxt'],
+  themeply: {
     themes: ['light', 'dark'],
     // `default` is optional — it defaults to 'system' (follow the OS preference).
   },
@@ -44,17 +44,17 @@ const theme = useTheme()
 </template>
 ```
 
-The module pushes `@themeon/css/tokens.css` + `@themeon/css/index.css` into `nuxt.options.css`
+The module pushes `@themeply/css/tokens.css` + `@themeply/css/index.css` into `nuxt.options.css`
 (first — before your own CSS), registers a critical anti-FOUC script in `<head>`, and
-bootstraps a per-app (= per-request in SSR) `themeonPlugin` so `useTheme()` is always
+bootstraps a per-app (= per-request in SSR) `themeplyPlugin` so `useTheme()` is always
 SSR-safe — no module-level singleton leaking between requests.
 
-## Options (`ModuleOptions`, `configKey: 'themeon'`)
+## Options (`ModuleOptions`, `configKey: 'themeply'`)
 
 | Option | Type | Default | Notes |
 |:--|:--|:--|:--|
 | `css` | `boolean` | `true` | Push the static CSS foundation (`tokens.css` + `index.css`). |
-| `storageKey` | `string` | `'themeon-theme'` | `localStorage` key (shared by `useTheme()` and the anti-FOUC script). |
+| `storageKey` | `string` | `'themeply-theme'` | `localStorage` key (shared by `useTheme()` and the anti-FOUC script). |
 | `default` | `string` | `'system'` | Preference used when nothing is persisted — a theme name, or `'system'` to follow the OS. `''` (and an unset option) means "not set" and resolves to `'system'`, not a literal theme named `''`. |
 | `themes` | `readonly string[]` | `['light', 'dark']` | Known theme names. |
 | `attribute` | `string` | `'data-theme'` | DOM attribute driving the switch (D6). |
@@ -64,15 +64,15 @@ SSR-safe — no module-level singleton leaking between requests.
 
 ### Environment overrides
 
-Options travel to the client through `runtimeConfig.public.themeon`, so they can be overridden at
-runtime with `NUXT_PUBLIC_THEMEON_*` (that is why `default` is always emitted, as `''` when unset —
+Options travel to the client through `runtimeConfig.public.themeply`, so they can be overridden at
+runtime with `NUXT_PUBLIC_THEMEPLY_*` (that is why `default` is always emitted, as `''` when unset —
 Nitro only applies env overrides to keys that already exist in the config).
 
 The override reaches **both** channels — the runtime *and* the pre-paint anti-FOUC script:
 
 ```sh
-# nuxt.config has no `themeon.default`
-NUXT_PUBLIC_THEMEON_DEFAULT=dark node .output/server/index.mjs
+# nuxt.config has no `themeply.default`
+NUXT_PUBLIC_THEMEPLY_DEFAULT=dark node .output/server/index.mjs
 ```
 
 Under SSR the script is generated per request from `runtimeConfig` (a server-only plugin injecting a
@@ -85,8 +85,8 @@ In a pure SPA build (`ssr: false`) there is no server, so the script is baked at
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
-  modules: ['@themeon/nuxt'],
-  themeon: {
+  modules: ['@themeply/nuxt'],
+  themeply: {
     theme: './theme.config.ts',
     tokensDir: './theme', // optional — defaults to the theme file's directory
   },
@@ -95,7 +95,7 @@ export default defineNuxtConfig({
 
 ```ts
 // theme.config.ts
-import { defineTheme } from '@themeon/core'
+import { defineTheme } from '@themeply/core'
 
 export default defineTheme({ /* … */ })
 ```
@@ -110,13 +110,13 @@ the theme is generated once at build time.
 
 ## Anti-FOUC
 
-The module injects the *one* generated anti-FOUC script the whole ThemeOn stack reuses (`@themeon/core/anti-fouc`) as a critical `<head>` script — it runs before Vue mounts and sets
+The module injects the *one* generated anti-FOUC script the whole Themeply stack reuses (`@themeply/core/anti-fouc`) as a critical `<head>` script — it runs before Vue mounts and sets
 `data-theme` from the persisted preference or `prefers-color-scheme`, so the first paint is never the
 wrong theme. Under SSR it is generated per request from `runtimeConfig` (so env overrides reach it);
 in a SPA build it is baked into the HTML. Set `fouc: false` to opt out (e.g. if you inject it
 yourself elsewhere).
 
-The script and `useTheme()` resolve persistence by the same rules — `@themeon/vue` has a test that
+The script and `useTheme()` resolve persistence by the same rules — `@themeply/vue` has a test that
 runs every combination of inputs through both channels and asserts they agree, because any divergence
 between them is a visible theme flash after hydration.
 
