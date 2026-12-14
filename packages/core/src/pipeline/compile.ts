@@ -35,6 +35,7 @@ function resolveSerializeOptions(opts: SerializeCssOptions = {}): CompilerContex
     customMediaPrefix: opts.customMediaPrefix ?? 'bp-',
     emitColorScheme: opts.emitColorScheme ?? true,
     emitProperty: opts.emitProperty ?? 'none',
+    colorSchemeStrategy: opts.colorSchemeStrategy ?? 'selector',
     banner: opts.banner === undefined ? DEFAULT_BANNER : opts.banner,
   })
 }
@@ -140,6 +141,22 @@ function freezeResolved<TTheme extends string = string>(resolved: ResolvedTheme<
       configurable: true,
     })
   }
+  let frozenDependents: Readonly<Record<string, readonly string[]>> | undefined
+  if (resolved.dependents !== undefined) {
+    const depObj: Record<string, readonly string[]> = {}
+    for (const name of Object.getOwnPropertyNames(resolved.dependents).sort(compareCodeUnit)) {
+      const list = resolved.dependents[name as `--${string}`]
+      if (list) {
+        Object.defineProperty(depObj, name, {
+          value: Object.freeze([...list]),
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        })
+      }
+    }
+    frozenDependents = Object.freeze(depObj)
+  }
   return Object.freeze({
     tokens: Object.freeze(resolved.tokens.map((t) => Object.freeze({ ...t, path: Object.freeze([...t.path]) }))),
     themes: Object.freeze(themes),
@@ -147,6 +164,7 @@ function freezeResolved<TTheme extends string = string>(resolved: ResolvedTheme<
     breakpoints: Object.freeze(breakpoints),
     vars: Object.freeze(vars),
     schemes: Object.freeze(schemes),
+    ...(frozenDependents !== undefined ? { dependents: frozenDependents } : {}),
   }) as ResolvedTheme<TTheme>
 }
 

@@ -43,11 +43,9 @@
     "test": "vitest run --root ../.. --project @themeply/colors"
   },
   "dependencies": {
-    "colorjs.io": "catalog:",
-    "culori": "catalog:"
+    "colorjs.io": "catalog:"
   },
   "devDependencies": {
-    "@types/culori": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

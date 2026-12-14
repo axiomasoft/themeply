@@ -22,6 +22,7 @@ const main = defineCommand({
     diff: () => import('./commands/diff').then((m) => m.diffCommand),
     doctor: () => import('./commands/doctor').then((m) => m.doctorCommand),
     migrate: () => import('./commands/migrate').then((m) => m.migrateCommand),
+    mcp: () => import('./commands/mcp').then((m) => m.mcpCommand),
   },
 })
 

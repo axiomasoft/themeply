@@ -1,4 +1,4 @@
-import Color from 'colorjs.io'
+import { colorToOklch } from '@themeply/colors'
 import { describe, expect, test } from 'vitest'
 import { deriveInteractionStates, toHex } from './color'
 
@@ -25,20 +25,11 @@ describe('toHex', () => {
 })
 
 describe('deriveInteractionStates', () => {
-  test('вычисляет состояния без необязательных accessor-методов Color.js', () => {
-    const inputs = [
-      { base: '#336699', appearance: 'light' as const },
-      { base: '#336699', hover: '#225588', appearance: 'light' as const },
-    ]
-    const expected = inputs.map((input) => deriveInteractionStates(input))
-    const accessor = Object.getOwnPropertyDescriptor(Color.prototype, 'oklch')
-    expect(accessor).toBeDefined()
-    try {
-      Reflect.deleteProperty(Color.prototype, 'oklch')
-      expect(inputs.map((input) => deriveInteractionStates(input))).toEqual(expected)
-    } finally {
-      if (accessor) Object.defineProperty(Color.prototype, 'oklch', accessor)
-    }
+  test('вычисляет состояния чисто через tree-shakeable @themeply/colors без глобальных прототипов', () => {
+    const out = deriveInteractionStates({ base: '#336699', appearance: 'light' })
+    expect(out.hover).toMatch(HEX_RE)
+    expect(out.pressed).toMatch(HEX_RE)
+    expect(out.suppl).toBe('#336699')
   })
 
   test('без явных ролей: hover/pressed сдвинуты от base по STEP10_DELTA(appearance), suppl = base (identity)', () => {
@@ -82,12 +73,12 @@ describe('deriveInteractionStates', () => {
   })
 
   test('ахроматический base + хроматичный явный hover — hue экстраполяции идёт к hover, не в случайную сторону (code-review P8.9: colorjs.io отдаёт oklch.h=null для ахроматики, не NaN)', () => {
-    const base = toHex('oklch(0.5 0 0)') // серый: chroma=0 → colorjs.io отдаёт oklch.h === null
+    const base = toHex('oklch(0.5 0 0)') // серый: chroma=0 → h === null
     const hover = toHex('oklch(0.55 0.15 250)') // насыщенный синий, hue 250°
-    expect(new Color(base).to('oklch').oklch.h).toBeNull() // фиксирует сам сентинел (не NaN)
+    expect(colorToOklch(base).h).toBeNull() // фиксирует сам сентинел (не NaN)
 
     const { pressed } = deriveInteractionStates({ base, appearance: 'light', hover })
-    const pressedHue = new Color(pressed).to('oklch').oklch.h as number
+    const pressedHue = colorToOklch(pressed).h as number
     // База ахроматична — направление hue задаёт ТОЛЬКО hover (extrapolateHue отдаёт h1 без
     // экстраполяции, когда исходный угол не определён). Сломанный guard (`Number.isNaN(null)
     // === false`) коэрсил null в 0 и уводил результат в hue ~140° (зелёный) вместо ~250 (синий).
@@ -110,7 +101,7 @@ describe('deriveInteractionStates', () => {
       appearance: 'light',
     })
     expect(mono.pressed).toMatch(/^#[0-9a-f]{6}$/i)
-    const pressedChroma = new Color(mono.pressed).to('oklch').coords[1] as number
+    const pressedChroma = colorToOklch(mono.pressed).c
     expect(pressedChroma).toBeLessThan(1e-4)
   })
 })

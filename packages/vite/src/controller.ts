@@ -81,6 +81,7 @@ export function createDeliveryController(options: ThemeplyViteOptions, virtualMo
       resolve: options.resolve,
       serialize: options.serialize,
       ...(options.aliasesCacheKey !== undefined ? { aliasesCacheKey: options.aliasesCacheKey } : {}),
+      ...(options.extensions !== undefined ? { extensions: options.extensions } : {}),
     })
 
     if (cssImportFile !== undefined) {

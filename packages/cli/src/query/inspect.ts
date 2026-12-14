@@ -29,7 +29,7 @@ export function buildInspectPayload(ctx: QueryContext): InspectPayload {
     ...(compile ? { fingerprint: compile.fingerprint } : {}),
     config: ctx.configRel,
     counts: {
-      sysTokens: ctx.document.tokens.length,
+      sysTokens: ctx.document.sysIds.length,
       themeVariantTokens: themeVariantTokenCount(ctx.document),
       resolvedBaseVars: compile?.resolved.vars ? Object.keys(compile.resolved.vars).length : 0,
       graphNodes: ctx.graph.nodes.size,

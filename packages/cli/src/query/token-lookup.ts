@@ -4,7 +4,51 @@ import type { IrDocument, IrPath, IrToken } from '@themeply/core/compiler'
 export function parseTokenPath(raw: string): IrPath {
   const trimmed = raw.trim()
   if (trimmed === '') throw new Error('Token path is required')
-  return trimmed.split('.').filter((segment) => segment.length > 0)
+
+  const segments: string[] = []
+  let current = ''
+  let i = 0
+
+  while (i < trimmed.length) {
+    const ch = trimmed[i]!
+    if (ch === '\\' && i + 1 < trimmed.length) {
+      current += trimmed[i + 1]!
+      i += 2
+      continue
+    }
+    if (ch === '.') {
+      if (current.length > 0) {
+        segments.push(current)
+        current = ''
+      }
+      i += 1
+      continue
+    }
+    if (ch === '[') {
+      if (current.length > 0) {
+        segments.push(current)
+        current = ''
+      }
+      const closeIdx = trimmed.indexOf(']', i + 1)
+      if (closeIdx === -1) {
+        throw new Error(`Unclosed bracket in token path: ${raw}`)
+      }
+      let inner = trimmed.slice(i + 1, closeIdx).trim()
+      if (
+        (inner.startsWith("'") && inner.endsWith("'") && inner.length >= 2) ||
+        (inner.startsWith('"') && inner.endsWith('"') && inner.length >= 2)
+      ) {
+        inner = inner.slice(1, -1)
+      }
+      if (inner.length > 0) segments.push(inner)
+      i = closeIdx + 1
+      continue
+    }
+    current += ch
+    i += 1
+  }
+  if (current.length > 0) segments.push(current)
+  return segments
 }
 
 export function pathLabel(path: readonly string[]): string {

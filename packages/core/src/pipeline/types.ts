@@ -80,9 +80,10 @@ export interface CompilerContext {
     readonly aliases: 'legacy-v0' | 'custom' | undefined
     readonly aliasesCacheKey?: string | undefined
   }
-  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner'>> & {
+  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner' | 'colorSchemeStrategy'>> & {
     readonly layer: string | false
     readonly banner: string | false
+    readonly colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid'
   }>
   readonly extensions: readonly DeclaredExtension[]
 }

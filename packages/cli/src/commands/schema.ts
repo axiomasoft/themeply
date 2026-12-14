@@ -3,8 +3,7 @@ import { dirname, relative, resolve } from 'node:path'
 import { defineCommand } from 'citty'
 import { consola } from 'consola'
 import { compileTheme } from '@themeply/core/compiler'
-import { tenantThemeSchema } from '@themeply/core/tenant'
-import type { JsonSchema } from '@themeply/core/tenant'
+import { tenantThemeSchema, type JsonSchema, type TenantPatchPolicyOptions, type TenantTrustLevel } from '@themeply/core/tenant'
 import { EXIT_CLI_ERROR, writeStdout } from '../cli-flags'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import { loadThemeConfig } from '../load-theme'
@@ -14,6 +13,7 @@ export interface SchemaOptions {
   config: string
   out?: string | undefined
   prefix?: string | undefined
+  policy?: TenantTrustLevel | TenantPatchPolicyOptions | undefined
 }
 
 export interface SchemaResult {
@@ -27,7 +27,7 @@ export async function runSchema(opts: SchemaOptions): Promise<SchemaResult> {
   const { resolved } = compileTheme(theme, {
     resolve: { prefix: opts.prefix },
   })
-  const schema = tenantThemeSchema(resolved)
+  const schema = tenantThemeSchema(resolved, opts.policy !== undefined ? { policy: opts.policy } : undefined)
 
   if (opts.out === undefined) return { schema }
 
@@ -57,14 +57,42 @@ export const schemaCommand = defineCommand({
       type: 'string',
       description: 'Optional CSS custom-property prefix matching build options',
     },
+    policy: {
+      type: 'string',
+      description: 'Tenant trust level: branding (default), extended, or trusted',
+    },
+    'allow-paths': {
+      type: 'string',
+      description: 'Comma-separated dot-paths allowed under the tenant policy',
+    },
+    'deny-paths': {
+      type: 'string',
+      description: 'Comma-separated dot-paths denied under the tenant policy',
+    },
   },
   async run({ args }) {
     try {
+      const trust = args.policy as TenantTrustLevel | undefined
+      const allowPaths = args['allow-paths']
+        ? args['allow-paths'].split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined
+      const denyPaths = args['deny-paths']
+        ? args['deny-paths'].split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined
+      const policy: TenantTrustLevel | TenantPatchPolicyOptions | undefined =
+        allowPaths || denyPaths
+          ? {
+              ...(trust !== undefined ? { trust } : {}),
+              ...(allowPaths ? { allowPaths } : {}),
+              ...(denyPaths ? { denyPaths } : {}),
+            }
+          : trust
       const { schema, outPath } = await runSchema({
         cwd: process.cwd(),
         config: args.config,
         out: args.out,
         prefix: args.prefix,
+        policy,
       })
       if (outPath === undefined) {
         writeStdout(JSON.stringify(schema, null, 2))

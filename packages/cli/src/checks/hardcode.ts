@@ -1,19 +1,25 @@
-import { extractCssAstFacts } from './css-ast'
+import { extractCssAstFacts, type CssAstFacts } from './css-ast'
 import type { Finding, SourceFile } from './types'
 
 export interface HardcodeOptions {
   /** Allowed pixel values not flagged as hardcoded (default `[0, 1]`). */
   allowPx?: readonly number[] | undefined
+  /** Pre-extracted CSS AST facts to avoid reparsing sources. */
+  facts?: CssAstFacts | undefined
+  /** Flag hardcoded literals inside `var(--x, <fallback>)` as well. Default `false`. */
+  strictFallbacks?: boolean | undefined
 }
 
 const DEFAULT_ALLOW_PX: readonly number[] = [0, 1]
 
 export function checkHardcode(sources: readonly SourceFile[], opts?: HardcodeOptions): Finding[] {
   const allowPx = new Set(opts?.allowPx ?? DEFAULT_ALLOW_PX)
-  const facts = extractCssAstFacts(sources)
+  const facts = opts?.facts ?? extractCssAstFacts(sources)
+  const strictFallbacks = opts?.strictFallbacks ?? false
   const findings: Finding[] = []
 
   for (const literal of facts.hardcodedLiterals) {
+    if (!strictFallbacks && literal.inVarFallback) continue
     if (literal.kind === 'hex') {
       findings.push({
         level: 'warning',

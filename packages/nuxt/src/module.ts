@@ -55,6 +55,7 @@ export default defineNuxtModule<ModuleOptions>({
         ...options.serialize,
         themeAttribute: attribute,
       },
+      ...(options.extensions !== undefined ? { extensions: options.extensions } : {}),
     }
 
     let derived: DerivedThemeMeta | undefined

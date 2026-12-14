@@ -30,23 +30,27 @@ export function genTokens(theme, root = DEFAULT_ROOT) {
   })
 
   const base = checkThemeContrast(themeLookup(resolvedInline, undefined))
-  const dark = checkThemeContrast(themeLookup(resolvedInline, 'dark'))
+  const themeNames = Object.keys(resolvedInline.themes).sort()
+  const themes = {}
+  const allResults = [base]
+  for (const name of themeNames) {
+    const res = checkThemeContrast(themeLookup(resolvedInline, name))
+    themes[name] = res
+    allResults.push(res)
+  }
+  const dark = themes.dark ?? base
 
-  const wcagOk =
-    base.pass &&
-    dark.pass &&
-    base.skipped === 0 &&
-    dark.skipped === 0 &&
-    base.indeterminate === 0 &&
-    dark.indeterminate === 0
-  const apcaOk = base.apcaPass && dark.apcaPass
+  const wcagOk = allResults.every(
+    (r) => r.pass && r.skipped === 0 && r.indeterminate === 0,
+  )
+  const apcaOk = allResults.every((r) => r.apcaPass)
   const pass = wcagOk && apcaOk
 
-  const reports = [...base.reports, ...dark.reports]
-  const wcagReports = [...base.wcagReports, ...dark.wcagReports]
+  const reports = allResults.flatMap((r) => r.reports)
+  const wcagReports = allResults.flatMap((r) => r.wcagReports)
 
   if (!pass) {
-    return { ok: false, reports, wcagReports, base, dark, css: undefined, resolved: resolvedForCss }
+    return { ok: false, reports, wcagReports, base, dark, themes, css: undefined, resolved: resolvedForCss }
   }
 
   mkdirSync(`${root}/dist`, { recursive: true })
@@ -62,7 +66,7 @@ export function genTokens(theme, root = DEFAULT_ROOT) {
     throw error
   }
 
-  return { ok: true, reports, wcagReports, base, dark, css, resolved: resolvedForCss }
+  return { ok: true, reports, wcagReports, base, dark, themes, css, resolved: resolvedForCss }
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]

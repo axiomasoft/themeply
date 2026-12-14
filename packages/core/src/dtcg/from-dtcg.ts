@@ -5,12 +5,11 @@
 import { defineThemeInternal } from '../define'
 import { ThemeplyError } from '../errors'
 import { compareCodeUnit, isTextStyleObject, isUnsafeKey } from '../internal/collections'
-import { walkTree } from '../internal/walk'
 import { attachDtcgData, extractNodeMetadata, metadataIdentityKey } from '../model/dtcg-metadata'
 import { irFromDefinition } from '../model/from-definition'
 import { canonicalId } from '../model/ir'
 import type { IrDocument, IrMetadata } from '../model/ir'
-import { isToken } from '../types'
+import { TOKEN_BRAND, isToken } from '../types'
 import type { SysPatch, SysTreeInput, TextStyleValue, ThemeDefinition, Token, TokenType } from '../types'
 import { formatColor } from './color'
 import { createDtcgCollector, isLossyDtcgDiagnostic } from './diagnostics'
@@ -28,6 +27,8 @@ export interface FromDTCGOptions {
   onEmpty?: 'warn' | 'error' | undefined
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined
+  /** Resolver Module 2025.10 modifier inputs (`modifierName -> contextName`) to flatten multi-axis bundles. */
+  inputs?: Readonly<Record<string, string>> | undefined
 }
 
 /** Import result carrying runtime `ThemeDefinition`, canonical `IrDocument`, warnings & diagnostics. */
@@ -552,12 +553,71 @@ function buildTree(
   return root
 }
 
-function flattenTokens(def: ThemeDefinition): Map<string, Token> {
-  const map = new Map<string, Token>()
-  for (const { value } of walkTree(def.sys)) {
-    if (isToken(value)) map.set(canonicalId(value.path), value)
+function makeTopologicalToken(
+  type: TokenType,
+  path: readonly string[],
+  value: string | number | TextStyleValue | Token,
+): Token {
+  return Object.freeze({
+    [TOKEN_BRAND]: true as const,
+    type,
+    path: Object.freeze([...path]),
+    value: isTextStyleObject(value) ? Object.freeze({ ...value }) : value,
+  }) as Token
+}
+
+function buildTopologicalBaseTokens(
+  baseEntries: readonly LeafEntry[],
+  idByDtcgId: ReadonlyMap<string, string>,
+  typeOverrides: ReadonlyMap<string, TokenType>,
+): Map<string, Token> {
+  const tokenById = new Map<string, Token>()
+  const byId = new Map<string, LeafEntry>()
+  for (const e of baseEntries) byId.set(e.id, e)
+
+  const dependents = new Map<string, LeafEntry[]>()
+  const queue: LeafEntry[] = []
+
+  for (const e of baseEntries) {
+    if (e.kind === 'value') {
+      const explicitType = typeOverrides.get(e.id) ?? e.tokenType
+      const fallbackType: TokenType =
+        explicitType ??
+        (isTextStyleObject(e.value)
+          ? 'text'
+          : typeof e.value === 'number'
+            ? 'number'
+            : 'dimension')
+      tokenById.set(e.id, makeTopologicalToken(fallbackType, e.path, e.value!))
+      queue.push(e)
+    } else {
+      const targetId = resolveAliasTargetId(e, idByDtcgId)
+      if (targetId !== undefined && byId.has(targetId)) {
+        let bucket = dependents.get(targetId)
+        if (!bucket) {
+          bucket = []
+          dependents.set(targetId, bucket)
+        }
+        bucket.push(e)
+      }
+    }
   }
-  return map
+
+  let head = 0
+  while (head < queue.length) {
+    const curr = queue[head++]!
+    const targetTok = tokenById.get(curr.id)!
+    const deps = dependents.get(curr.id)
+    if (!deps) continue
+    for (const dep of deps) {
+      if (tokenById.has(dep.id)) continue
+      const depType = typeOverrides.get(dep.id) ?? dep.tokenType ?? targetTok.type
+      tokenById.set(dep.id, makeTopologicalToken(depType, dep.path, targetTok))
+      queue.push(dep)
+    }
+  }
+
+  return tokenById
 }
 
 function isFileMap(files: DTCGDocument | Record<string, DTCGDocument>): boolean {
@@ -646,61 +706,223 @@ function resolveRefDoc(
   return files[name]!
 }
 
+function resolveModifierContexts(
+  modifier: Record<string, unknown>,
+  modifierName: string,
+  resolverName: string,
+): Record<string, unknown> {
+  const contexts = modifier.contexts
+  if (!isRecord(contexts) || Object.keys(contexts).length === 0) {
+    throw new ThemeplyError(
+      'DTCG_PARSE',
+      `resolver "${resolverName}" modifier "${modifierName}" must define a non-empty "contexts" map`,
+    )
+  }
+  if (modifier.default !== undefined) {
+    if (typeof modifier.default !== 'string' || !Object.hasOwn(contexts, modifier.default)) {
+      throw new ThemeplyError(
+        'DTCG_PARSE',
+        `resolver "${resolverName}" modifier "${modifierName}" default ${JSON.stringify(modifier.default)} does not match any context`,
+      )
+    }
+  }
+  return contexts
+}
+
+function resolvePointerInResolver(
+  ref: string,
+  resolver: Record<string, unknown>,
+  resolverName: string,
+  seen: Set<string>,
+): unknown {
+  if (!ref.startsWith('#/')) return undefined
+  if (seen.has(ref)) {
+    throw new ThemeplyError('CYCLE', `Circular $ref "${ref}" in resolver "${resolverName}"`)
+  }
+  seen.add(ref)
+  const parts = ref
+    .slice(2)
+    .split('/')
+    .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+  if (parts[0] === 'resolutionOrder') {
+    throw new ThemeplyError(
+      'DTCG_PARSE',
+      `resolver "${resolverName}" $ref "${ref}" must not target #/resolutionOrder`,
+    )
+  }
+  let curr: unknown = resolver
+  for (const part of parts) {
+    if (!isRecord(curr) || !Object.hasOwn(curr, part)) return undefined
+    curr = curr[part]
+  }
+  if (isRecord(curr) && typeof curr.$ref === 'string') {
+    return resolvePointerInResolver(curr.$ref, resolver, resolverName, seen)
+  }
+  return curr
+}
+
 function resolveFromResolverDoc(
   resolver: DTCGDocument,
   resolverName: string,
   files: Record<string, DTCGDocument>,
   collector: DTCGCollector,
+  inputs?: Readonly<Record<string, string>>,
 ): { baseDoc: DTCGDocument; themeDocs: Record<string, DTCGDocument> } {
   const d = resolver as Record<string, unknown>
+  const setsRecord = isRecord(d.sets) ? d.sets : {}
+  const modsRecord = isRecord(d.modifiers) ? d.modifiers : {}
 
-  let baseDoc: DTCGDocument = {}
-  if (isRecord(d.sets)) {
-    for (const [setName, setDef] of Object.entries(d.sets)) {
-      const sources = isRecord(setDef) ? setDef.sources : undefined
+  // Validate all modifiers per Resolver 2025.10 §4.1.5
+  for (const [modName, modDef] of Object.entries(modsRecord)) {
+    if (isUnsafeKey(modName)) continue
+    if (!isRecord(modDef)) {
+      throw new ThemeplyError('DTCG_PARSE', `resolver "${resolverName}" modifier "${modName}" must be an object`)
+    }
+    resolveModifierContexts(modDef, modName, resolverName)
+  }
+
+  // If explicit inputs are provided, evaluate resolutionOrder / sets + modifiers into a single composed baseDoc
+  if (inputs !== undefined) {
+    const normalizedInputs = new Map<string, string>()
+    for (const [k, v] of Object.entries(inputs)) {
+      if (typeof v !== 'string') {
+        throw new ThemeplyError(
+          'DTCG_PARSE',
+          `resolver "${resolverName}" input "${k}" must be a string, got ${typeof v}`,
+        )
+      }
+      normalizedInputs.set(k.toLowerCase(), v)
+    }
+
+    const pickContext = (modName: string, modDef: Record<string, unknown>): unknown[] => {
+      const contexts = resolveModifierContexts(modDef, modName, resolverName)
+      const chosen = normalizedInputs.get(modName.toLowerCase()) ?? (typeof modDef.default === 'string' ? modDef.default : undefined)
+      if (chosen === undefined) {
+        throw new ThemeplyError(
+          'DTCG_PARSE',
+          `resolver "${resolverName}" missing required input for modifier "${modName}" without default`,
+        )
+      }
+      if (!Object.hasOwn(contexts, chosen)) {
+        throw new ThemeplyError(
+          'DTCG_PARSE',
+          `resolver "${resolverName}" input "${modName}=${chosen}" is not a valid context`,
+        )
+      }
+      const sources = contexts[chosen]
       if (!Array.isArray(sources)) {
         collector.push(
           'THEMEPLY_DTCG_BUNDLE_RESOLVER',
-          `resolver "${resolverName}" set "${setName}" has no "sources" array, skipped (its tokens are dropped)`,
+          `resolver "${resolverName}" modifier context "${chosen}" has a non-array "sources", skipped`,
         )
-        continue
+        return []
       }
+      return sources
+    }
+
+    let baseDoc: DTCGDocument = {}
+    const applySources = (sources: unknown[]): void => {
       for (const src of sources) baseDoc = deepMergeDocs(baseDoc, resolveRefDoc(src, files, resolverName, collector))
     }
-  }
 
-  const themeDocs: Record<string, DTCGDocument> = {}
-  if (isRecord(d.modifiers)) {
-    const modNames = Object.keys(d.modifiers)
-    if (modNames.length > 1) {
-      collector.push(
-        'THEMEPLY_DTCG_BUNDLE_RESOLVER',
-        `resolver "${resolverName}" has ${modNames.length} modifiers, only "${modNames[0]}" is used ` +
-          `(resolver features beyond sets+1 modifier are ignored, out of scope v1)`,
-      )
-    }
-    const modifier = modNames.length > 0 ? d.modifiers[modNames[0]!] : undefined
-    const contexts = isRecord(modifier) ? modifier.contexts : undefined
-    if (isRecord(contexts)) {
-      for (const [ctxName, sources] of Object.entries(contexts)) {
-        if (isUnsafeKey(ctxName)) continue
+    if (Array.isArray(d.resolutionOrder)) {
+      const seenNames = new Set<string>()
+      for (const item of d.resolutionOrder) {
+        if (!isRecord(item)) {
+          throw new ThemeplyError('DTCG_PARSE', `resolver "${resolverName}" resolutionOrder item must be an object`)
+        }
+        if (typeof item.$ref === 'string') {
+          const target = resolvePointerInResolver(item.$ref, d, resolverName, new Set())
+          if (!isRecord(target)) {
+            throw new ThemeplyError('DTCG_PARSE', `resolver "${resolverName}" unresolved $ref "${item.$ref}"`)
+          }
+          const parts = item.$ref.slice(2).split('/')
+          if (parts[0] === 'sets' && Array.isArray(target.sources)) {
+            applySources(target.sources)
+          } else if (parts[0] === 'modifiers') {
+            applySources(pickContext(parts[1] ?? item.$ref, target))
+          }
+          continue
+        }
+        if (typeof item.name !== 'string' || (item.type !== 'set' && item.type !== 'modifier')) {
+          throw new ThemeplyError(
+            'DTCG_PARSE',
+            `resolver "${resolverName}" inline resolutionOrder entry must have string name and type "set" | "modifier"`,
+          )
+        }
+        if (seenNames.has(item.name)) {
+          throw new ThemeplyError('DTCG_PARSE', `resolver "${resolverName}" duplicate resolutionOrder name "${item.name}"`)
+        }
+        seenNames.add(item.name)
+        if (item.type === 'set') {
+          if (Array.isArray(item.sources)) applySources(item.sources)
+        } else {
+          applySources(pickContext(item.name, item))
+        }
+      }
+    } else {
+      for (const [setName, setDef] of Object.entries(setsRecord)) {
+        const sources = isRecord(setDef) ? setDef.sources : undefined
         if (!Array.isArray(sources)) {
           collector.push(
             'THEMEPLY_DTCG_BUNDLE_RESOLVER',
-            `resolver "${resolverName}" modifier context "${ctxName}" has a non-array "sources", skipped`,
+            `resolver "${resolverName}" set "${setName}" has no "sources" array, skipped (its tokens are dropped)`,
           )
           continue
         }
-        if (sources.length === 0) continue
-        let ctxDoc: DTCGDocument = {}
-        for (const src of sources) ctxDoc = deepMergeDocs(ctxDoc, resolveRefDoc(src, files, resolverName, collector))
-        Object.defineProperty(themeDocs, ctxName, {
-          value: ctxDoc,
-          writable: true,
-          enumerable: true,
-          configurable: true,
-        })
+        applySources(sources)
       }
+      for (const [modName, modDef] of Object.entries(modsRecord)) {
+        if (isUnsafeKey(modName) || !isRecord(modDef)) continue
+        applySources(pickContext(modName, modDef))
+      }
+    }
+    return { baseDoc, themeDocs: {} }
+  }
+
+  let baseDoc: DTCGDocument = {}
+  for (const [setName, setDef] of Object.entries(setsRecord)) {
+    const sources = isRecord(setDef) ? setDef.sources : undefined
+    if (!Array.isArray(sources)) {
+      collector.push(
+        'THEMEPLY_DTCG_BUNDLE_RESOLVER',
+        `resolver "${resolverName}" set "${setName}" has no "sources" array, skipped (its tokens are dropped)`,
+      )
+      continue
+    }
+    for (const src of sources) baseDoc = deepMergeDocs(baseDoc, resolveRefDoc(src, files, resolverName, collector))
+  }
+
+  const themeDocs: Record<string, DTCGDocument> = {}
+  const modNames = Object.keys(modsRecord)
+  if (modNames.length > 1) {
+    collector.push(
+      'THEMEPLY_DTCG_BUNDLE_RESOLVER',
+      `resolver "${resolverName}" has ${modNames.length} modifiers, only "${modNames[0]}" is used ` +
+        `(pass opts.inputs to resolve multi-modifier contexts)`,
+    )
+  }
+  const modifier = modNames.length > 0 ? modsRecord[modNames[0]!] : undefined
+  const contexts = isRecord(modifier) ? modifier.contexts : undefined
+  if (isRecord(contexts)) {
+    for (const [ctxName, sources] of Object.entries(contexts)) {
+      if (isUnsafeKey(ctxName)) continue
+      if (!Array.isArray(sources)) {
+        collector.push(
+          'THEMEPLY_DTCG_BUNDLE_RESOLVER',
+          `resolver "${resolverName}" modifier context "${ctxName}" has a non-array "sources", skipped`,
+        )
+        continue
+      }
+      if (sources.length === 0) continue
+      let ctxDoc: DTCGDocument = {}
+      for (const src of sources) ctxDoc = deepMergeDocs(ctxDoc, resolveRefDoc(src, files, resolverName, collector))
+      Object.defineProperty(themeDocs, ctxName, {
+        value: ctxDoc,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      })
     }
   }
 
@@ -844,7 +1066,7 @@ function resolveBundle(
     for (const [name, doc] of Object.entries(candidates)) {
       if (name !== resolverName) rest[name] = doc
     }
-    return resolveFromResolverDoc(resolver, resolverName, rest, collector)
+    return resolveFromResolverDoc(resolver, resolverName, rest, collector, opts.inputs)
   }
 
   if (opts.base !== undefined || opts.themes !== undefined) {
@@ -896,22 +1118,11 @@ export function fromDTCG(
   detectDtcgAliasCycles(baseEntries, idByDtcgId)
 
   const hasBaseAliases = baseEntries.some((e) => e.kind === 'alias')
-  let tokenById = new Map<string, Token>()
-  if (hasBaseAliases) {
-    let prevResolvable = 0
-    while (true) {
-      const resolvableEntries = baseEntries.filter((e) => {
-        if (e.kind === 'value') return true
-        const targetId = resolveAliasTargetId(e, idByDtcgId)
-        return targetId !== undefined && tokenById.has(targetId)
-      })
-      if (resolvableEntries.length === prevResolvable) break
-      prevResolvable = resolvableEntries.length
-      const partialBase = buildTree(resolvableEntries, tokenById, idByDtcgId, collector, false)
-      const defRound = defineThemeInternal({ base: partialBase as SysTreeInput }, baseTypeOverrides)
-      tokenById = flattenTokens(defRound)
-    }
-  }
+  const hasThemes = Object.getOwnPropertyNames(themeDocs).length > 0
+  const tokenById =
+    hasBaseAliases || hasThemes
+      ? buildTopologicalBaseTokens(baseEntries, idByDtcgId, baseTypeOverrides)
+      : new Map<string, Token>()
 
   const fullBase = buildTree(baseEntries, hasBaseAliases ? tokenById : null, idByDtcgId, collector, true)
 
@@ -945,11 +1156,6 @@ export function fromDTCG(
     }
 
     detectDtcgAliasCycles(tEntries, themeDtcgIdMap, baseById)
-
-    const hasThemeAliases = tEntries.some((e) => e.kind === 'alias')
-    if (hasThemeAliases && tokenById.size === 0 && baseEntries.length > 0) {
-      tokenById = flattenTokens(defineThemeInternal({ base: fullBase as SysTreeInput }, baseTypeOverrides))
-    }
 
     // Resolve intra-theme aliases (including theme-local helpers) iteratively before filtering to kept base paths
     const resolvedThemeById = new Map<string, Token | string | number | TextStyleValue>()

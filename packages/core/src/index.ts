@@ -12,6 +12,9 @@
 
 // ── Authoring ──
 export { defineTokens, defineTheme, themeNames } from './define'
+export { extendTheme } from './extend'
+export { defineContract, validateThemeContract, createContractValidatorExtension } from './contract'
+export { defineAxesTheme, resolveAxesTheme, serializeAxesCss } from './axes'
 
 // ── Resolver ──
 export { resolveTheme } from './resolve'
@@ -21,6 +24,7 @@ export { serializeThemeCss } from './serialize'
 
 // ── Runtime applier ──
 export { applyTheme, clearTheme, createStyleApplier, themeVars } from './apply'
+export { createSheetApplier } from './sheet-applier'
 
 // ── Tenant patch (multi-tenant, P6.1 / P0.3) ──
 export {
@@ -78,6 +82,26 @@ export type { NamingOptions } from './naming'
 export type { AliasesOption, AliasRule } from './aliases/legacy-v0'
 export type { SerializeCssOptions } from './serialize'
 export type { ElementLike, StyleApplier } from './apply'
+export type { ConstructableSheetLike, SheetApplier, SheetApplierOptions, SheetTargetLike } from './sheet-applier'
+export type { ExtendThemeExtension } from './extend'
+export type {
+  ContractContrastPairSpec,
+  ContractTokenRule,
+  StandardSchemaV1,
+  ThemeContract,
+  ThemeContractSpec,
+} from './contract'
+export type {
+  AxesThemeConfig,
+  AxesThemeDefinition,
+  AxisBinding,
+  CompoundVariant,
+  ResolvedAxesTheme,
+  ResolvedAxisContext,
+  ResolvedCompoundVariant,
+  SerializeAxesCssOptions,
+  ThemeAxisConfig,
+} from './axes'
 export type {
   ApplyPatchOptions,
   ApplyPatchResult,

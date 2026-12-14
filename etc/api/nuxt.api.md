@@ -18,7 +18,7 @@ export { type ModuleOptions } from './module.mjs'
 
 ```dts
 import * as _nuxt_schema from '@nuxt/schema';
-import { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler';
+import { ResolveOptions, SerializeCssOptions, CompilerExtension } from '@themeply/core/compiler';
 
 /**
  * Public module options for `@themeply/nuxt` (`configKey: 'themeply'`).
@@ -46,6 +46,8 @@ interface ModuleOptions {
     resolve?: ResolveOptions | undefined;
     /** CSS serializer options forwarded to `compileTheme`. */
     serialize?: SerializeCssOptions | undefined;
+    /** Compiler extensions forwarded to `compileTheme`. */
+    extensions?: readonly CompilerExtension[] | undefined;
 }
 
 declare const _default: _nuxt_schema.NuxtModule<ModuleOptions, ModuleOptions, false>;

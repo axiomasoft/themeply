@@ -10,7 +10,8 @@
  * переживает между тестами файла, дефолтный ключ писал бы одну тему поверх другой.
  */
 import { createApp, defineComponent, h, onMounted } from 'vue'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { createCookieStorage, parseClientHintColorScheme, parseThemeFromCookieHeader } from './cookie-storage'
 import { createThemeState } from './state'
 import { themeplyPlugin } from './plugin'
 import { useTheme } from './use-theme'
@@ -135,5 +136,72 @@ describe('createThemeState — с matchMedia-шимом (P-D49 живое сле
     expect(state.theme.value).toBe('dark')
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     state.dispose()
+  })
+
+  test('scoped withoutTransition only locks target container, supports view-transition & pageshow bfcache sync', async () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const state = createThemeState({
+      themes: ['light', 'dark'],
+      storageKey: null,
+      target: () => container,
+    })
+    state.init()
+    state.set('dark')
+
+    expect(container.hasAttribute('data-themeply-switching')).toBe(true)
+    expect(document.documentElement.hasAttribute('data-themeply-switching')).toBe(false)
+    await new Promise((r) => setTimeout(r, 130))
+    expect(container.hasAttribute('data-themeply-switching')).toBe(false)
+    state.dispose()
+
+    // View Transitions API hook
+    const startViewTransition = vi.fn((cb: () => void) => {
+      cb()
+      return {}
+    })
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: startViewTransition,
+    })
+    try {
+      let storedTheme: string | null = null
+      const vtState = createThemeState({
+        themes: ['light', 'dark'],
+        storageKey: 'vt-key',
+        transition: 'view-transition',
+        target: () => container,
+        storage: () => ({
+          getItem: (key) => (key === 'vt-key' ? storedTheme : null),
+          setItem: (key, value) => {
+            if (key === 'vt-key') storedTheme = value
+          },
+        }),
+      })
+      vtState.init()
+      expect(startViewTransition).toHaveBeenCalled()
+      storedTheme = 'dark'
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+      expect(vtState.theme.value).toBe('dark')
+      vtState.dispose()
+    } finally {
+      Reflect.deleteProperty(document, 'startViewTransition')
+      container.remove()
+    }
+  })
+
+  test('cookie storage, Cookie header parser, and Sec-CH-Prefers-Color-Scheme parser', () => {
+    const cookieStore = createCookieStorage({ path: '/', sameSite: 'Lax' })
+    cookieStore.setItem('themeply-theme', 'midnight')
+    expect(cookieStore.getItem('themeply-theme')).toBe('midnight')
+    expect(parseThemeFromCookieHeader('foo=1; themeply-theme=midnight%20blue; bar=2', 'themeply-theme')).toBe(
+      'midnight blue',
+    )
+    expect(parseThemeFromCookieHeader(undefined, 'themeply-theme')).toBeNull()
+    expect(parseClientHintColorScheme('"dark"')).toBe('dark')
+    expect(parseClientHintColorScheme('dark')).toBe('dark')
+    expect(parseClientHintColorScheme('LIGHT')).toBe('light')
+    expect(parseClientHintColorScheme('unknown')).toBeUndefined()
   })
 })

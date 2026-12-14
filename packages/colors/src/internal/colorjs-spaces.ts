@@ -12,6 +12,7 @@ import {
   parse,
   ProPhoto,
   REC_2020,
+  serialize,
   sRGB,
   sRGB_Linear,
   to,
@@ -205,4 +206,99 @@ export function flattenAlphaToSrgb(
     fgOpaque: { space: 'srgb', coords: fgCoords, alpha: 1 },
     bgOpaque: { space: 'srgb', coords: bgCoords, alpha: 1 },
   }
+}
+
+export interface OklchCoords {
+  readonly l: number
+  readonly c: number
+  readonly h: number | null
+  readonly alpha: number
+}
+
+/** Parses any CSS Color 4 string to OKLCH coordinates `{ l, c, h, alpha }` via `colorjs.io/fn`. */
+export function colorToOklch(raw: string): OklchCoords {
+  ensureColorSpaces()
+  const parsed = parse(raw)
+  const asOklch = to(parsed, 'oklch')
+  const [lRaw, cRaw, hRaw] = asOklch.coords
+  const alphaRaw = asOklch.alpha ?? 1
+  return {
+    l: typeof lRaw === 'number' && Number.isFinite(lRaw) ? lRaw : 0,
+    c: typeof cRaw === 'number' && Number.isFinite(cRaw) ? Math.max(0, cRaw) : 0,
+    h: typeof hRaw === 'number' && Number.isFinite(hRaw) ? hRaw : null,
+    alpha: Number.isFinite(alphaRaw) ? clampUnit(alphaRaw) : 1,
+  }
+}
+
+/** Converts OKLCH coordinates (gamut-mapped to sRGB) into `#rrggbb` or `#rrggbbaa`. */
+export function oklchToHex(l: number, c: number, h: number | null, alpha = 1): string {
+  ensureColorSpaces()
+  const hue = h === null || !Number.isFinite(h) ? 0 : h
+  const mapped = toGamut(
+    { space: OKLCH, coords: [clampUnit(l), Math.max(0, c), hue], alpha: clampUnit(alpha) },
+    { space: 'srgb' },
+  )
+  const srgbColor = to(mapped, 'srgb')
+  return serialize(srgbColor, { format: 'hex', collapse: false })
+}
+
+/** Strictly parses any CSS Color 4 color string and returns hex (`#rrggbb` or `#rrggbbaa`), throwing on invalid/non-literal inputs. */
+export function colorToHexStrict(raw: string): string {
+  ensureColorSpaces()
+  const parsed = parse(raw)
+  const mapped = inGamut(parsed, 'srgb') ? parsed : toGamut(parsed, { space: 'srgb' })
+  const srgbColor = to(mapped, 'srgb')
+  return serialize(srgbColor, { format: 'hex', collapse: false })
+}
+
+/** Fail-safe hex conversion returning unparseable inputs unchanged. */
+export function colorToHex(raw: string): string {
+  try {
+    return colorToHexStrict(raw)
+  } catch {
+    return raw
+  }
+}
+
+/** Maps OKLCH coordinates into `'srgb'` or `'p3'` gamut and returns resulting OKLCH `{ l, c, h }`. */
+export function mapOklchToGamut(
+  raw: { readonly l: number; readonly c: number; readonly h: number },
+  dest: 'srgb' | 'p3',
+): { readonly l: number; readonly c: number; readonly h: number } {
+  ensureColorSpaces()
+  const color = { space: OKLCH, coords: [raw.l, Math.max(0, raw.c), raw.h] as [number, number, number], alpha: 1 }
+  const mapped = inGamut(color, dest) ? color : toGamut(color, { space: dest })
+  const back = to(mapped, 'oklch')
+  const [lRaw, cRaw, hRaw] = back.coords
+  return {
+    l: typeof lRaw === 'number' && Number.isFinite(lRaw) ? lRaw : 0,
+    c: typeof cRaw === 'number' && Number.isFinite(cRaw) ? Math.max(0, cRaw) : 0,
+    h: typeof hRaw === 'number' && Number.isFinite(hRaw) ? hRaw : 0,
+  }
+}
+
+/** Checks whether a CSS color string lies within `'srgb'` or `'p3'` gamut within epsilon `1e-6`. */
+export function isCssColorInGamut(css: string, dest: 'srgb' | 'p3', epsilon = 1e-6): boolean {
+  ensureColorSpaces()
+  try {
+    const parsed = parse(css)
+    const converted = to(parsed, dest)
+    const [r, g, b] = converted.coords
+    if (typeof r !== 'number' || typeof g !== 'number' || typeof b !== 'number') return false
+    return (
+      r >= -epsilon && r <= 1 + epsilon &&
+      g >= -epsilon && g <= 1 + epsilon &&
+      b >= -epsilon && b <= 1 + epsilon
+    )
+  } catch {
+    return false
+  }
+}
+
+/** Converts any CSS Color 4 string to OKLab `[L, a, b]`. */
+export function colorToOklab(raw: string): [number, number, number] {
+  ensureColorSpaces()
+  const parsed = parse(raw)
+  const lab = to(parsed, 'oklab')
+  return [lab.coords[0] ?? 0, lab.coords[1] ?? 0, lab.coords[2] ?? 0]
 }

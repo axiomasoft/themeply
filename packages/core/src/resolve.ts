@@ -334,10 +334,11 @@ export function resolveDocument<TTheme extends string = string>(
   function directTargetOf(
     token: IrToken,
     scopeNodes: ReadonlyMap<string, IrToken>,
+    allowedTargetIds: ReadonlySet<string> = emittedBaseIds,
   ): { target: IrToken; targetValue: ResolvedLeafValue } | undefined {
     if (refLayer === 'inline' || token.value.kind !== 'alias') return undefined
     const targetId = canonicalId(token.value.ref)
-    if (!emittedBaseIds.has(targetId)) return undefined
+    if (!allowedTargetIds.has(targetId)) return undefined
     const target = scopeNodes.get(targetId)
     if (!target) return undefined
     const targetValue = resolveIrChain(target, scopeNodes).finalValue
@@ -388,15 +389,59 @@ export function resolveDocument<TTheme extends string = string>(
       emitThemeTokens.set(overlayTok.id, { token: overlayTok, finalValue: overlayFinal })
     }
 
+    const emittedThemeIds = new Set<string>(emittedBaseIds)
+    for (const id of emitThemeTokens.keys()) emittedThemeIds.add(id)
+
     const list: ResolvedToken[] = []
     const sortedThemeEntries = [...emitThemeTokens.values()].sort((a, b) =>
       compareCanonicalId(a.token.id, b.token.id),
     )
     for (const { token, finalValue } of sortedThemeEntries) {
-      materialize(token.id, token.path, token.type, finalValue, undefined, undefined, list, false)
+      const direct = directTargetOf(token, overlayNodes, emittedThemeIds)
+      materialize(token.id, token.path, token.type, finalValue, direct?.target, direct?.targetValue, list, false)
     }
     defineOwnProp(themesOut, themeName, Object.freeze(list))
   }
+
+  const depBuckets = new Map<CssVarName, Set<CssVarName>>()
+  const addDependentEdge = (targetVar: CssVarName, depVar: CssVarName): void => {
+    if (targetVar === depVar) return
+    let bucket = depBuckets.get(targetVar)
+    if (bucket === undefined) {
+      bucket = new Set<CssVarName>()
+      depBuckets.set(targetVar, bucket)
+    }
+    bucket.add(depVar)
+  }
+
+  for (const id of analysis.base.order) {
+    if (!emittedBaseIds.has(id)) continue
+    const token = baseNodes.get(id)
+    if (!token || token.value.kind !== 'alias') continue
+    const { chain, finalValue } = resolveIrChain(token, baseNodes)
+    const target = chain.find((node) => emittedBaseIds.has(node.id))
+    if (!target) continue
+    if (typeof finalValue === 'object' && finalValue !== null) {
+      const names = formatTextVarNames(token.path, opts)
+      const targetNames = formatTextVarNames(target.path, opts)
+      addDependentEdge(targetNames.size, names.size)
+      if (finalValue.lineHeight !== undefined) {
+        const targetFinal = resolveIrChain(target, baseNodes).finalValue
+        if (typeof targetFinal === 'object' && targetFinal !== null && targetFinal.lineHeight !== undefined) {
+          addDependentEdge(targetNames.lineHeight, names.lineHeight)
+        }
+      }
+    } else {
+      addDependentEdge(formatVarName(target.path, opts), formatVarName(token.path, opts))
+    }
+  }
+
+  const dependentsOut: Record<string, readonly CssVarName[]> = {}
+  for (const targetVar of [...depBuckets.keys()].sort(compareCodeUnit)) {
+    const sortedDeps = [...depBuckets.get(targetVar)!].sort(compareCodeUnit)
+    defineOwnProp(dependentsOut, targetVar, Object.freeze(sortedDeps))
+  }
+  Object.freeze(dependentsOut)
 
   if (aliasRule) {
     for (const token of sysTokens) {
@@ -424,6 +469,7 @@ export function resolveDocument<TTheme extends string = string>(
     breakpoints: Object.freeze(breakpoints),
     vars: Object.freeze(vars),
     schemes,
+    dependents: dependentsOut as Readonly<Record<CssVarName, readonly CssVarName[]>>,
   }) as ResolvedTheme<TTheme>
 }
 

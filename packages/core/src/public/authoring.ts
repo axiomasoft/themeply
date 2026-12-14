@@ -6,6 +6,24 @@
  */
 export { defineTokens, defineTheme, themeNames } from '../define'
 export type { ThemeConfig } from '../define'
+export { extendTheme } from '../extend'
+export type { ExtendThemeExtension } from '../extend'
+export { defineContract } from '../contract'
+export type {
+  ContractContrastPairSpec,
+  ContractTokenRule,
+  StandardSchemaV1,
+  ThemeContract,
+  ThemeContractSpec,
+} from '../contract'
+export { defineAxesTheme } from '../axes'
+export type {
+  AxesThemeConfig,
+  AxesThemeDefinition,
+  AxisBinding,
+  CompoundVariant,
+  ThemeAxisConfig,
+} from '../axes'
 export { isToken } from '../types'
 export type {
   AutoComplete,

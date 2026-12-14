@@ -4,6 +4,11 @@ export interface ToNaiveOptions {
   /** Theme key in `resolved.themes` to overlay onto the base; omitted selects base (`:root`). */
   theme?: string | undefined
   /**
+   * Optional live variable overrides (e.g. from `composeTenantTheme` or `applyThemePatch`)
+   * layered on top of the selected theme.
+   */
+  vars?: Readonly<Record<string, string>> | undefined
+  /**
    * Light/dark branch selector for appearance-aware ink and state derivation.
    * Defaults to `resolved.schemes[opts.theme ?? 'base']`, falling back to `'light'`.
    */

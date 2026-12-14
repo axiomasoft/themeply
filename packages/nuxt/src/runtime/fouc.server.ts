@@ -21,6 +21,8 @@ export default defineNuxtPlugin({
             attribute: cfg.attribute,
             default: cfg.default,
             themes: cfg.themes,
+            ...(cfg.darkTheme !== undefined ? { darkTheme: cfg.darkTheme } : {}),
+            ...(cfg.lightTheme !== undefined ? { lightTheme: cfg.lightTheme } : {}),
           }),
           tagPosition: 'head',
           tagPriority: 'critical',

@@ -1,5 +1,6 @@
 import { themeInitScript } from '@themeply/core/anti-fouc'
 import { diagnosticFromUnknown, formatDiagnostics } from '@themeply/core/compiler'
+import { resolve as resolveFromRoot } from 'node:path'
 import { normalizePath, type HtmlTagDescriptor, type Plugin, type ResolvedConfig } from 'vite'
 import { createDeliveryController, resolveCssImportPath } from './controller'
 import type { ThemeplyViteOptions, ViteFoucOptions } from './types'
@@ -21,6 +22,7 @@ export function themeply(options: ThemeplyViteOptions): Plugin {
 
   const V_ID = options.virtualId ?? 'virtual:themeply.css'
   const RESOLVED = `\0${V_ID}`
+  let pluginRoot = process.cwd()
   const controller = createDeliveryController(options, V_ID)
 
   return {
@@ -34,6 +36,7 @@ export function themeply(options: ThemeplyViteOptions): Plugin {
     },
 
     configResolved(config: ResolvedConfig) {
+      pluginRoot = config.root
       controller.configure(config.root)
     },
 
@@ -44,6 +47,11 @@ export function themeply(options: ThemeplyViteOptions): Plugin {
     },
 
     async buildStart() {
+      if (typeof this.addWatchFile === 'function' && options.tokensFiles) {
+        for (const file of options.tokensFiles) {
+          this.addWatchFile(resolveFromRoot(pluginRoot, file))
+        }
+      }
       try {
         await controller.deliverNow()
       } catch (err) {
@@ -86,7 +94,35 @@ export function themeply(options: ThemeplyViteOptions): Plugin {
 
     transformIndexHtml() {
       if (!options.injectFouc) return undefined
-      const foucOpts: ViteFoucOptions = options.injectFouc === true ? {} : options.injectFouc
+      const rawFouc: ViteFoucOptions = options.injectFouc === true ? {} : options.injectFouc
+      const resolved = controller.getLastGood()?.resolved
+      const themeNamesList = resolved
+        ? Object.keys(resolved.themes)
+        : typeof options.theme !== 'function'
+          ? Object.keys(options.theme.themes)
+          : []
+      const schemes = resolved
+        ? resolved.schemes
+        : typeof options.theme !== 'function'
+          ? options.theme.schemes
+          : {}
+      const derivedDark = Object.entries(schemes).find(([k, v]) => k !== 'base' && v === 'dark')?.[0]
+      const derivedLight =
+        schemes.base === 'light'
+          ? 'light'
+          : Object.entries(schemes).find(([k, v]) => k !== 'base' && v === 'light')?.[0]
+      const derivedThemes =
+        themeNamesList.length > 0
+          ? [...new Set([derivedLight ?? 'light', ...themeNamesList])]
+          : undefined
+
+      const foucOpts: ViteFoucOptions = {
+        ...rawFouc,
+        attribute: rawFouc.attribute ?? options.serialize?.themeAttribute,
+        ...(rawFouc.themes === undefined && derivedThemes !== undefined ? { themes: derivedThemes } : {}),
+        ...(rawFouc.darkTheme === undefined && derivedDark !== undefined ? { darkTheme: derivedDark } : {}),
+        ...(rawFouc.lightTheme === undefined && derivedLight !== undefined ? { lightTheme: derivedLight } : {}),
+      }
       const tag: HtmlTagDescriptor = {
         tag: 'script',
         ...(foucOpts.nonce !== undefined ? { attrs: { nonce: foucOpts.nonce } } : {}),

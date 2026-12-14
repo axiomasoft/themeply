@@ -9,7 +9,10 @@ test('публичная поверхность заморожена (ранта
       "SYSTEM_PREFERENCE",
       "THEME_INJECTION_KEY",
       "ThemeplyVueError",
+      "createCookieStorage",
       "createThemeState",
+      "parseClientHintColorScheme",
+      "parseThemeFromCookieHeader",
       "themeplyPlugin",
       "useTheme",
     ]
@@ -40,6 +43,7 @@ const useThemeOptionsFrozen: Exact<
   | 'attribute'
   | 'system'
   | 'disableTransition'
+  | 'transition'
   | 'runtimeVars'
   | 'target'
   | 'storage'

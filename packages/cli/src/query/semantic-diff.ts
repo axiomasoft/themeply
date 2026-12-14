@@ -276,7 +276,7 @@ function detectRenameCandidates(
           safety: 'unknown',
           path: oldToken.path,
           before: pathLabel(oldToken.path),
-          after: pathLabel(candidate.path),
+          after: candidate.path,
           evidence: [
             { kind: 'rename-heuristic', detail: 'Removed and added base tokens share identical type/value/metadata' },
             ...(candidates.length > 1 ? [{ kind: 'ambiguous', detail: 'Multiple added tokens match the same signature' }] : []),
@@ -386,13 +386,19 @@ export function migrationHintsFromChanges(changes: readonly SemanticChange[]): M
   const hints: MigrationHint[] = []
   for (const change of changes) {
     if (change.class === 'token.renamed.candidate') {
+      const afterSegments = Array.isArray(change.after)
+        ? (change.after as readonly string[])
+        : typeof change.after === 'string'
+          ? change.after.split('.')
+          : undefined
+      const afterDisplay = afterSegments ? pathLabel(afterSegments) : String(change.after)
       hints.push({
         confidence: change.confidence,
         action: 'replace-reference',
-        message: `Review rename ${String(change.before)} → ${String(change.after)} (dry-run; update references manually)`,
+        message: `Review rename ${String(change.before)} → ${afterDisplay} (dry-run; update references manually)`,
         evidence: change.evidence,
         ...(change.path !== undefined ? { fromPath: change.path } : {}),
-        ...(typeof change.after === 'string' ? { toPath: change.after.split('.') } : {}),
+        ...(afterSegments !== undefined ? { toPath: [...afterSegments] } : {}),
       })
     } else if (change.class === 'token.removed') {
       hints.push({

@@ -8,6 +8,12 @@ export * from './global-extensions'
 export { THEME_INJECTION_KEY, themeplyPlugin } from './plugin'
 export { createThemeState } from './state'
 export { useTheme } from './use-theme'
+export {
+  createCookieStorage,
+  parseClientHintColorScheme,
+  parseThemeFromCookieHeader,
+} from './cookie-storage'
+export type { CookieStorageOptions } from './cookie-storage'
 export type {
   MediaQueryLike,
   StorageLike,

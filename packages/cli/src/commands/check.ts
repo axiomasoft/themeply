@@ -6,10 +6,14 @@ import {
   ThemeplyError,
   aggregateDiagnostics,
   applyThemePatch,
+  composeTenantTheme,
   diagnosticFromThemeplyError,
   diagnosticFromUnknown,
   formatDiagnostics,
   type Diagnostic,
+  type TenantPatchPolicyOptions,
+  type TenantThemePatch,
+  type TenantTrustLevel,
   type TokenTreeInput,
 } from '@themeply/core'
 import { compileTheme } from '@themeply/core/compiler'
@@ -25,9 +29,11 @@ import {
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import { loadThemeConfig } from '../load-theme'
 import { scanSources } from '../checks/scan'
+import { extractCssAstFacts } from '../checks/css-ast'
 import { checkCoverage } from '../checks/coverage'
 import { checkContrastPairs } from '../checks/contrast'
 import { checkHardcode } from '../checks/hardcode'
+import { checkNoPrimitiveInComponents, checkSysNoLiterals } from '../checks/architecture'
 import { findingsToDiagnostics } from '../checks/diagnostics'
 import type { Finding } from '../checks/types'
 import type { CliOutputFormat } from '../query/types'
@@ -54,6 +60,10 @@ export interface CheckOptions {
   allowPx?: readonly number[] | undefined
   coverageIgnorePrefixes?: readonly string[] | undefined
   tenant?: string | undefined
+  policy?: TenantTrustLevel | TenantPatchPolicyOptions | undefined
+  strictFallbacks?: boolean | undefined
+  sysNoLiteral?: boolean | undefined
+  noPrimitiveInComponents?: boolean | undefined
 }
 
 const DEFAULT_SRC_PATTERNS: readonly string[] = ['**/*.css', '**/*.vue']
@@ -72,6 +82,61 @@ function tenantFailure(finding: Finding, diagnostic: Diagnostic): CheckResult {
   return { findings: [finding], diagnostics: [diagnostic], ok: false }
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function isMultiThemeTenantPatch(patch: unknown, baseGroupNames: ReadonlySet<string>): patch is TenantThemePatch {
+  if (!isPlainObject(patch)) return false
+  if (baseGroupNames.has('base') || baseGroupNames.has('themes')) return false
+  const keys = Object.getOwnPropertyNames(patch)
+  if (keys.length === 0) return false
+  if (!keys.every((k) => k === 'base' || k === 'themes')) return false
+  if (Object.hasOwn(patch, 'base') && patch.base !== undefined && !isPlainObject(patch.base)) return false
+  if (Object.hasOwn(patch, 'themes') && patch.themes !== undefined && !isPlainObject(patch.themes)) return false
+  return true
+}
+
+function collectContrastFindings(
+  scopeLabel: string | undefined,
+  wcagReports: ReturnType<typeof checkThemeContrast>['wcagReports'],
+  reports: ReturnType<typeof checkThemeContrast>['reports'],
+  findings: Finding[],
+): void {
+  const prefix = scopeLabel ? `[${scopeLabel}] ` : ''
+  for (const report of wcagReports) {
+    if (report.result.status === 'indeterminate') {
+      const isHardFailure = report.result.reason === 'unparseable' || report.result.reason === 'alpha_needs_base'
+      findings.push({
+        level: isHardFailure ? 'error' : 'warning',
+        rule: 'contrast',
+        code: isHardFailure ? 'THEMEPLY_CONTRAST_BAD_COLOR' : 'THEMEPLY_CONTRAST_WCAG_INDETERMINATE',
+        message: `${prefix}WCAG indeterminate (${report.result.reason}) for ${report.pair.label}: ${report.result.message}`,
+      })
+      continue
+    }
+    if (!report.result.pass) {
+      findings.push({
+        level: 'error',
+        rule: 'contrast',
+        code: 'THEMEPLY_CONTRAST_WCAG_AA',
+        message: `${prefix}WCAG 2.2 AA ${report.result.ratio.toFixed(2)}:1 < ${report.result.threshold}:1 for ${report.pair.label}`,
+      })
+    }
+  }
+  for (const report of reports) {
+    if (!Number.isFinite(report.lc)) continue
+    if (!report.pass) {
+      findings.push({
+        level: 'warning',
+        rule: 'contrast',
+        code: 'THEMEPLY_CONTRAST_APCA_ADVISORY',
+        message: `${prefix}APCA advisory |Lc| ${Math.abs(report.lc).toFixed(1)} < ${report.required} for ${report.pair.label}`,
+      })
+    }
+  }
+}
+
 async function runTenantCheck(opts: CheckOptions): Promise<CheckResult> {
   const theme = await loadThemeConfig(resolve(opts.cwd, opts.config))
   const { resolved: base } = compileTheme(theme, {
@@ -79,7 +144,7 @@ async function runTenantCheck(opts: CheckOptions): Promise<CheckResult> {
   })
 
   const patchPath = resolve(opts.cwd, opts.tenant!)
-  let patch: TokenTreeInput
+  let patch: unknown
   try {
     const info = await stat(patchPath)
     if (info.size > MAX_TENANT_PATCH_BYTES) {
@@ -102,7 +167,7 @@ async function runTenantCheck(opts: CheckOptions): Promise<CheckResult> {
       )
     }
     const raw = await readFile(patchPath, 'utf8')
-    patch = JSON.parse(raw) as TokenTreeInput
+    patch = JSON.parse(raw)
   } catch (error) {
     const diagnostic = aggregateDiagnostics([
       {
@@ -123,9 +188,43 @@ async function runTenantCheck(opts: CheckOptions): Promise<CheckResult> {
     )
   }
 
+  const baseGroups = new Set(base.tokens.map((t) => t.path[0]).filter((g): g is string => g !== undefined))
+  const findings: Finding[] = []
+
+  if (isMultiThemeTenantPatch(patch, baseGroups)) {
+    let composed: ReturnType<typeof composeTenantTheme>
+    try {
+      composed = composeTenantTheme(base, patch, opts.policy !== undefined ? { policy: opts.policy } : undefined)
+    } catch (error) {
+      const diagnostic =
+        error instanceof ThemeplyError
+          ? diagnosticFromThemeplyError(error, { provenance: { stage: 'tenant', producer: 'composeTenantTheme' } })
+          : diagnosticFromUnknown(error, { provenance: { stage: 'tenant', producer: 'composeTenantTheme' } })
+      return tenantFailure(
+        {
+          level: 'error',
+          rule: 'contrast',
+          code: diagnostic.code,
+          message: `tenant patch validation failed: ${diagnostic.message}`,
+        },
+        diagnostic,
+      )
+    }
+
+    const baseResult = checkThemeContrast(composed.base, { prefix: opts.prefix })
+    collectContrastFindings(undefined, baseResult.wcagReports, baseResult.reports, findings)
+    let allPass = baseResult.pass
+    for (const [themeName, themeVarsMap] of Object.entries(composed.resolvedThemes)) {
+      const themeResult = checkThemeContrast(themeVarsMap, { prefix: opts.prefix })
+      collectContrastFindings(themeName, themeResult.wcagReports, themeResult.reports, findings)
+      if (!themeResult.pass) allPass = false
+    }
+    return { findings, diagnostics: findingsToDiagnostics(findings), ok: allPass }
+  }
+
   let vars: Readonly<Record<string, string>>
   try {
-    ;({ vars } = applyThemePatch(base, patch))
+    ;({ vars } = applyThemePatch(base, patch as TokenTreeInput, opts.policy !== undefined ? { policy: opts.policy } : undefined))
   } catch (error) {
     const diagnostic =
       error instanceof ThemeplyError
@@ -144,38 +243,7 @@ async function runTenantCheck(opts: CheckOptions): Promise<CheckResult> {
 
   const lookup: Record<string, string> = { ...base.vars, ...vars }
   const { pass, wcagReports, reports } = checkThemeContrast(lookup, { prefix: opts.prefix })
-  const findings: Finding[] = []
-  for (const report of wcagReports) {
-    if (report.result.status === 'indeterminate') {
-      const isHardFailure = report.result.reason === 'unparseable' || report.result.reason === 'alpha_needs_base'
-      findings.push({
-        level: isHardFailure ? 'error' : 'warning',
-        rule: 'contrast',
-        code: isHardFailure ? 'THEMEPLY_CONTRAST_BAD_COLOR' : 'THEMEPLY_CONTRAST_WCAG_INDETERMINATE',
-        message: `WCAG indeterminate (${report.result.reason}) for ${report.pair.label}: ${report.result.message}`,
-      })
-      continue
-    }
-    if (!report.result.pass) {
-      findings.push({
-        level: 'error',
-        rule: 'contrast',
-        code: 'THEMEPLY_CONTRAST_WCAG_AA',
-        message: `WCAG 2.2 AA ${report.result.ratio.toFixed(2)}:1 < ${report.result.threshold}:1 for ${report.pair.label}`,
-      })
-    }
-  }
-  for (const report of reports) {
-    if (!Number.isFinite(report.lc)) continue
-    if (!report.pass) {
-      findings.push({
-        level: 'warning',
-        rule: 'contrast',
-        code: 'THEMEPLY_CONTRAST_APCA_ADVISORY',
-        message: `APCA advisory |Lc| ${Math.abs(report.lc).toFixed(1)} < ${report.required} for ${report.pair.label}`,
-      })
-    }
-  }
+  collectContrastFindings(undefined, wcagReports, reports, findings)
   return { findings, diagnostics: findingsToDiagnostics(findings), ok: pass }
 }
 
@@ -183,7 +251,7 @@ export async function runCheck(opts: CheckOptions): Promise<CheckResult> {
   if (opts.tenant !== undefined) return runTenantCheck(opts)
 
   const theme = await loadThemeConfig(resolve(opts.cwd, opts.config))
-  const { resolved } = compileTheme(theme, {
+  const { document, resolved } = compileTheme(theme, {
     resolve: { prefix: opts.prefix },
   })
   const { resolved: resolvedInline } = compileTheme(theme, {
@@ -192,19 +260,26 @@ export async function runCheck(opts: CheckOptions): Promise<CheckResult> {
 
   const scanned = await scanSources(opts.cwd, opts.src ?? DEFAULT_SRC_PATTERNS, scanIgnorePatterns(opts))
   const sources = scanned.filter((source) => !GENERATED_BANNER_RE.test(source.content))
+  const facts = extractCssAstFacts(sources)
 
   const findings: Finding[] = []
   if (sources.length === 0) {
     findings.push({ level: 'warning', rule: 'token-coverage', message: 'no sources scanned' })
   }
   if (opts.coverage ?? true) {
-    findings.push(...checkCoverage(resolved, sources, { ignorePrefixes: opts.coverageIgnorePrefixes }))
+    findings.push(...checkCoverage(resolved, sources, { ignorePrefixes: opts.coverageIgnorePrefixes, facts }))
   }
   if (opts.contrast ?? true) {
     findings.push(...checkContrastPairs(resolvedInline, opts.prefix))
   }
   if (opts.hardcode ?? true) {
-    findings.push(...checkHardcode(sources, { allowPx: opts.allowPx }))
+    findings.push(...checkHardcode(sources, { allowPx: opts.allowPx, facts, strictFallbacks: opts.strictFallbacks }))
+  }
+  if (opts.sysNoLiteral) {
+    findings.push(...checkSysNoLiterals(document))
+  }
+  if (opts.noPrimitiveInComponents) {
+    findings.push(...checkNoPrimitiveInComponents(document, resolved, facts))
   }
 
   return {
@@ -305,6 +380,33 @@ export const checkCommand = defineCommand({
       type: 'string',
       description: 'Path to a tenant patch JSON file (fail-closed contrast publication gate)',
     },
+    policy: {
+      type: 'string',
+      description: 'Tenant trust level for --tenant: branding (default), extended, or trusted',
+    },
+    'allow-paths': {
+      type: 'string',
+      description: 'Comma-separated dot-paths allowed under --tenant policy',
+    },
+    'deny-paths': {
+      type: 'string',
+      description: 'Comma-separated dot-paths denied under --tenant policy',
+    },
+    'strict-fallbacks': {
+      type: 'boolean',
+      description: 'Flag hardcoded literals inside var(--x, <fallback>) as warnings',
+      default: false,
+    },
+    'sys-no-literal': {
+      type: 'boolean',
+      description: 'Warn when sys tokens use raw literals instead of palette/ref aliases',
+      default: false,
+    },
+    'no-primitive-in-components': {
+      type: 'boolean',
+      description: 'Warn when component CSS references primitive palette variables directly',
+      default: false,
+    },
     format: {
       type: 'string',
       description: 'Output format: pretty, json, or github',
@@ -315,6 +417,21 @@ export const checkCommand = defineCommand({
     let format: CliOutputFormat = 'pretty'
     try {
       format = parseOutputFormatFlag(args.format)
+      const trust = args.policy as TenantTrustLevel | undefined
+      const allowPaths = args['allow-paths']
+        ? args['allow-paths'].split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined
+      const denyPaths = args['deny-paths']
+        ? args['deny-paths'].split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined
+      const policy: TenantTrustLevel | TenantPatchPolicyOptions | undefined =
+        allowPaths || denyPaths
+          ? {
+              ...(trust !== undefined ? { trust } : {}),
+              ...(allowPaths ? { allowPaths } : {}),
+              ...(denyPaths ? { denyPaths } : {}),
+            }
+          : trust
       const result = await runCheck({
         cwd: process.cwd(),
         config: args.config,
@@ -331,6 +448,10 @@ export const checkCommand = defineCommand({
           ? args['coverage-ignore'].split(',').map((s) => s.trim())
           : undefined,
         tenant: args.tenant,
+        policy,
+        strictFallbacks: args['strict-fallbacks'],
+        sysNoLiteral: args['sys-no-literal'],
+        noPrimitiveInComponents: args['no-primitive-in-components'],
       })
 
       reportFindings(result, format)

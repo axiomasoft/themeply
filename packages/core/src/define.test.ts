@@ -164,6 +164,17 @@ describe('defineTokens — инференс типа для неизвестно
     expect(warn.mock.calls[0]?.[0]).toContain('custom.a')
   })
 
+  test('cubic-bezier и gradient распознаются однозначно без warn', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const t = defineTokens('custom', {
+      ease: 'cubic-bezier(0.2, 0, 0, 1)',
+      grad: 'linear-gradient(90deg, red, blue)',
+    })
+    expect((t.ease as Token).type).toBe('cubicBezier')
+    expect((t.grad as Token).type).toBe('gradient')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
   test('известная группа не анализирует значение и не варнит', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     // 'whatever' в space — известная группа → dimension без разбора значения

@@ -5,7 +5,7 @@
  */
 
 export type Level = 'error' | 'warning'
-export type Rule = 'token-coverage' | 'contrast' | 'hardcode'
+export type Rule = 'token-coverage' | 'contrast' | 'hardcode' | 'architecture'
 
 export interface Finding {
   readonly level: Level

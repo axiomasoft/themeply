@@ -10,7 +10,7 @@
 
 ```dts
 import { ThemeInitScriptOptions } from "@themeply/core/anti-fouc";
-import { ResolveOptions, SerializeCssOptions } from "@themeply/core/compiler";
+import { CompilerExtension, ResolveOptions, SerializeCssOptions } from "@themeply/core/compiler";
 import { Plugin } from "vite";
 import { ThemeDefinition } from "@themeply/core/authoring";
 
@@ -50,6 +50,8 @@ interface ThemeplyViteOptions {
   serialize?: SerializeCssOptions | undefined;
   /** Optional cache key forwarded to `compileTheme` when custom alias rules are passed. */
   aliasesCacheKey?: string | undefined;
+  /** Compiler extensions forwarded to `compileTheme`. */
+  extensions?: readonly CompilerExtension[] | undefined;
   /** Virtual module ID. Default `'virtual:themeply.css'`. */
   virtualId?: string | undefined;
   /**

@@ -1,6 +1,8 @@
 import { defineTheme, resolveTheme, ThemeplyError, type CssVarName, type ResolvedTheme, type ResolvedToken } from '@themeply/core'
 import { describe, expect, test } from 'vitest'
+import { ref } from 'vue'
 import { toNaive } from './to-naive'
+import { useNaiveTheme } from './use-naive-theme'
 
 const HEX_RE = /^#[0-9a-f]{6,8}$/i
 
@@ -267,5 +269,28 @@ describe('toNaive — INK-таблица (P8.8, §2.4/§2.5)', () => {
     const resolved = fixtureResolved()
     expect(() => toNaive(resolved, { theme: 'nonexistent' })).toThrow(ThemeplyError)
     expect(() => toNaive(resolved, { theme: 'toString' })).toThrow(ThemeplyError)
+  })
+
+  test('supports live tenant vars overlay in toNaive and reactive updates in useNaiveTheme', () => {
+    const t = defineTheme({
+      base: {
+        color: { bg: { page: '#ffffff' }, action: { primary: '#2563eb' } },
+      },
+      themes: {
+        dark: { color: { bg: { page: '#09090b' } } },
+      },
+    })
+    const resolved = resolveTheme(t, { prefix: 'acme' })
+    const tenantVars = ref<Record<string, string>>({ '--acme-color-action-primary': '#dc2626' })
+    const themeName = ref<string | undefined>(undefined)
+    const overrides = useNaiveTheme(resolved, { theme: themeName, vars: tenantVars })
+
+    expect(overrides.value.common?.primaryColor).toBe('#dc2626')
+    expect(overrides.value.common?.bodyColor).toBe('#ffffff')
+
+    themeName.value = 'dark'
+    tenantVars.value = { '--acme-color-action-primary': '#16a34a' }
+    expect(overrides.value.common?.primaryColor).toBe('#16a34a')
+    expect(overrides.value.common?.bodyColor).toBe('#09090b')
   })
 })

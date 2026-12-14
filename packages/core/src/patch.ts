@@ -83,6 +83,45 @@ function indexTokensByPath(base: ResolvedTheme): Map<string, ResolvedToken[]> {
   return index
 }
 
+function indexThemeTokensByPath(
+  base: ResolvedTheme,
+  themeName: string | undefined,
+): Map<string, ResolvedToken[]> {
+  const index = new Map<string, ResolvedToken[]>()
+  if (themeName === undefined || !Object.hasOwn(base.themes, themeName)) return index
+  for (const token of base.themes[themeName]!) {
+    const key = canonicalPathKey(token.path)
+    const bucket = index.get(key)
+    if (bucket) bucket.push(token)
+    else index.set(key, [token])
+  }
+  return index
+}
+
+function varToPathKeyMap(base: ResolvedTheme): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const token of base.tokens) {
+    map.set(token.varName, canonicalPathKey(token.path))
+  }
+  return map
+}
+
+function reconstructTokenLeaf(tokens: readonly ResolvedToken[]): unknown {
+  const first = tokens[0]!
+  if (first.type === 'text') {
+    const sizeTok = tokens.find((t) => !t.varName.endsWith('--line-height'))
+    const lhTok = tokens.find((t) => t.varName.endsWith('--line-height'))
+    if (sizeTok !== undefined) {
+      return lhTok !== undefined ? { size: sizeTok.value, lineHeight: lhTok.value } : { size: sizeTok.value }
+    }
+  }
+  if (first.type === 'number') {
+    const num = Number(first.value)
+    return Number.isFinite(num) ? num : first.value
+  }
+  return first.value
+}
+
 function serializeVars(vars: Readonly<Record<string, string>>, selector: string, layer: string | false): string {
   const indent = layer !== false ? '  ' : ''
   const lines = Object.getOwnPropertyNames(vars).map((name) => `${indent}  ${name}: ${vars[name]!};`)
@@ -228,14 +267,135 @@ function assertNoReferenceCycle(start: Token, path: readonly string[]): void {
   }
 }
 
+function assertCombinedReferenceGraphAcyclic(
+  base: ResolvedTheme,
+  leaves: readonly PatchLeaf[],
+  themeName: string | undefined,
+): void {
+  const varToPathKey = varToPathKeyMap(base)
+  const edges = new Map<string, { targetKey: string; path: readonly string[] }>()
+
+  for (const token of base.tokens) {
+    if (token.ref === undefined) continue
+    const targetKey = varToPathKey.get(token.ref)
+    if (targetKey !== undefined) {
+      edges.set(canonicalPathKey(token.path), { targetKey, path: token.path })
+    }
+  }
+  if (themeName !== undefined && Object.hasOwn(base.themes, themeName)) {
+    for (const token of base.themes[themeName]!) {
+      const key = canonicalPathKey(token.path)
+      if (token.ref !== undefined) {
+        const targetKey = varToPathKey.get(token.ref)
+        if (targetKey !== undefined) {
+          edges.set(key, { targetKey, path: token.path })
+          continue
+        }
+      }
+      edges.delete(key)
+    }
+  }
+
+  for (const { path, value } of leaves) {
+    const key = canonicalPathKey(path)
+    if (!isToken(value)) {
+      edges.delete(key)
+      continue
+    }
+    assertNoReferenceCycle(value, path)
+    edges.set(key, { targetKey: canonicalPathKey(value.path), path })
+    let curr: Token = value
+    while (isToken(curr.value)) {
+      const currKey = canonicalPathKey(curr.path)
+      if (!edges.has(currKey)) {
+        edges.set(currKey, { targetKey: canonicalPathKey(curr.value.path), path: curr.path })
+      }
+      curr = curr.value
+    }
+  }
+
+  const state = new Map<string, 1 | 2>()
+  for (const { path } of leaves) {
+    const startKey = canonicalPathKey(path)
+    if (state.get(startKey) === 2) continue
+    const trail: string[] = []
+    let currKey: string | undefined = startKey
+    while (currKey !== undefined) {
+      const st = state.get(currKey)
+      if (st === 2) break
+      if (st === 1) {
+        throw new ThemeplyError('PATCH_CYCLE', 'Tenant patch introduced a token reference cycle', {
+          path,
+          hint: 'Break the reference loop before applying the patch',
+        })
+      }
+      state.set(currKey, 1)
+      trail.push(currKey)
+      currKey = edges.get(currKey)?.targetKey
+    }
+    for (const visited of trail) state.set(visited, 2)
+  }
+}
+
+interface ResolveTouchedScope {
+  readonly themeName?: string | undefined
+  readonly baseDelta?: Readonly<Record<CssVarName, string>> | undefined
+}
+
 function resolveTouchedVars(
   base: ResolvedTheme,
   patch: TokenTreeInput,
   policy: TenantPatchPolicy,
+  scope: ResolveTouchedScope = {},
 ): Record<CssVarName, string> {
   const leaves = collectPatchLeaves(patch, policy)
   const tokensByPath = indexTokensByPath(base)
+  const themeTokensByPath = indexThemeTokensByPath(base, scope.themeName)
   const touched = new Map<CssVarName, string>()
+  const explicitTouched = new Set<CssVarName>()
+
+  if (policy.allowTokenReferences && leaves.some((l) => isToken(l.value))) {
+    assertCombinedReferenceGraphAcyclic(base, leaves, scope.themeName)
+  }
+
+  const leafByKey = new Map<string, PatchLeaf>()
+  for (const entry of leaves) leafByKey.set(canonicalPathKey(entry.path), entry)
+
+  function resolveTokenTargetLeaf(tokenRef: Token): unknown {
+    const visited = new Set<string>()
+    let curr: Token = tokenRef
+    while (true) {
+      const key = canonicalPathKey(curr.path)
+      if (visited.has(key)) break
+      visited.add(key)
+
+      const sibling = leafByKey.get(key)
+      if (sibling !== undefined) {
+        if (!isToken(sibling.value)) return sibling.value
+        curr = sibling.value
+        continue
+      }
+      const themeMatches = themeTokensByPath.get(key)
+      if (themeMatches !== undefined && themeMatches.length > 0) {
+        return reconstructTokenLeaf(themeMatches)
+      }
+      const baseMatches = tokensByPath.get(key)
+      if (baseMatches !== undefined && baseMatches.length > 0) {
+        if (scope.baseDelta !== undefined) {
+          const overridden = baseMatches.map((tok) =>
+            Object.hasOwn(scope.baseDelta!, tok.varName)
+              ? { ...tok, value: scope.baseDelta![tok.varName]! }
+              : tok,
+          )
+          return reconstructTokenLeaf(overridden)
+        }
+        return reconstructTokenLeaf(baseMatches)
+      }
+      if (!isToken(curr.value)) return curr.value
+      curr = curr.value
+    }
+    return curr.value
+  }
 
   for (const { path, value } of leaves) {
     const allowed = isPathPatchable(path, policy)
@@ -254,9 +414,7 @@ function resolveTouchedVars(
     let leaf: unknown = value
     if (isToken(leaf)) {
       assertNoReferenceCycle(leaf, path)
-      let current: Token | unknown = leaf
-      while (isToken(current)) current = current.value
-      leaf = current
+      leaf = resolveTokenTargetLeaf(leaf)
     }
 
     const matches = tokensByPath.get(canonicalPathKey(path))
@@ -289,6 +447,7 @@ function resolveTouchedVars(
         })
       }
       touched.set(sizeToken.varName, styled.size)
+      explicitTouched.add(sizeToken.varName)
       if (styled.lineHeight !== undefined) {
         const lineHeightToken = matches.find((t) => t.varName.endsWith('--line-height'))
         if (lineHeightToken === undefined) {
@@ -299,12 +458,38 @@ function resolveTouchedVars(
           )
         }
         touched.set(lineHeightToken.varName, styled.lineHeight)
+        explicitTouched.add(lineHeightToken.varName)
       }
       continue
     }
 
     const normalized = validateTenantValue(type, leaf)
     touched.set(matches[0]!.varName, normalized)
+    explicitTouched.add(matches[0]!.varName)
+  }
+
+  // Propagate changed values into baked/inline dependents via base.dependents
+  if (base.dependents !== undefined && touched.size > 0) {
+    const queue = [...touched.keys()]
+    let head = 0
+    while (head < queue.length) {
+      const targetVar = queue[head++]!
+      const deps = base.dependents[targetVar]
+      if (!deps || deps.length === 0) continue
+      const targetVal = touched.get(targetVar)!
+      for (const depVar of deps) {
+        if (explicitTouched.has(depVar)) continue
+        const baseVal = Object.hasOwn(base.vars, depVar) ? base.vars[depVar] : undefined
+        // In referenced/all modes base.vars already holds `var(...)` so CSS updates automatically;
+        // in inline mode (baked literal) we propagate the concrete value to dependents.
+        if (baseVal !== undefined && !baseVal.startsWith('var(')) {
+          if (touched.get(depVar) !== targetVal) {
+            touched.set(depVar, targetVal)
+            queue.push(depVar)
+          }
+        }
+      }
+    }
   }
 
   const vars: Record<string, string> = {}
@@ -391,14 +576,35 @@ function buildThemeOverrides(
   base: ResolvedTheme,
   libTokens: readonly ResolvedToken[],
   tenantDelta: Readonly<Record<CssVarName, string>>,
+  tenantBaseDelta: Readonly<Record<CssVarName, string>>,
 ): Record<CssVarName, string> {
   const combined: Record<string, string> = {}
   const touchedTargets = new Set<string>()
+  const libTokenNames = new Set(libTokens.map((t) => t.varName))
+  const availableVars = new Set<string>([
+    ...Object.getOwnPropertyNames(base.vars),
+    ...libTokenNames,
+    ...Object.getOwnPropertyNames(tenantDelta),
+  ])
   for (const token of libTokens) {
     assertSafeCustomPropertyName(token.varName, `CSS variable "${token.varName}"`)
     assertSafeDeclarationValue(token.value, `Value of "${token.varName}"`)
+    let effective =
+      token.ref !== undefined && availableVars.has(token.ref) ? `var(${token.ref})` : token.value
+    if (
+      token.ref === undefined &&
+      base.dependents !== undefined &&
+      !Object.hasOwn(tenantDelta, token.varName)
+    ) {
+      for (const targetVar of Object.getOwnPropertyNames(tenantBaseDelta)) {
+        const deps = base.dependents[targetVar as CssVarName]
+        if (deps?.includes(token.varName)) {
+          effective = tenantBaseDelta[targetVar as CssVarName]!
+        }
+      }
+    }
     Object.defineProperty(combined, token.varName, {
-      value: token.value,
+      value: effective,
       writable: true,
       enumerable: true,
       configurable: true,
@@ -507,10 +713,10 @@ export function composeTenantTheme(
     const tenantPatchNode = Object.hasOwn(rawTenantThemes, themeName) ? rawTenantThemes[themeName] : undefined
     const tenantThemeDelta =
       tenantPatchNode !== undefined
-        ? resolveTouchedVars(base, tenantPatchNode, policy)
+        ? resolveTouchedVars(base, tenantPatchNode, policy, { themeName, baseDelta: tenantBaseDelta })
         : ({} as Record<CssVarName, string>)
 
-    const overrides = buildThemeOverrides(base, libTokens, tenantThemeDelta)
+    const overrides = buildThemeOverrides(base, libTokens, tenantThemeDelta, tenantBaseDelta)
     if (Object.getOwnPropertyNames(overrides).length === 0) continue
 
     const frozenOverrides = freezeVars(overrides)

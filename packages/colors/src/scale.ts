@@ -1,7 +1,11 @@
 import { contrastAPCA } from './contrast'
 import { ColorsError, type ColorsErrorCode } from './errors'
-import { parseSeedToOklch } from './internal/colorjs-spaces'
-import { formatHex, oklch, p3, rgb, toGamut } from './internal/culori'
+import {
+  isCssColorInGamut,
+  mapOklchToGamut,
+  oklchToHex,
+  parseSeedToOklch,
+} from './internal/colorjs-spaces'
 
 export interface ScaleOptions {
   /** Target appearance polarity. Defaults to `'light'`. */
@@ -11,9 +15,10 @@ export interface ScaleOptions {
   /**
    * Behavior when `L(seed)` falls outside `[SEED_L_MIN, SEED_L_MAX]`:
    * - `'error'` (default): throws `ColorsError('SEED_OUT_OF_BAND')` (fail-closed);
-   * - `'clamp'`: clamps `L` into band (preserving `C`/`H`) and notifies via `onSeedAdjusted`.
+   * - `'clamp'`: clamps `L` into band (preserving `C`/`H`) and notifies via `onSeedAdjusted`;
+   * - `'preserve'`: preserves exact brand seed across full spectrum `L ∈ [0.05, 0.98]`.
    */
-  readonly seedPolicy?: 'error' | 'clamp'
+  readonly seedPolicy?: 'error' | 'clamp' | 'preserve'
   /** Invoked when `seedPolicy: 'clamp'` adjusts the seed lightness. */
   readonly onSeedAdjusted?: (info: { readonly from: number; readonly to: number }) => void
 }
@@ -71,6 +76,8 @@ const STEP2_CHROMA_CAP = 0.02
 /** Supported seed lightness band `[SEED_L_MIN, SEED_L_MAX]` for step 9 solid surfaces. */
 export const SEED_L_MIN = 0.5
 export const SEED_L_MAX = 0.93
+export const SEED_L_PRESERVE_MIN = 0.05
+export const SEED_L_PRESERVE_MAX = 0.98
 
 const LC11_FLOOR = 60
 const LC12_FLOOR = 90
@@ -100,46 +107,35 @@ const CSS_ROUND_GRAIN = 1e-4
 const GAMUT_NOISE_EPSILON = 1e-6
 const MAX_ROUND_GAMUT_RETREATS = 50
 
-function cssWithinGamut(css: string, dest: 'rgb' | 'p3'): boolean {
-  const parsed = (dest === 'rgb' ? rgb(css) : p3(css)) as
-    | { readonly r?: number; readonly g?: number; readonly b?: number }
-    | undefined
-  if (!parsed) return false
-  const channels = [parsed.r ?? 0, parsed.g ?? 0, parsed.b ?? 0]
-  return channels.every((v) => v >= -GAMUT_NOISE_EPSILON && v <= 1 + GAMUT_NOISE_EPSILON)
-}
-
 function formatOklchCssInGamut(
   l: number,
   c: number,
   h: number,
-  dest: 'rgb' | 'p3',
+  dest: 'srgb' | 'p3',
 ): { readonly css: string; readonly c: number } {
   let chroma = c
   let css = formatOklchCss(l, chroma, h)
-  for (let i = 0; i < MAX_ROUND_GAMUT_RETREATS && chroma > 0 && !cssWithinGamut(css, dest); i++) {
+  for (let i = 0; i < MAX_ROUND_GAMUT_RETREATS && chroma > 0 && !isCssColorInGamut(css, dest, GAMUT_NOISE_EPSILON); i++) {
     chroma = Math.max(0, chroma - CSS_ROUND_GRAIN)
     css = formatOklchCss(l, chroma, h)
   }
   return { css, c: chroma }
 }
 
-function mapToGamutOklch(raw: RawStep, dest: 'rgb' | 'p3'): RawStep {
-  const mapped = toGamut(dest, 'oklch')({ mode: 'oklch', l: raw.l, c: raw.c, h: raw.h })
-  const back = oklch(mapped as never)
-  return { l: back?.l ?? 0, c: back?.c ?? 0, h: back?.h ?? 0 }
+function mapToGamutOklch(raw: RawStep, dest: 'srgb' | 'p3'): RawStep {
+  return mapOklchToGamut(raw, dest)
 }
 
-function buildStep(index: number, raw: RawStep, isAchromatic: boolean, destGamut: 'rgb' | 'p3'): ScaleStep {
+function buildStep(index: number, raw: RawStep, isAchromatic: boolean, destGamut: 'srgb' | 'p3'): ScaleStep {
   if (isAchromatic) {
     const l = Math.min(1, Math.max(0, raw.l))
-    const hex = formatHex({ mode: 'oklch', l, c: 0, h: 0 })
+    const hex = oklchToHex(l, 0, 0)
     return { index, l, c: 0, h: 0, css: formatOklchCss(l, 0, 0), hex }
   }
 
   const mappedForCss = mapToGamutOklch(raw, destGamut)
-  const mappedForHex = destGamut === 'rgb' ? mappedForCss : mapToGamutOklch(raw, 'rgb')
-  const hex = formatHex({ mode: 'oklch', l: mappedForHex.l, c: mappedForHex.c, h: mappedForHex.h })
+  const mappedForHex = destGamut === 'srgb' ? mappedForCss : mapToGamutOklch(raw, 'srgb')
+  const hex = oklchToHex(mappedForHex.l, mappedForHex.c, mappedForHex.h)
   const { css, c } = formatOklchCssInGamut(mappedForCss.l, mappedForCss.c, mappedForCss.h, destGamut)
 
   return {
@@ -152,7 +148,7 @@ function buildStep(index: number, raw: RawStep, isAchromatic: boolean, destGamut
   }
 }
 
-function lcAt(l: number, c: number, h: number, bg: string, dest: 'rgb' | 'p3'): number {
+function lcAt(l: number, c: number, h: number, bg: string, dest: 'srgb' | 'p3'): number {
   const mapped = mapToGamutOklch({ l, c, h }, dest)
   return Math.abs(contrastAPCA(formatOklchCss(mapped.l, mapped.c, mapped.h), bg))
 }
@@ -165,7 +161,7 @@ function enforceFloor(
   bg: string,
   lo: number,
   hi: number,
-  dest: 'rgb' | 'p3',
+  dest: 'srgb' | 'p3',
   code: ColorsErrorCode,
 ): number {
   if (lcAt(l0, c, h, bg, dest) + 1e-9 >= floor) return l0
@@ -201,7 +197,7 @@ function enforceFloor(
  */
 export function generateScale(seed: string, opts: ScaleOptions = {}): Scale {
   const appearance = opts.appearance ?? 'light'
-  const destGamut: 'rgb' | 'p3' = opts.gamut === 'p3' ? 'p3' : 'rgb'
+  const destGamut: 'srgb' | 'p3' = opts.gamut === 'p3' ? 'p3' : 'srgb'
   const seedPolicy = opts.seedPolicy ?? 'error'
 
   const seedOklch = parseSeedToOklch(seed)
@@ -210,7 +206,14 @@ export function generateScale(seed: string, opts: ScaleOptions = {}): Scale {
   const h = seedOklch.h
   const isAchromatic = c9Raw === 0
 
-  if (l9 < SEED_L_MIN || l9 > SEED_L_MAX) {
+  if (seedPolicy === 'preserve') {
+    if (l9 < SEED_L_PRESERVE_MIN || l9 > SEED_L_PRESERVE_MAX) {
+      throw new ColorsError(
+        'SEED_OUT_OF_BAND',
+        `Seed lightness L=${l9.toFixed(4)} is outside preserve band [${SEED_L_PRESERVE_MIN}, ${SEED_L_PRESERVE_MAX}]`,
+      )
+    }
+  } else if (l9 < SEED_L_MIN || l9 > SEED_L_MAX) {
     if (seedPolicy === 'error') {
       throw new ColorsError(
         'SEED_OUT_OF_BAND',
@@ -240,7 +243,13 @@ export function generateScale(seed: string, opts: ScaleOptions = {}): Scale {
   }
   built.push(step9)
 
-  const l10 = Math.min(1, Math.max(0, l9 + ramp.d10))
+  const effectiveD10 =
+    seedPolicy === 'preserve' && l9 < 0.2
+      ? Math.abs(ramp.d10)
+      : seedPolicy === 'preserve' && l9 > 0.88
+        ? -Math.abs(ramp.d10)
+        : ramp.d10
+  const l10 = Math.min(1, Math.max(0, l9 + effectiveD10))
   const c10 = c9 * Math.min(1.0, gaussianWeight(l10, mu) / g9)
   built.push(buildStep(10, { l: l10, c: c10, h }, isAchromatic, destGamut))
 

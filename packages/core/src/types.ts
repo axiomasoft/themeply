@@ -184,4 +184,6 @@ export interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined
 }

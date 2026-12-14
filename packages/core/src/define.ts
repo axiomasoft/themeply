@@ -84,6 +84,9 @@ function looksLikeColor(s: string): boolean {
   return false
 }
 
+const CUBIC_BEZIER_RE = /^cubic-bezier\(\s*[^)]+\s*\)$/i
+const GRADIENT_RE = /^(?:repeating-)?(?:linear|radial|conic)-gradient\(\s*[\s\S]+\s*\)$/i
+
 function inferByValue(value: TokenLeafInput, path: readonly string[]): TokenType {
   if (isTextStyleObject(value)) return 'text'
   if (typeof value === 'number') return 'number'
@@ -92,6 +95,8 @@ function inferByValue(value: TokenLeafInput, path: readonly string[]): TokenType
     if (looksLikeColor(trimmed)) return 'color'
     if (DIMENSION_RE.test(trimmed)) return 'dimension'
     if (DURATION_RE.test(trimmed)) return 'duration'
+    if (CUBIC_BEZIER_RE.test(trimmed)) return 'cubicBezier'
+    if (GRADIENT_RE.test(trimmed)) return 'gradient'
   }
   console.warn(
     `[themeply] cannot infer token type for ${path.join('.')}, defaulting to dimension`,

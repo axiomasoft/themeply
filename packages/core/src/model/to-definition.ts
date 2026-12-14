@@ -47,6 +47,17 @@ export function toThemeDefinition(doc: IrDocument): ThemeDefinition {
     list.push(token)
     paletteByGroup.set(group, list)
   }
+  if (doc.themeRefs !== undefined) {
+    for (const refList of Object.values(doc.themeRefs)) {
+      for (const token of refList) {
+        if (token.value.kind === 'alias') continue
+        const group = token.path[0] ?? 'color'
+        const list = paletteByGroup.get(group) ?? []
+        list.push(token)
+        paletteByGroup.set(group, list)
+      }
+    }
+  }
 
   const tokenById = new Map<string, Token>()
   for (const [group, list] of paletteByGroup) {
@@ -68,6 +79,23 @@ export function toThemeDefinition(doc: IrDocument): ThemeDefinition {
 
   const pass1 = defineTheme({ base: base as SysTreeInput, themes: {}, schemes: { ...doc.schemes } })
   for (const [id, token] of flatten(pass1)) tokenById.set(id, token)
+
+  if (doc.themeRefs !== undefined) {
+    for (const refList of Object.values(doc.themeRefs)) {
+      for (const token of refList) {
+        if (token.value.kind !== 'alias') continue
+        const target = tokenById.get(canonicalId(token.value.ref))
+        if (target) {
+          const wrapped = defineTokens(token.path[0] ?? 'color', groupTree([{ ...token, value: { kind: 'literal', type: token.type, value: '' } }]))
+          for (const { value } of walkTree(wrapped)) {
+            if (isToken(value)) {
+              tokenById.set(token.id, Object.freeze({ ...value, value: target }) as Token)
+            }
+          }
+        }
+      }
+    }
+  }
 
   const base2: Record<string, unknown> = {}
   for (const token of doc.tokens) {

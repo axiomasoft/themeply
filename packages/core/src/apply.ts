@@ -57,9 +57,14 @@ export function themeVars<TTheme extends string>(
     )
   }
   const patch: readonly ResolvedToken[] = resolved.themes[theme]
+  const availableVars = new Set<string>(Object.getOwnPropertyNames(resolved.vars))
+  for (const token of patch) availableVars.add(token.varName)
 
   const out: Record<string, string> = {}
-  for (const token of patch) out[token.varName] = token.value
+  for (const token of patch) {
+    out[token.varName] =
+      token.ref !== undefined && availableVars.has(token.ref) ? `var(${token.ref})` : token.value
+  }
   const patchedVarNames = new Set(patch.map((t) => t.varName))
   for (const [alias, value] of patchedAliasEntries(resolved, patchedVarNames)) out[alias] = value
   return out

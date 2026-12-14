@@ -12,6 +12,10 @@
 import { ResolvedTheme } from "@themeply/core";
 
 //#region src/bridge.d.ts
+interface TailwindAxisVariantSpec {
+  readonly attribute: string;
+  readonly values: readonly string[];
+}
 interface TailwindBridgeOptions {
   /** `'all'` = base tokens union all theme patches; `'base'` = base tokens only. Default `'all'`. */
   include?: 'all' | 'base';
@@ -30,6 +34,13 @@ interface TailwindBridgeOptions {
    * (or derived dark schemes / explicit selector string). Default `false`.
    */
   darkVariant?: boolean | string;
+  /** HTML attribute driving `[attr="..."]` dark-variant selectors. Default `'data-theme'`. */
+  themeAttribute?: string;
+  /**
+   * Additional multi-axis `@custom-variant` directives keyed by axis name
+   * (e.g. `{ density: { attribute: 'data-density', values: ['compact', 'spacious'] } }`).
+   */
+  axisVariants?: Readonly<Record<string, TailwindAxisVariantSpec>>;
   /**
    * Emit `--<namespace>-*: initial;` resets before Themeply variables (requires non-reference `@theme` block or explicit opt-in).
    * Pass `true` to reset all active namespaces, or an array of specific namespace names.

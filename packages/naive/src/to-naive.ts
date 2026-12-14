@@ -21,7 +21,11 @@ interface LookupEntry {
   readonly reportedName: CssVarName
 }
 
-function buildLookup(resolved: ResolvedTheme, theme?: string): Map<CssVarName, LookupEntry> {
+function buildLookup(
+  resolved: ResolvedTheme,
+  theme?: string,
+  extraVars?: Readonly<Record<string, string>>,
+): Map<CssVarName, LookupEntry> {
   if (theme !== undefined && !Object.hasOwn(resolved.themes, theme)) {
     const known = Object.keys(resolved.themes)
     throw new ThemeplyError(
@@ -31,13 +35,26 @@ function buildLookup(resolved: ResolvedTheme, theme?: string): Map<CssVarName, L
   }
 
   const lookup = new Map<CssVarName, LookupEntry>()
+  const varToCanonical = new Map<CssVarName, CssVarName>()
   for (const tok of resolved.tokens) {
-    lookup.set(canonicalTokenVarName(tok), { value: tok.value, reportedName: tok.varName })
+    const canonical = canonicalTokenVarName(tok)
+    varToCanonical.set(tok.varName, canonical)
+    lookup.set(canonical, { value: tok.value, reportedName: tok.varName })
   }
   if (theme !== undefined) {
     const patch = resolved.themes[theme]!
     for (const tok of patch) {
-      lookup.set(canonicalTokenVarName(tok), { value: tok.value, reportedName: tok.varName })
+      const canonical = canonicalTokenVarName(tok)
+      varToCanonical.set(tok.varName, canonical)
+      lookup.set(canonical, { value: tok.value, reportedName: tok.varName })
+    }
+  }
+  if (extraVars !== undefined) {
+    for (const rawName of Object.getOwnPropertyNames(extraVars)) {
+      const val = extraVars[rawName]!
+      const varName = rawName as CssVarName
+      const canonical = varToCanonical.get(varName) ?? varName
+      lookup.set(canonical, { value: val, reportedName: varName })
     }
   }
   return lookup
@@ -77,7 +94,7 @@ function appearanceOf(resolved: ResolvedTheme, opts?: ToNaiveOptions): 'light' |
  * Resolves roles via canonical token paths so custom CSS variable prefixes work identically.
  */
 export function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides {
-  const lookup = buildLookup(resolved, opts?.theme)
+  const lookup = buildLookup(resolved, opts?.theme, opts?.vars)
   const appearance = appearanceOf(resolved, opts)
   const common: Record<string, unknown> = {}
   const componentOverrides: Record<string, Record<string, unknown>> = {}

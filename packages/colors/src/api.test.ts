@@ -26,22 +26,38 @@ test('публичная поверхность заморожена (ранта
       "LC_THRESHOLDS",
       "SEED_L_MAX",
       "SEED_L_MIN",
+      "SEED_L_PRESERVE_MAX",
+      "SEED_L_PRESERVE_MIN",
       "SEMANTIC_CONTRAST_PAIRS",
       "STEP10_DELTA",
       "STEP_ROLES",
+      "WCAG22_AAA_LARGE_TEXT_RATIO",
+      "WCAG22_AAA_NORMAL_TEXT_RATIO",
       "WCAG22_AA_LARGE_TEXT_RATIO",
       "WCAG22_AA_NON_TEXT_RATIO",
       "WCAG22_AA_NORMAL_TEXT_RATIO",
       "WCAG_THRESHOLDS",
       "checkContrast",
+      "checkCvdDistinguishability",
       "checkThemeContrast",
+      "colorToHex",
+      "colorToHexStrict",
+      "colorToOklab",
+      "colorToOklch",
       "contrastAPCA",
       "contrastWCAG22Ratio",
+      "deltaEOk",
+      "ensureContrast",
       "evaluateWcag22Policy",
       "generateScale",
       "generateScalePair",
+      "generateThemePalette",
+      "oklchToHex",
       "relativeLuminanceSrgb",
+      "remediateThemeLookup",
       "scaleToTokens",
+      "simulateCvd",
+      "solveOnColor",
       "wcag22Threshold",
       "wcagContrastRatio",
     ]
@@ -60,13 +76,13 @@ type Exact<T, Keys extends string> = [Exclude<keyof T, Keys>] extends [never]
   : false
 
 const contrastOptionsFrozen: Exact<ContrastOptions, 'base'> = true
-const contrastPairFrozen: Exact<ContrastPair, 'fg' | 'bg' | 'usage' | 'label' | 'base'> = true
+const contrastPairFrozen: Exact<ContrastPair, 'fg' | 'bg' | 'usage' | 'label' | 'base' | 'level'> = true
 const contrastReportFrozen: Exact<ContrastReport, 'pair' | 'lc' | 'required' | 'pass'> = true
 const contrastCheckResultFrozen: Exact<
   ContrastCheckResult,
   'pass' | 'apcaPass' | 'checked' | 'skipped' | 'indeterminate' | 'unchecked' | 'coverage' | 'wcagReports' | 'reports'
 > = true
-const checkThemeContrastOptionsFrozen: Exact<CheckThemeContrastOptions, 'prefix' | 'pairs'> = true
+const checkThemeContrastOptionsFrozen: Exact<CheckThemeContrastOptions, 'prefix' | 'pairs' | 'level'> = true
 const wcagContrastReportFrozen: Exact<WcagContrastReport, 'pair' | 'result'> = true
 const semanticPairSpecFrozen: Exact<SemanticPairSpec, 'fg' | 'bg' | 'usage' | 'label'> = true
 

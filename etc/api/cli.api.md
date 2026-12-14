@@ -9,9 +9,10 @@
 ### File `dist/index.d.ts`
 
 ```dts
+import { IrDocument } from "@themeply/core/compiler";
 import { ThemeDefinition } from "@themeply/core/authoring";
-import { Diagnostic, ResolvedTheme } from "@themeply/core";
-import { JsonSchema } from "@themeply/core/tenant";
+import { Diagnostic, ResolvedTheme, TenantPatchPolicyOptions, TenantTrustLevel } from "@themeply/core";
+import { JsonSchema, TenantPatchPolicyOptions as TenantPatchPolicyOptions$1, TenantTrustLevel as TenantTrustLevel$1 } from "@themeply/core/tenant";
 
 //#region src/commands/init.d.ts
 interface InitOptions {
@@ -55,7 +56,7 @@ declare function runBuild(opts: BuildOptions): Promise<BuildResult>;
  * буквально (уровень/правило/сообщение/файл:строка).
  */
 type Level = 'error' | 'warning';
-type Rule = 'token-coverage' | 'contrast' | 'hardcode';
+type Rule = 'token-coverage' | 'contrast' | 'hardcode' | 'architecture';
 interface Finding {
   readonly level: Level;
   readonly rule: Rule;
@@ -91,6 +92,10 @@ interface CheckOptions {
   allowPx?: readonly number[] | undefined;
   coverageIgnorePrefixes?: readonly string[] | undefined;
   tenant?: string | undefined;
+  policy?: TenantTrustLevel | TenantPatchPolicyOptions | undefined;
+  strictFallbacks?: boolean | undefined;
+  sysNoLiteral?: boolean | undefined;
+  noPrimitiveInComponents?: boolean | undefined;
 }
 declare function runCheck(opts: CheckOptions): Promise<CheckResult>;
 //#endregion
@@ -100,6 +105,7 @@ interface SchemaOptions {
   config: string;
   out?: string | undefined;
   prefix?: string | undefined;
+  policy?: TenantTrustLevel$1 | TenantPatchPolicyOptions$1 | undefined;
 }
 interface SchemaResult {
   schema: JsonSchema;
@@ -199,6 +205,68 @@ declare function runMigrate(opts: MigrateOptions): Promise<{
   output: string;
 }>;
 //#endregion
+//#region src/commands/mcp.d.ts
+interface JsonRpcRequest {
+  readonly jsonrpc?: string;
+  readonly id?: string | number | null;
+  readonly method: string;
+  readonly params?: Record<string, unknown>;
+}
+interface JsonRpcResponse {
+  readonly jsonrpc: '2.0';
+  readonly id: string | number | null;
+  readonly result?: unknown;
+  readonly error?: {
+    readonly code: number;
+    readonly message: string;
+    readonly data?: unknown;
+  };
+}
+interface McpServerOptions {
+  readonly cwd?: string | undefined;
+  readonly config?: string | undefined;
+}
+/**
+ * Creates a pure JSON-RPC 2.0 MCP request handler backed by `@themeply/cli` query/check engines.
+ */
+declare function createMcpHandler(defaults?: McpServerOptions): (req: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
+//#endregion
+//#region src/checks/css-ast.d.ts
+interface ExtractedVarRef {
+  readonly name: string;
+  readonly file: string;
+  readonly line: number;
+}
+interface ExtractedLiteral {
+  readonly kind: 'hex' | 'px' | 'color-fn';
+  readonly text: string;
+  readonly pxValue?: number;
+  readonly inVarFallback?: boolean;
+  readonly file: string;
+  readonly line: number;
+}
+interface CssAstFacts {
+  readonly declaredCustomProps: ReadonlySet<string>;
+  readonly varRefs: readonly ExtractedVarRef[];
+  readonly hardcodedLiterals: readonly ExtractedLiteral[];
+  readonly parseErrors: readonly {
+    readonly file: string;
+    readonly line: number;
+    readonly message: string;
+  }[];
+}
+//#endregion
+//#region src/checks/architecture.d.ts
+/**
+ * Flags `sys`-layer tokens authored with raw literals instead of referencing a `ref`/palette token.
+ */
+declare function checkSysNoLiterals(document: IrDocument): Finding[];
+/**
+ * Flags component CSS `var(--...)` references that target palette-only `ref` variables directly
+ * instead of consuming semantic `sys` variables.
+ */
+declare function checkNoPrimitiveInComponents(document: IrDocument, resolved: ResolvedTheme, facts: CssAstFacts): Finding[];
+//#endregion
 //#region src/load-theme.d.ts
 /**
  * Loads a `theme.config.ts` at `absPath` using a fresh config-relative jiti instance
@@ -211,6 +279,8 @@ declare function loadThemeConfig(absPath: string): Promise<ThemeDefinition>;
 interface CoverageOptions {
   /** Custom-property prefixes (e.g. `--reka-`, `--tw-`) excluded from dead-reference errors. */
   ignorePrefixes?: readonly string[] | undefined;
+  /** Pre-extracted CSS AST facts to avoid reparsing sources. */
+  facts?: CssAstFacts | undefined;
 }
 declare function checkCoverage(resolved: ResolvedTheme, sources: readonly SourceFile[], opts?: CoverageOptions): Finding[];
 //#endregion
@@ -221,6 +291,10 @@ declare function checkContrastPairs(resolved: ResolvedTheme, prefix?: string): F
 interface HardcodeOptions {
   /** Allowed pixel values not flagged as hardcoded (default `[0, 1]`). */
   allowPx?: readonly number[] | undefined;
+  /** Pre-extracted CSS AST facts to avoid reparsing sources. */
+  facts?: CssAstFacts | undefined;
+  /** Flag hardcoded literals inside `var(--x, <fallback>)` as well. Default `false`. */
+  strictFallbacks?: boolean | undefined;
 }
 declare function checkHardcode(sources: readonly SourceFile[], opts?: HardcodeOptions): Finding[];
 //#endregion
@@ -230,5 +304,5 @@ declare function checkHardcode(sources: readonly SourceFile[], opts?: HardcodeOp
  */
 declare function scanSources(cwd: string, patterns: readonly string[], ignore: readonly string[]): Promise<SourceFile[]>;
 //#endregion
-export { type BuildOptions, type BuildResult, type CheckOptions, type CoverageOptions, type DiffOptions, type DoctorOptions, type ExplainOptions, type Finding, type GraphOptions, type HardcodeOptions, type InitOptions, type InitResult, type InspectOptions, type Level, type MigrateOptions, type Rule, type SchemaOptions, type SchemaResult, type SourceFile, checkContrastPairs, checkCoverage, checkHardcode, loadThemeConfig, runBuild, runCheck, runDiff, runDoctor, runExplain, runGraph, runInit, runInspect, runMigrate, runSchema, scanSources };
+export { type BuildOptions, type BuildResult, type CheckOptions, type CoverageOptions, type DiffOptions, type DoctorOptions, type ExplainOptions, type Finding, type GraphOptions, type HardcodeOptions, type InitOptions, type InitResult, type InspectOptions, type JsonRpcRequest, type JsonRpcResponse, type Level, type McpServerOptions, type MigrateOptions, type Rule, type SchemaOptions, type SchemaResult, type SourceFile, checkContrastPairs, checkCoverage, checkHardcode, checkNoPrimitiveInComponents, checkSysNoLiterals, createMcpHandler, loadThemeConfig, runBuild, runCheck, runDiff, runDoctor, runExplain, runGraph, runInit, runInspect, runMigrate, runSchema, scanSources };
 ```

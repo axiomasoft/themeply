@@ -10,6 +10,7 @@
 
 ```dts
 import { ResolvedTheme } from "@themeply/core";
+import { ComputedRef, MaybeRefOrGetter } from "vue";
 import { GlobalThemeOverrides } from "naive-ui";
 
 //#region src/color.d.ts
@@ -51,6 +52,11 @@ interface ToNaiveOptions {
   /** Theme key in `resolved.themes` to overlay onto the base; omitted selects base (`:root`). */
   theme?: string | undefined;
   /**
+   * Optional live variable overrides (e.g. from `composeTenantTheme` or `applyThemePatch`)
+   * layered on top of the selected theme.
+   */
+  vars?: Readonly<Record<string, string>> | undefined;
+  /**
    * Light/dark branch selector for appearance-aware ink and state derivation.
    * Defaults to `resolved.schemes[opts.theme ?? 'base']`, falling back to `'light'`.
    */
@@ -73,11 +79,25 @@ type BreakpointOverrides = Readonly<Record<string, GlobalThemeOverrides>>;
  */
 declare function toNaive(resolved: ResolvedTheme, opts?: ToNaiveOptions): GlobalThemeOverrides;
 //#endregion
+//#region src/use-naive-theme.d.ts
+interface UseNaiveThemeOptions {
+  readonly theme?: MaybeRefOrGetter<string | undefined> | undefined;
+  readonly vars?: MaybeRefOrGetter<Readonly<Record<string, string>> | undefined> | undefined;
+  readonly appearance?: MaybeRefOrGetter<'light' | 'dark' | undefined> | undefined;
+  readonly overrides?: MaybeRefOrGetter<GlobalThemeOverrides | undefined> | undefined;
+  readonly onInvalidColor?: 'throw' | 'skip' | undefined;
+}
+/**
+ * Reactive Vue composable wrapping `toNaive()` so Naive UI `GlobalThemeOverrides` updates
+ * automatically whenever the active theme name or multi-tenant `vars` patch changes.
+ */
+declare function useNaiveTheme(resolved: MaybeRefOrGetter<ResolvedTheme>, opts?: UseNaiveThemeOptions): ComputedRef<GlobalThemeOverrides>;
+//#endregion
 //#region src/responsive.d.ts
 /**
  * Single-pass merge of `base` overrides with all active breakpoint patches in order.
  */
 declare function resolveResponsiveOverrides(base: GlobalThemeOverrides, breakpointOverrides: BreakpointOverrides, activeBreakpoints: readonly string[]): GlobalThemeOverrides;
 //#endregion
-export { type BreakpointOverrides, type DeriveInput, type ToNaiveOptions, deriveInteractionStates, mergeOverrides, resolveResponsiveOverrides, toHex, toNaive };
+export { type BreakpointOverrides, type DeriveInput, type ToNaiveOptions, type UseNaiveThemeOptions, deriveInteractionStates, mergeOverrides, resolveResponsiveOverrides, toHex, toNaive, useNaiveTheme };
 ```

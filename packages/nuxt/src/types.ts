@@ -1,4 +1,4 @@
-import type { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
+import type { CompilerExtension, ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
 
 /**
  * Public module options for `@themeply/nuxt` (`configKey: 'themeply'`).
@@ -26,6 +26,8 @@ export interface ModuleOptions {
   resolve?: ResolveOptions | undefined
   /** CSS serializer options forwarded to `compileTheme`. */
   serialize?: SerializeCssOptions | undefined
+  /** Compiler extensions forwarded to `compileTheme`. */
+  extensions?: readonly CompilerExtension[] | undefined
 }
 
 /**
@@ -38,5 +40,7 @@ export interface ModulePublicRuntimeConfig {
     themes: string[]
     schemes: Record<string, 'light' | 'dark'>
     attribute: string
+    darkTheme?: string | undefined
+    lightTheme?: string | undefined
   }
 }

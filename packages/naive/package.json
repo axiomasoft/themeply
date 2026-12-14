@@ -41,8 +41,7 @@
   },
   "dependencies": {
     "@themeply/colors": "workspace:*",
-    "@themeply/core": "workspace:*",
-    "colorjs.io": "catalog:"
+    "@themeply/core": "workspace:*"
   },
   "peerDependencies": {
     "naive-ui": "^2.44",

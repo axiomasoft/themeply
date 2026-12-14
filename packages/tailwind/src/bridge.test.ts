@@ -168,5 +168,28 @@ describe('tailwindBridge', () => {
   test('rejects unsafe CSS tokens with ThemeplyError(UNSAFE_CSS_TOKEN)', () => {
     const bad = buildResolved([tok('--color-bg', 'red; } * { color: blue') as ResolvedToken])
     expect(() => tailwindBridge(bad)).toThrow(ThemeplyError)
+
+    const htmlBreakout = buildResolved([tok('--color-bg', 'red </style><script>alert(1)</script>') as ResolvedToken])
+    expect(() => tailwindBridge(htmlBreakout)).toThrow(ThemeplyError)
+  })
+
+  test('supports custom themeAttribute, axisVariants, and legal Unicode custom properties', () => {
+    const theme = defineTheme({
+      base: { color: { фон: '#ffffff', action: { primary: '#2563eb' } } },
+      themes: { midnight: { color: { фон: '#09090b' } } },
+      schemes: { midnight: 'dark' },
+    })
+    const out = tailwindBridge(resolveTheme(theme), {
+      darkVariant: true,
+      themeAttribute: 'data-mode',
+      axisVariants: {
+        density: { attribute: 'data-density', values: ['compact', 'spacious'] },
+      },
+      banner: false,
+    })
+    expect(out).toContain('@custom-variant dark (&:where([data-mode="midnight"], [data-mode="midnight"] *));')
+    expect(out).toContain('@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));')
+    expect(out).toContain('@custom-variant spacious (&:where([data-density="spacious"], [data-density="spacious"] *));')
+    expect(out).toContain('--color-фон: #ffffff;')
   })
 })

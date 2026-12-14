@@ -25,10 +25,15 @@ declare const WCAG22_AA_NORMAL_TEXT_RATIO = 4.5;
 declare const WCAG22_AA_LARGE_TEXT_RATIO = 3;
 /** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. */
 declare const WCAG22_AA_NON_TEXT_RATIO = 3;
+/** WCAG 2.2 success criterion 1.4.6 — normal text at level AAA. */
+declare const WCAG22_AAA_NORMAL_TEXT_RATIO = 7;
+/** WCAG 2.2 success criterion 1.4.6 — large text at level AAA. */
+declare const WCAG22_AAA_LARGE_TEXT_RATIO = 4.5;
 type Wcag22TextSize = 'normal' | 'large';
+type Wcag22Level = 'AA' | 'AAA';
 type Wcag22IndeterminateReason = 'unparseable' | 'alpha_needs_base' | 'gradient' | 'non_solid';
 interface Wcag22TextContext {
-  readonly level: 'AA';
+  readonly level: Wcag22Level;
   readonly size: Wcag22TextSize;
 }
 type Wcag22Policy = {
@@ -95,6 +100,8 @@ interface ContrastPair {
   readonly label?: string | undefined;
   /** Opaque backdrop beneath semi-transparent `bg`, forwarded to contrast evaluators. */
   readonly base?: string | undefined;
+  /** Optional WCAG 2.2 conformance level (`'AA'` default or `'AAA'`). */
+  readonly level?: Wcag22Level | undefined;
 }
 interface ContrastReport {
   readonly pair: ContrastPair;
@@ -129,6 +136,8 @@ interface CheckThemeContrastOptions {
   readonly prefix?: string | undefined;
   /** Optional semantic pair specification override; defaults to `SEMANTIC_CONTRAST_PAIRS`. */
   readonly pairs?: readonly SemanticPairSpec[] | undefined;
+  /** Normative WCAG 2.2 level (`'AA'` default or `'AAA'`). */
+  readonly level?: Wcag22Level | undefined;
 }
 /**
  * Evaluates a batch of foreground/background pairs against normative WCAG 2.2 AA and advisory APCA.
@@ -161,9 +170,10 @@ interface ScaleOptions {
   /**
    * Behavior when `L(seed)` falls outside `[SEED_L_MIN, SEED_L_MAX]`:
    * - `'error'` (default): throws `ColorsError('SEED_OUT_OF_BAND')` (fail-closed);
-   * - `'clamp'`: clamps `L` into band (preserving `C`/`H`) and notifies via `onSeedAdjusted`.
+   * - `'clamp'`: clamps `L` into band (preserving `C`/`H`) and notifies via `onSeedAdjusted`;
+   * - `'preserve'`: preserves exact brand seed across full spectrum `L ∈ [0.05, 0.98]`.
    */
-  readonly seedPolicy?: 'error' | 'clamp';
+  readonly seedPolicy?: 'error' | 'clamp' | 'preserve';
   /** Invoked when `seedPolicy: 'clamp'` adjusts the seed lightness. */
   readonly onSeedAdjusted?: (info: {
     readonly from: number;
@@ -190,6 +200,8 @@ declare const STEP10_DELTA: Readonly<Record<'light' | 'dark', number>>;
 /** Supported seed lightness band `[SEED_L_MIN, SEED_L_MAX]` for step 9 solid surfaces. */
 declare const SEED_L_MIN = 0.5;
 declare const SEED_L_MAX = 0.93;
+declare const SEED_L_PRESERVE_MIN = 0.05;
+declare const SEED_L_PRESERVE_MAX = 0.98;
 /**
  * Generates a 12-step OKLCH color scale shaped after Radix Colors from any opaque CSS Color 4 seed.
  *
@@ -206,5 +218,126 @@ declare function generateScalePair(seed: string, opts?: Omit<ScaleOptions, 'appe
 /** Converts a 12-step scale into a `{ '1': css, ..., '12': css }` dictionary for `defineTokens`. */
 declare function scaleToTokens(scale: Scale): Record<string, string>;
 //#endregion
-export { type CheckThemeContrastOptions, ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, LC_THRESHOLDS, SEED_L_MAX, SEED_L_MIN, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, checkContrast, checkThemeContrast, contrastAPCA, contrastWCAG22Ratio, evaluateWcag22Policy, generateScale, generateScalePair, relativeLuminanceSrgb, scaleToTokens, wcag22Threshold, wcagContrastRatio };
+//#region src/internal/colorjs-spaces.d.ts
+interface OklchCoords {
+  readonly l: number;
+  readonly c: number;
+  readonly h: number | null;
+  readonly alpha: number;
+}
+/** Parses any CSS Color 4 string to OKLCH coordinates `{ l, c, h, alpha }` via `colorjs.io/fn`. */
+declare function colorToOklch(raw: string): OklchCoords;
+/** Converts OKLCH coordinates (gamut-mapped to sRGB) into `#rrggbb` or `#rrggbbaa`. */
+declare function oklchToHex(l: number, c: number, h: number | null, alpha?: number): string;
+/** Strictly parses any CSS Color 4 color string and returns hex (`#rrggbb` or `#rrggbbaa`), throwing on invalid/non-literal inputs. */
+declare function colorToHexStrict(raw: string): string;
+/** Fail-safe hex conversion returning unparseable inputs unchanged. */
+declare function colorToHex(raw: string): string;
+/** Converts any CSS Color 4 string to OKLab `[L, a, b]`. */
+declare function colorToOklab(raw: string): [number, number, number];
+//#endregion
+//#region src/remediate.d.ts
+interface SolveOnColorOptions {
+  readonly level?: Wcag22Level | undefined;
+  readonly minLc?: number | undefined;
+  /** Blend subtle brand chroma into the selected light/dark ink. Default `true`. */
+  readonly tint?: boolean | undefined;
+}
+interface EnsureContrastOptions {
+  readonly level?: Wcag22Level | undefined;
+  readonly usage?: ContrastUsage | undefined;
+  readonly minLc?: number | undefined;
+  readonly base?: string | undefined;
+}
+interface RemediationAdjustment {
+  readonly varName: `--${string}`;
+  readonly from: string;
+  readonly to: string;
+  readonly pair: string;
+}
+interface RemediateThemeResult {
+  readonly vars: Record<string, string>;
+  readonly adjustments: readonly RemediationAdjustment[];
+  readonly report: ContrastCheckResult;
+}
+interface RemediateThemeOptions {
+  readonly level?: Wcag22Level | undefined;
+  readonly prefix?: string | undefined;
+  readonly pairs?: readonly SemanticPairSpec[] | undefined;
+}
+/**
+ * Solves optimal accessible foreground ink (`onPrimary` / `onSurface`) over any background color,
+ * preserving optional subtle brand tint while satisfying both WCAG 2.2 (AA/AAA) and APCA |Lc|.
+ */
+declare function solveOnColor(bg: string, opts?: SolveOnColorOptions): string;
+/**
+ * Adjusts foreground color lightness `L` in OKLCH via binary search (preserving hue `H` and
+ * gamut-mapping at every step) with minimal ΔL until WCAG 2.2 and APCA contrast targets pass.
+ */
+declare function ensureContrast(fg: string, bg: string, opts?: EnsureContrastOptions): string;
+/**
+ * Automatically remediates failing semantic contrast pairs in a resolved variable lookup
+ * (e.g. a multi-tenant brand patch) by adjusting foreground roles to pass WCAG 2.2 + APCA.
+ */
+declare function remediateThemeLookup(lookup: Readonly<Record<string, string>>, opts?: RemediateThemeOptions): RemediateThemeResult;
+//#endregion
+//#region src/palette.d.ts
+interface GenerateThemePaletteOptions {
+  readonly brand: string;
+  readonly appearance?: 'light' | 'dark' | undefined;
+  readonly gamut?: 'srgb' | 'p3' | undefined;
+  /** Chroma tint inherited by the neutral scale from the brand hue (`0` = pure gray, `0.015` default). */
+  readonly neutralTint?: number | undefined;
+  /** Contrast target (`'standard'` = AA, `'high'` = AAA). Default `'standard'`. */
+  readonly contrastLevel?: 'standard' | 'high' | undefined;
+}
+interface GeneratedThemePalette {
+  readonly appearance: 'light' | 'dark';
+  readonly scales: {
+    readonly brand: Scale;
+    readonly neutral: Scale;
+    readonly success: Scale;
+    readonly warning: Scale;
+    readonly error: Scale;
+    readonly info: Scale;
+  };
+  readonly roles: Readonly<Record<string, string>>;
+}
+/**
+ * Generates a full accessible theme palette (brand, tinted neutral, success, warning, error, info)
+ * and semantic CSS custom-property roles from a single brand seed color (any L ∈ [0.05, 0.98]).
+ */
+declare function generateThemePalette(opts: GenerateThemePaletteOptions): GeneratedThemePalette;
+//#endregion
+//#region src/cvd.d.ts
+type CvdType = 'protanopia' | 'deuteranopia' | 'tritanopia';
+interface CvdPairReport {
+  readonly a: string;
+  readonly b: string;
+  readonly type: CvdType;
+  readonly deltaE: number;
+  readonly pass: boolean;
+}
+interface CvdDistinguishabilityResult {
+  readonly pass: boolean;
+  readonly minDeltaE: number;
+  readonly pairs: readonly CvdPairReport[];
+}
+/**
+ * Simulates how a CSS Color 4 color is perceived under Protanopia, Deuteranopia, or Tritanopia
+ * at `severity ∈ [0, 1]` (default `1.0`), operating in linear sRGB.
+ */
+declare function simulateCvd(color: string, type: CvdType, severity?: number): string;
+/** Computes perceptual Euclidean distance ΔE_OK between two CSS colors in OKLab. */
+declare function deltaEOk(colorA: string, colorB: string): number;
+/**
+ * Checks pairwise perceptual distinguishability (ΔE_OK >= minDeltaE) of a set of status/chart
+ * colors across Protanopia, Deuteranopia, and Tritanopia.
+ */
+declare function checkCvdDistinguishability(colors: Readonly<Record<string, string>>, opts?: {
+  readonly minDeltaE?: number | undefined;
+  readonly severity?: number | undefined;
+}): CvdDistinguishabilityResult;
+//#endregion
+export { type CheckThemeContrastOptions, ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, type CvdDistinguishabilityResult, type CvdPairReport, type CvdType, type EnsureContrastOptions, type GenerateThemePaletteOptions, type GeneratedThemePalette, LC_THRESHOLDS, type OklchCoords, type RemediateThemeOptions, type RemediateThemeResult, type RemediationAdjustment, SEED_L_MAX, SEED_L_MIN, SEED_L_PRESERVE_MAX, SEED_L_PRESERVE_MIN, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, type SolveOnColorOptions, WCAG22_AAA_LARGE_TEXT_RATIO, WCAG22_AAA_NORMAL_TEXT_RATIO, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Level, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, checkContrast, checkCvdDistinguishability, checkThemeContrast, colorToHex, colorToHexStrict, colorToOklab, colorToOklch, contrastAPCA, contrastWCAG22Ratio, deltaEOk, ensureContrast, evaluateWcag22Policy, generateScale, generateScalePair, generateThemePalette, oklchToHex, relativeLuminanceSrgb, remediateThemeLookup, scaleToTokens, simulateCvd, solveOnColor, wcag22Threshold, wcagContrastRatio };
 ```

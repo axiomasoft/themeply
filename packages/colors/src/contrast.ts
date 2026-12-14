@@ -7,6 +7,7 @@ import {
   WCAG22_AA_NORMAL_TEXT_RATIO,
   evaluateWcag22Policy,
   type Wcag22ContrastResult,
+  type Wcag22Level,
 } from './wcag22'
 
 export type ContrastUsage = 'body' | 'text' | 'large' | 'non-text'
@@ -47,6 +48,8 @@ export interface ContrastPair {
   readonly label?: string | undefined
   /** Opaque backdrop beneath semi-transparent `bg`, forwarded to contrast evaluators. */
   readonly base?: string | undefined
+  /** Optional WCAG 2.2 conformance level (`'AA'` default or `'AAA'`). */
+  readonly level?: Wcag22Level | undefined
 }
 
 export interface ContrastReport {
@@ -85,14 +88,17 @@ export interface CheckThemeContrastOptions {
   readonly prefix?: string | undefined
   /** Optional semantic pair specification override; defaults to `SEMANTIC_CONTRAST_PAIRS`. */
   readonly pairs?: readonly SemanticPairSpec[] | undefined
+  /** Normative WCAG 2.2 level (`'AA'` default or `'AAA'`). */
+  readonly level?: Wcag22Level | undefined
 }
 
 function wcagPolicyForUsage(
   usage: ContrastUsage,
-): { kind: 'wcag22-text'; context: { level: 'AA'; size: 'normal' | 'large' } } | { kind: 'wcag22-non-text' } {
+  level: Wcag22Level = 'AA',
+): { kind: 'wcag22-text'; context: { level: Wcag22Level; size: 'normal' | 'large' } } | { kind: 'wcag22-non-text' } {
   if (usage === 'non-text') return { kind: 'wcag22-non-text' }
-  if (usage === 'large') return { kind: 'wcag22-text', context: { level: 'AA', size: 'large' } }
-  return { kind: 'wcag22-text', context: { level: 'AA', size: 'normal' } }
+  if (usage === 'large') return { kind: 'wcag22-text', context: { level, size: 'large' } }
+  return { kind: 'wcag22-text', context: { level, size: 'normal' } }
 }
 
 function summarizeContrastResults(
@@ -128,7 +134,7 @@ function summarizeContrastResults(
  */
 export function checkContrast(pairs: readonly ContrastPair[]): ContrastCheckResult {
   const wcagReports = pairs.map((pair): WcagContrastReport => {
-    const policy = wcagPolicyForUsage(pair.usage)
+    const policy = wcagPolicyForUsage(pair.usage, pair.level)
     const result = evaluateWcag22Policy(pair.fg, pair.bg, policy, { base: pair.base })
     return { pair, result }
   })
@@ -218,7 +224,7 @@ export function checkThemeContrast(
       skipped++
       continue
     }
-    pairs.push({ fg, bg, usage: spec.usage, label: spec.label, base })
+    pairs.push({ fg, bg, usage: spec.usage, label: spec.label, base, ...(opts?.level !== undefined ? { level: opts.level } : {}) })
   }
 
   const evaluated = checkContrast(pairs)

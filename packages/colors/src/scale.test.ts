@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { contrastAPCA } from './contrast'
 import { ColorsError } from './errors'
-import { inGamut, oklch, rgb } from './internal/culori'
+import { colorToOklch, isCssColorInGamut } from './internal/colorjs-spaces'
 import { generateScale, generateScalePair, scaleToTokens, SEED_L_MAX, SEED_L_MIN } from './scale'
 
 // Тестовый набор seed'ов (P8.5, findings/P8-colors-scale-apca.md §5): 8 хроматических (одна
@@ -44,18 +44,18 @@ describe.each(ALL_SEEDS)('generateScale(%s)', (seed) => {
     test('I10: шаг 9 совпадает с seed (точно — для in-gamut seed; иначе chroma не увеличена)', () => {
       const scale = generateScale(seed, { appearance })
       const step9 = scale[8]!
-      const seedColor = oklch(seed)!
-      const seedInGamut = inGamut('rgb')(seedColor as never)
+      const seedColor = colorToOklch(seed)
+      const seedInGamut = isCssColorInGamut(seed, 'srgb')
 
       if (seedInGamut) {
-        expect(step9.l).toBeCloseTo(seedColor.l ?? 0, 3)
-        expect(step9.c).toBeCloseTo(seedColor.c ?? 0, 3)
-        if ((seedColor.c ?? 0) > 0) {
-          expect(step9.h).toBeCloseTo(seedColor.h ?? 0, 0)
+        expect(step9.l).toBeCloseTo(seedColor.l, 3)
+        expect(step9.c).toBeCloseTo(seedColor.c, 3)
+        if (seedColor.c > 0 && seedColor.h !== null) {
+          expect(step9.h).toBeCloseTo(seedColor.h, 0)
         }
       } else {
         // Вне sRGB-гаммы: маппинг (toGamut) обязан не УВЕЛИЧИВАТЬ chroma сверх исходной.
-        expect(step9.c).toBeLessThanOrEqual((seedColor.c ?? 0) + 1e-6)
+        expect(step9.c).toBeLessThanOrEqual(seedColor.c + 1e-6)
       }
     })
 
@@ -156,16 +156,9 @@ describe.each(ALL_SEEDS)('generateScale(%s)', (seed) => {
       // на уровне 1e-15..1e-6.
       const EPSILON = 1e-6
       const scale = generateScale(seed, { appearance })
-      const toRgb = rgb
       for (const step of scale) {
         expect(step.hex).toMatch(hexRe())
-        const rgbColor = toRgb(step.css)!
-        expect(rgbColor.r ?? 0).toBeGreaterThanOrEqual(-EPSILON)
-        expect(rgbColor.r ?? 0).toBeLessThanOrEqual(1 + EPSILON)
-        expect(rgbColor.g ?? 0).toBeGreaterThanOrEqual(-EPSILON)
-        expect(rgbColor.g ?? 0).toBeLessThanOrEqual(1 + EPSILON)
-        expect(rgbColor.b ?? 0).toBeGreaterThanOrEqual(-EPSILON)
-        expect(rgbColor.b ?? 0).toBeLessThanOrEqual(1 + EPSILON)
+        expect(isCssColorInGamut(step.css, 'srgb', EPSILON)).toBe(true)
       }
     })
   })

@@ -219,6 +219,40 @@ describe('transformIndexHtml', () => {
     const plugin = makePlugin()
     expect(asFn(plugin.transformIndexHtml)()).toBeUndefined()
   })
+
+  it('auto-derives attribute, themes, and darkTheme from serialize/theme and registers tokensFiles in buildStart', async () => {
+    const customTheme = defineTheme({
+      base: { color: { bg: { page: '#ffffff' } } },
+      themes: { night: { color: { bg: { page: '#09090b' } } } },
+      schemes: { night: 'dark' },
+    })
+    const addWatchFile = vi.fn()
+    const plugin = themeply({
+      theme: customTheme,
+      tokensFiles: ['./theme/tokens.ts'],
+      serialize: { themeAttribute: 'data-mode' },
+      injectFouc: true,
+      extensions: [
+        {
+          name: 'ext-stamp',
+          version: '1.0.0',
+          apiVersion: 1,
+          stage: 'transform',
+          capability: 'transform',
+          cacheKey: 'stamp-v1',
+          deterministic: true,
+          transform: (r) => r,
+        },
+      ],
+    })
+    callWith(plugin.configResolved, undefined, { root: '/proj' })
+    await callWith(plugin.buildStart, { addWatchFile, error: (m: string) => { throw new Error(m) } })
+    expect(addWatchFile).toHaveBeenCalledWith('/proj/theme/tokens.ts')
+
+    const tags = asFn(plugin.transformIndexHtml)() as Array<{ children: string }>
+    expect(tags[0]?.children).toContain('data-mode')
+    expect(tags[0]?.children).toContain('night')
+  })
 })
 
 describe('single-flight controller, HMR error recovery & aliasesCacheKey (F02, N11-N13)', () => {

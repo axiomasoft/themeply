@@ -11,6 +11,7 @@ test('публичная поверхность заморожена (ранта
       "resolveResponsiveOverrides",
       "toHex",
       "toNaive",
+      "useNaiveTheme",
     ]
   `)
 })
@@ -18,6 +19,7 @@ test('публичная поверхность заморожена (ранта
 test('ToNaiveOptions — публичные поля заморожены', () => {
   const opts: Required<ToNaiveOptions> = {
     theme: 'dark',
+    vars: {},
     appearance: 'light',
     onInvalidColor: 'skip',
     overrides: {},
@@ -28,6 +30,7 @@ test('ToNaiveOptions — публичные поля заморожены', () =
       "onInvalidColor",
       "overrides",
       "theme",
+      "vars",
     ]
   `)
 })

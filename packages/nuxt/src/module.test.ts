@@ -145,4 +145,54 @@ describe('createWatchUpdater (N17 error-safe HMR)', () => {
     expect(await updater.refresh()).toBe(true)
     expect(await updater.getCss()).toBe(':root { --a: 2; }')
   })
+
+  it('coalesces overlapping refresh() calls via single-flight queue', async () => {
+    let version = 0
+    const buildCalls = vi.fn()
+    const updater = createWatchUpdater({
+      initialCss: ':root { --v: 0; }',
+      buildCss: async () => {
+        buildCalls()
+        const cur = version
+        await new Promise((r) => setTimeout(r, 15))
+        return `:root { --v: ${cur}; }`
+      },
+      updateTemplates: async () => {},
+    })
+
+    version = 1
+    const p1 = updater.refresh()
+    version = 2
+    const p2 = updater.refresh()
+    const p3 = updater.refresh()
+
+    const results = await Promise.all([p1, p2, p3])
+    expect(results).toEqual([true, true, true])
+    expect(buildCalls).toHaveBeenCalledTimes(2)
+    expect(await updater.getCss()).toBe(':root { --v: 2; }')
+  })
+
+  it('deriveThemeMeta respects dark base schemes and propagates custom darkTheme/lightTheme', () => {
+    const compiled = compileTheme(
+      defineTheme({
+        base: { color: { bg: { page: '#09090b' } } },
+        themes: {
+          day: { color: { bg: { page: '#ffffff' } } },
+          night: { color: { bg: { page: '#000000' } } },
+        },
+        schemes: { base: 'dark', day: 'light', night: 'dark' },
+      }),
+    )
+    const derived = deriveThemeMeta(compiled.resolved)
+    expect(derived.themes).toEqual(['dark', 'day', 'night'])
+    expect(derived.darkTheme).toBe('night')
+    expect(derived.lightTheme).toBe('day')
+
+    const cfg = toPublicRuntimeConfig({}, derived)
+    expect(cfg.darkTheme).toBe('night')
+    expect(cfg.lightTheme).toBe('day')
+    const foucOpts = buildFoucScriptOptions({}, derived)
+    expect(foucOpts.darkTheme).toBe('night')
+    expect(foucOpts.lightTheme).toBe('day')
+  })
 })

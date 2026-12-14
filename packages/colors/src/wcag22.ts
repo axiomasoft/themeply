@@ -11,7 +11,14 @@ export const WCAG22_AA_LARGE_TEXT_RATIO = 3
 /** WCAG 2.2 success criterion 1.4.11 — non-text contrast at level AA. */
 export const WCAG22_AA_NON_TEXT_RATIO = 3
 
+/** WCAG 2.2 success criterion 1.4.6 — normal text at level AAA. */
+export const WCAG22_AAA_NORMAL_TEXT_RATIO = 7
+
+/** WCAG 2.2 success criterion 1.4.6 — large text at level AAA. */
+export const WCAG22_AAA_LARGE_TEXT_RATIO = 4.5
+
 export type Wcag22TextSize = 'normal' | 'large'
+export type Wcag22Level = 'AA' | 'AAA'
 
 export type Wcag22IndeterminateReason =
   | 'unparseable'
@@ -20,7 +27,7 @@ export type Wcag22IndeterminateReason =
   | 'non_solid'
 
 export interface Wcag22TextContext {
-  readonly level: 'AA'
+  readonly level: Wcag22Level
   readonly size: Wcag22TextSize
 }
 
@@ -88,6 +95,9 @@ export function contrastWCAG22Ratio(fg: string, bg: string, opts?: ContrastOptio
 export function wcag22Threshold(policy: Wcag22Policy): number | null {
   switch (policy.kind) {
     case 'wcag22-text':
+      if (policy.context.level === 'AAA') {
+        return policy.context.size === 'large' ? WCAG22_AAA_LARGE_TEXT_RATIO : WCAG22_AAA_NORMAL_TEXT_RATIO
+      }
       return policy.context.size === 'large' ? WCAG22_AA_LARGE_TEXT_RATIO : WCAG22_AA_NORMAL_TEXT_RATIO
     case 'wcag22-non-text':
       return WCAG22_AA_NON_TEXT_RATIO
@@ -115,12 +125,7 @@ export function evaluateWcag22Policy(
 
   try {
     const ratio = contrastWCAG22Ratio(fg, bg, opts)
-    const threshold =
-      policy.kind === 'wcag22-text'
-        ? policy.context.size === 'large'
-          ? WCAG22_AA_LARGE_TEXT_RATIO
-          : WCAG22_AA_NORMAL_TEXT_RATIO
-        : WCAG22_AA_NON_TEXT_RATIO
+    const threshold = wcag22Threshold(policy)!
     const pass = ratio >= threshold
     return { status: pass ? 'pass' : 'fail', policy: policyName, ratio, threshold, pass }
   } catch (error) {

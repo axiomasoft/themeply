@@ -46,6 +46,7 @@ docs/.vitepress/dist/
 .codex/**/*.bak
 .cursor/**/*.bak
 .mcp.json.bak
+tmp/
 
 # Whole local harness trees. Nothing here is tracked.
 .agents/

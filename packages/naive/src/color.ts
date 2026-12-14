@@ -1,12 +1,13 @@
-import Color from 'colorjs.io'
-import { STEP10_DELTA } from '@themeply/colors'
+import {
+  STEP10_DELTA,
+  colorToHex,
+  colorToHexStrict,
+  colorToOklch,
+  oklchToHex,
+} from '@themeply/colors'
 
 function clampUnit(n: number): number {
   return Math.min(1, Math.max(0, n))
-}
-
-function readAlpha(color: Color): number {
-  return typeof color.alpha === 'number' && Number.isFinite(color.alpha) ? clampUnit(color.alpha) : 1
 }
 
 /**
@@ -14,11 +15,7 @@ function readAlpha(color: Color): number {
  * Unparseable inputs pass through unchanged.
  */
 export function toHex(value: string): string {
-  try {
-    return new Color(value).toString({ format: 'hex', collapse: false })
-  } catch {
-    return value
-  }
+  return colorToHex(value)
 }
 
 /**
@@ -26,13 +23,12 @@ export function toHex(value: string): string {
  * (e.g. `var()`, `color-mix()`, `light-dark()`, `currentColor`, `calc()`).
  */
 export function toHexStrict(value: string): string {
-  return new Color(value).toString({ format: 'hex', collapse: false })
+  return colorToHexStrict(value)
 }
 
 function shiftL(hex: string, delta: number): string {
-  const c = new Color(hex).to('oklch')
-  c.coords[0] = clampUnit((c.coords[0] as number) + delta)
-  return c.toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
+  const c = colorToOklch(hex)
+  return oklchToHex(clampUnit(c.l + delta), c.c, c.h, c.alpha)
 }
 
 const ACHROMATIC_CHROMA_EPS = 1e-6
@@ -62,21 +58,15 @@ function extrapolateHue(
  * hue jumps across achromatic colors.
  */
 function extrapolateOklch(baseHex: string, hoverHex: string, k: number): string {
-  const base = new Color(baseHex).to('oklch')
-  const hover = new Color(hoverHex).to('oklch')
-  const l0 = base.coords[0] as number
-  const c0 = base.coords[1] as number
-  const h0 = base.coords[2] as number | null | undefined
-  const l1 = hover.coords[0] as number
-  const c1 = hover.coords[1] as number
-  const h1 = hover.coords[2] as number | null | undefined
+  const base = colorToOklch(baseHex)
+  const hover = colorToOklch(hoverHex)
 
-  const l = clampUnit(l0 + k * (l1 - l0))
-  const c = Math.max(0, c0 + k * (c1 - c0))
-  const h = c <= ACHROMATIC_CHROMA_EPS ? 0 : extrapolateHue(h0, c0, h1, c1, k)
-  const alpha = clampUnit(readAlpha(base) + k * (readAlpha(hover) - readAlpha(base)))
+  const l = clampUnit(base.l + k * (hover.l - base.l))
+  const c = Math.max(0, base.c + k * (hover.c - base.c))
+  const h = c <= ACHROMATIC_CHROMA_EPS ? 0 : extrapolateHue(base.h, base.c, hover.h, hover.c, k)
+  const alpha = clampUnit(base.alpha + k * (hover.alpha - base.alpha))
 
-  return new Color('oklch', [l, c, h], alpha).toGamut({ space: 'srgb' }).toString({ format: 'hex', collapse: false })
+  return oklchToHex(l, c, h, alpha)
 }
 
 export interface DeriveInput {

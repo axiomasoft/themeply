@@ -35,6 +35,7 @@ function collectTokenChain(
   const stack: Token[] = [rootToken]
   while (stack.length > 0) {
     const token = stack.pop()!
+    if (seenTokens.has(token)) continue
     for (const seg of token.path) {
       if (isUnsafeKey(seg)) {
         throw new ThemeplyError(
@@ -57,12 +58,12 @@ function collectTokenChain(
           { path: token.path },
         )
       }
+      seenTokens.add(token)
       if (isToken(token.value)) {
         stack.push(token.value)
       }
       continue
     }
-    if (seenTokens.has(token)) continue
     seenTokens.add(token)
     owners.set(id, token)
 

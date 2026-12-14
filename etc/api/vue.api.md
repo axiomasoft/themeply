@@ -74,6 +74,8 @@ interface UseThemeOptions {
   } | undefined;
   /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeply-switching]`. Default `true`. */
   disableTransition?: boolean | undefined;
+  /** Transition strategy (`'css'` default when transitions enabled, `'none'` immediate, `'view-transition'` uses `document.startViewTransition`). */
+  transition?: 'none' | 'css' | 'view-transition' | undefined;
   /** Runtime CSS variable patches keyed by theme name. */
   runtimeVars?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   /** Seam: DOM target element. Default `() => document.documentElement`. */
@@ -133,7 +135,35 @@ declare function createThemeState(options?: UseThemeOptions): UseThemeReturn;
  */
 declare function useTheme(_options?: UseThemeOptions): UseThemeReturn;
 //#endregion
-export { type MediaQueryLike, SYSTEM_PREFERENCE, type StorageLike, type SystemPreference, THEME_INJECTION_KEY, type ThemeName, type ThemeNameOf, type ThemePreference, type ThemeplyRegister, ThemeplyVueError, type ThemeplyVueErrorCode, type UseThemeOptions, type UseThemeReturn, type VueTargetElement, createThemeState, themeplyPlugin, useTheme };
+//#region src/cookie-storage.d.ts
+interface CookieStorageOptions {
+  /** Cookie max-age in seconds (default 31536000 = 1 year). */
+  readonly maxAge?: number | undefined;
+  /** Cookie path (default `'/'`). */
+  readonly path?: string | undefined;
+  /** SameSite policy (default `'Lax'`). */
+  readonly sameSite?: 'Strict' | 'Lax' | 'None' | undefined;
+  /** Set `Secure` attribute. */
+  readonly secure?: boolean | undefined;
+  /** Optional cookie domain. */
+  readonly domain?: string | undefined;
+}
+/**
+ * Parses a named cookie from an HTTP `Cookie` header string (SSR-safe).
+ */
+declare function parseThemeFromCookieHeader(cookieHeader: string | null | undefined, key: string): string | null;
+/**
+ * Parses HTTP `Sec-CH-Prefers-Color-Scheme` header accepting both quoted (`"dark"`)
+ * and unquoted (`dark` / `light`) wire forms per Chromium/WICG spec.
+ */
+declare function parseClientHintColorScheme(headerValue: string | null | undefined): 'dark' | 'light' | undefined;
+/**
+ * Creates a `StorageLike` driver backed by `document.cookie` so SSR requests receive the active
+ * theme preference without hydration mismatches.
+ */
+declare function createCookieStorage(opts?: CookieStorageOptions): StorageLike;
+//#endregion
+export { type CookieStorageOptions, type MediaQueryLike, SYSTEM_PREFERENCE, type StorageLike, type SystemPreference, THEME_INJECTION_KEY, type ThemeName, type ThemeNameOf, type ThemePreference, type ThemeplyRegister, ThemeplyVueError, type ThemeplyVueErrorCode, type UseThemeOptions, type UseThemeReturn, type VueTargetElement, createCookieStorage, createThemeState, parseClientHintColorScheme, parseThemeFromCookieHeader, themeplyPlugin, useTheme };
 ```
 
 ## Export `./anti-fouc`

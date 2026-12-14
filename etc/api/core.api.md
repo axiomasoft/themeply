@@ -11,11 +11,16 @@
 ```dts
 import { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TextStyleValue, ThemeDefinition, Token, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken } from "./types.js";
 import { ThemeConfig, defineTheme, defineTokens, themeNames } from "./define.js";
+import { ExtendThemeExtension, extendTheme } from "./extend.js";
+import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "./diagnostics/types.js";
 import { NAMESPACE_TABLE, NamingOptions, cssVar, formatVarName, kebabSegment } from "./naming.js";
 import { AliasRule, AliasesOption, legacyV0Alias } from "./aliases/legacy-v0.js";
 import { ResolveOptions, resolveTheme } from "./resolve.js";
 import { SerializeCssOptions, serializeThemeCss } from "./serialize.js";
+import { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, createContractValidatorExtension, defineContract, validateThemeContract } from "./contract.js";
+import { AxesThemeConfig, AxesThemeDefinition, AxisBinding, CompoundVariant, ResolvedAxesTheme, ResolvedAxisContext, ResolvedCompoundVariant, SerializeAxesCssOptions, ThemeAxisConfig, defineAxesTheme, resolveAxesTheme, serializeAxesCss } from "./axes.js";
 import { ElementLike, StyleApplier, applyTheme, clearTheme, createStyleApplier, themeVars } from "./apply.js";
+import { ConstructableSheetLike, SheetApplier, SheetApplierOptions, SheetTargetLike, createSheetApplier } from "./sheet-applier.js";
 import { DEFAULT_TENANT_TRUST, TENANT_PATCH_POLICIES, TenantPatchPolicy, TenantPatchPolicyOptions, TenantTrustLevel, resolveTenantPatchPolicy } from "./patch-policy.js";
 import { ApplyPatchOptions, ApplyPatchResult, ComposeTenantOptions, ComposeTenantResult, SerializePatchOptions, TenantThemePatch, applyTenantThemePatch, applyThemePatch, composeTenantTheme, serializeThemePatch } from "./patch.js";
 import { ALLOWED_TENANT_TYPES, TextStyleTenantValue } from "./patch-grammar.js";
@@ -23,13 +28,12 @@ import { JsonSchema, JsonSchemaNode, TenantSchemaOptions, tenantThemeSchema } fr
 import { DTCGExport, ToDTCGOptions, toDTCG } from "./dtcg/to-dtcg.js";
 import { FromDTCGOptions, FromDTCGResult, fromDTCG } from "./dtcg/from-dtcg.js";
 import { formatColor, parseColor } from "./dtcg/color.js";
-import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "./diagnostics/types.js";
 import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "./errors.js";
 import { DIAGNOSTIC_CODES } from "./diagnostics/catalog.js";
 import { aggregateDiagnostics } from "./diagnostics/aggregate.js";
 import { formatDiagnostics } from "./diagnostics/format.js";
 import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "./diagnostics/from-legacy.js";
-export { ALLOWED_TENANT_TYPES, type AliasRule, type AliasesOption, type ApplyPatchOptions, type ApplyPatchResult, type AutoComplete, type ComposeTenantOptions, type ComposeTenantResult, type CssVarName, type CssVarRef, DEFAULT_TENANT_TRUST, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DTCGExport, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ElementLike, type FromDTCGOptions, type FromDTCGResult, type GroupTokenType, type InferLeafTokenType, type JsonSchema, type JsonSchemaNode, NAMESPACE_TABLE, type NamingOptions, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SerializePatchOptions, type SourceLocation, type StyleApplier, type SysPatch, type SysTreeInput, TENANT_PATCH_POLICIES, THEMEPLY_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type ToDTCGOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, aggregateDiagnostics, applyTenantThemePatch, applyTheme, applyThemePatch, clearTheme, composeTenantTheme, createStyleApplier, cssVar, defineTheme, defineTokens, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatColor, formatDiagnostics, formatVarName, fromDTCG, isToken, kebabSegment, legacyV0Alias, parseColor, resolveTenantPatchPolicy, resolveTheme, serializeThemeCss, serializeThemePatch, tenantThemeSchema, themeNames, themeVars, toDTCG };
+export { ALLOWED_TENANT_TYPES, type AliasRule, type AliasesOption, type ApplyPatchOptions, type ApplyPatchResult, type AutoComplete, type AxesThemeConfig, type AxesThemeDefinition, type AxisBinding, type ComposeTenantOptions, type ComposeTenantResult, type CompoundVariant, type ConstructableSheetLike, type ContractContrastPairSpec, type ContractTokenRule, type CssVarName, type CssVarRef, DEFAULT_TENANT_TRUST, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DTCGExport, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ElementLike, type ExtendThemeExtension, type FromDTCGOptions, type FromDTCGResult, type GroupTokenType, type InferLeafTokenType, type JsonSchema, type JsonSchemaNode, NAMESPACE_TABLE, type NamingOptions, type RelatedLocation, type ResolveOptions, type ResolvedAxesTheme, type ResolvedAxisContext, type ResolvedCompoundVariant, type ResolvedTheme, type ResolvedToken, type SerializeAxesCssOptions, type SerializeCssOptions, type SerializePatchOptions, type SheetApplier, type SheetApplierOptions, type SheetTargetLike, type SourceLocation, type StandardSchemaV1, type StyleApplier, type SysPatch, type SysTreeInput, TENANT_PATCH_POLICIES, THEMEPLY_ERROR_CODES, type TenantPatchPolicy, type TenantPatchPolicyOptions, type TenantSchemaOptions, type TenantThemePatch, type TenantTrustLevel, type TextStyleTenantValue, type TextStyleValue, type ThemeAxisConfig, type ThemeConfig, type ThemeContract, type ThemeContractSpec, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type ToDTCGOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, aggregateDiagnostics, applyTenantThemePatch, applyTheme, applyThemePatch, clearTheme, composeTenantTheme, createContractValidatorExtension, createSheetApplier, createStyleApplier, cssVar, defineAxesTheme, defineContract, defineTheme, defineTokens, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, extendTheme, formatColor, formatDiagnostics, formatVarName, fromDTCG, isToken, kebabSegment, legacyV0Alias, parseColor, resolveAxesTheme, resolveTenantPatchPolicy, resolveTheme, serializeAxesCss, serializeThemeCss, serializeThemePatch, tenantThemeSchema, themeNames, themeVars, toDTCG, validateThemeContract };
 ```
 
 ### File `dist/aliases/legacy-v0.d.ts`
@@ -96,6 +100,165 @@ declare function clearTheme(el: ElementLike, names: readonly string[]): void;
 declare function clearTheme(el: ElementLike, resolved: ResolvedTheme): void;
 //#endregion
 export { ElementLike, StyleApplier, applyTheme, clearTheme, createStyleApplier, themeVars };
+```
+
+### File `dist/axes.d.ts`
+
+```dts
+import { CssVarName, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, ThemeDefinition, TokenTreeInput } from "./types.js";
+import { ResolveOptions } from "./resolve.js";
+import { SerializeCssOptions } from "./serialize.js";
+
+//#region src/axes.d.ts
+type AxisBinding = {
+  readonly kind: 'attribute';
+  readonly attribute: string;
+} | {
+  readonly kind: 'media';
+  readonly queries: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'selector';
+  readonly selectors: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'container';
+  readonly name?: string | undefined;
+  readonly queries: Readonly<Record<string, string>>;
+};
+interface ThemeAxisConfig<TSys extends SysTreeInput = SysTreeInput, TContext extends string = string> {
+  readonly default: TContext;
+  readonly binding?: AxisBinding | undefined;
+  readonly schemes?: Partial<Record<TContext, 'light' | 'dark'>> | undefined;
+  readonly contexts: Readonly<Record<TContext, SysPatch<TSys> | TokenTreeInput>>;
+}
+type AxisContextName<TAxis> = TAxis extends {
+  readonly contexts: infer C;
+} ? keyof C & string : string;
+interface CompoundVariant<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly when: Partial<{ readonly [K in keyof TAxesMap]: AxisContextName<TAxesMap[K]> | readonly AxisContextName<TAxesMap[K]>[] }>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly patch: SysPatch<TSys> | TokenTreeInput;
+}
+interface AxesThemeConfig<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>> = Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>> {
+  readonly base: TSys;
+  readonly axes: TAxesMap;
+  readonly variants?: readonly CompoundVariant<NoInfer<TSys>, NoInfer<TAxesMap>>[] | undefined;
+  readonly baseScheme?: 'light' | 'dark' | undefined;
+}
+interface AxesThemeDefinition<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly baseDefinition: ThemeDefinition<TSys, string>;
+  readonly axisOrder: readonly (keyof TAxesMap & string)[];
+  readonly axes: TAxesMap;
+  readonly variants: readonly CompoundVariant<TSys, TAxesMap>[];
+}
+interface ResolvedAxisContext {
+  readonly axis: string;
+  readonly context: string;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedCompoundVariant {
+  readonly when: Readonly<Record<string, readonly string[]>>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedAxesTheme {
+  readonly base: ResolvedTheme<string>;
+  readonly axisOrder: readonly string[];
+  readonly bindings: Readonly<Record<string, AxisBinding>>;
+  readonly defaults: Readonly<Record<string, string>>;
+  readonly contexts: readonly ResolvedAxisContext[];
+  readonly variants: readonly ResolvedCompoundVariant[];
+}
+interface SerializeAxesCssOptions extends Omit<SerializeCssOptions, 'themeAttribute'> {
+  /** Generate descendant selectors for compound attribute rules (`[a][b], [a] [b], [b] [a]`). */
+  readonly nestedScopes?: boolean | undefined;
+}
+/**
+ * Defines a validated multi-axis theme with orthogonal axes (`mode`, `brand`, `density`, etc.)
+ * and deterministic compound variants.
+ */
+declare function defineAxesTheme<const TSys extends SysTreeInput, const TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>>(config: AxesThemeConfig<TSys, TAxesMap>): AxesThemeDefinition<TSys, TAxesMap>;
+/**
+ * Resolves a multi-axis theme definition without Cartesian explosion, validating DAGs across
+ * all axes and compound variants.
+ */
+declare function resolveAxesTheme<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>>(def: AxesThemeDefinition<TSys, TAxesMap>, opts?: ResolveOptions): ResolvedAxesTheme;
+/**
+ * Serializes a {@link ResolvedAxesTheme} into deterministic CSS respecting axis bindings,
+ * `@layer` wrapping, media/container queries, and compound variant specificity ordering.
+ */
+declare function serializeAxesCss(resolved: ResolvedAxesTheme, opts?: SerializeAxesCssOptions): string;
+//#endregion
+export { AxesThemeConfig, AxesThemeDefinition, AxisBinding, AxisContextName, CompoundVariant, ResolvedAxesTheme, ResolvedAxisContext, ResolvedCompoundVariant, SerializeAxesCssOptions, ThemeAxisConfig, defineAxesTheme, resolveAxesTheme, serializeAxesCss };
+```
+
+### File `dist/contract.d.ts`
+
+```dts
+import { ResolvedTheme, TokenType } from "./types.js";
+import { Diagnostic } from "./diagnostics/types.js";
+import { CompilerExtension } from "./pipeline/types.js";
+
+//#region src/contract.d.ts
+/** Structural Standard Schema v1 interface compatible with Zod, Valibot, ArkType, etc. */
+interface StandardSchemaV1<Input = unknown, Output = Input> {
+  readonly '~standard': {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) => {
+      readonly value: Output;
+      readonly issues?: undefined;
+    } | {
+      readonly issues: readonly {
+        readonly message: string;
+        readonly path?: readonly (PropertyKey | {
+          readonly key: PropertyKey;
+        })[] | undefined;
+      }[];
+    } | Promise<unknown>;
+    readonly types?: {
+      readonly input: Input;
+      readonly output: Output;
+    } | undefined;
+  };
+}
+interface ContractTokenRule {
+  readonly type: TokenType;
+  readonly required?: boolean | undefined;
+  readonly schema?: StandardSchemaV1 | undefined;
+  readonly description?: string | undefined;
+}
+interface ContractContrastPairSpec {
+  readonly fg: string;
+  readonly bg: string;
+  readonly usage: 'body' | 'text' | 'large' | 'non-text';
+}
+interface ThemeContractSpec {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs?: readonly ContractContrastPairSpec[] | undefined;
+}
+interface ThemeContract {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs: readonly ContractContrastPairSpec[];
+}
+/**
+ * Defines an immutable theme schema contract specifying required token paths, types, optional
+ * Standard Schema v1 validators, and semantic contrast pairs.
+ */
+declare function defineContract(spec: ThemeContractSpec): ThemeContract;
+/**
+ * Validates a {@link ResolvedTheme} against a {@link ThemeContract}, returning structured
+ * diagnostics (never mutating `resolved` or `contract`).
+ */
+declare function validateThemeContract(contract: ThemeContract, resolved: ResolvedTheme): readonly Diagnostic[];
+/**
+ * Wraps a {@link ThemeContract} as a deterministic `validate-output` {@link CompilerExtension}.
+ */
+declare function createContractValidatorExtension(contract: ThemeContract): CompilerExtension;
+//#endregion
+export { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, createContractValidatorExtension, defineContract, validateThemeContract };
 ```
 
 ### File `dist/define.d.ts`
@@ -174,9 +337,9 @@ export { formatDiagnostics };
 ### File `dist/diagnostics/from-legacy.d.ts`
 
 ```dts
+import { Diagnostic, DiagnosticProvenance } from "./types.js";
 import { GraphIssue } from "../graph/build.js";
 import { DTCGDiagnostic } from "../dtcg/diagnostics.js";
-import { Diagnostic, DiagnosticProvenance } from "./types.js";
 import { ThemeplyError } from "../errors.js";
 
 //#region src/diagnostics/from-legacy.d.ts
@@ -309,6 +472,8 @@ interface FromDTCGOptions {
   onEmpty?: 'warn' | 'error' | undefined;
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined;
+  /** Resolver Module 2025.10 modifier inputs (`modifierName -> contextName`) to flatten multi-axis bundles. */
+  inputs?: Readonly<Record<string, string>> | undefined;
 }
 /** Import result carrying runtime `ThemeDefinition`, canonical `IrDocument`, warnings & diagnostics. */
 interface FromDTCGResult {
@@ -410,6 +575,26 @@ declare class ThemeplyError extends Error {
 }
 //#endregion
 export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
+```
+
+### File `dist/extend.d.ts`
+
+```dts
+import { SysPatch, SysTreeInput, ThemeDefinition, TokenTreeInput } from "./types.js";
+
+//#region src/extend.d.ts
+interface ExtendThemeExtension<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string> {
+  readonly base?: SysPatch<TSys> | SysTreeInput | undefined;
+  readonly themes?: Readonly<Record<TTheme, SysPatch<TSys> | TokenTreeInput>> | undefined;
+  readonly schemes?: Partial<Record<TTheme | 'base', 'light' | 'dark'>> | undefined;
+}
+/**
+ * Immutably extends a {@link ThemeDefinition} with additional or overridden base tokens,
+ * theme patches, and color-scheme mappings without mutating `parent`.
+ */
+declare function extendTheme<TParentSys extends SysTreeInput = SysTreeInput, TParentTheme extends string = string, TExtTheme extends string = TParentTheme>(parent: ThemeDefinition<TParentSys, TParentTheme>, extension: ExtendThemeExtension<TParentSys, TExtTheme>): ThemeDefinition<SysTreeInput, TParentTheme | TExtTheme>;
+//#endregion
+export { ExtendThemeExtension, extendTheme };
 ```
 
 ### File `dist/graph/build.d.ts`
@@ -696,6 +881,99 @@ declare function applyTenantThemePatch(base: ResolvedTheme, patch: TenantThemePa
 export { ApplyPatchOptions, ApplyPatchResult, ComposeTenantOptions, ComposeTenantResult, SerializePatchOptions, TenantThemePatch, applyTenantThemePatch, applyThemePatch, composeTenantTheme, serializeThemePatch };
 ```
 
+### File `dist/pipeline/types.d.ts`
+
+```dts
+import { ResolvedTheme, SysTreeInput, ThemeDefinition } from "../types.js";
+import { Diagnostic } from "../diagnostics/types.js";
+import { IrDocument } from "../model/ir.js";
+import { NamingOptions } from "../naming.js";
+import { ResolveOptions } from "../resolve.js";
+import { SerializeCssOptions } from "../serialize.js";
+
+//#region src/pipeline/types.d.ts
+/** Compiler version contributing to every fingerprint. Keep in lockstep with package.json. */
+declare const COMPILER_VERSION = "0.0.0";
+declare const COMPILER_STAGES: readonly ["normalize", "validate", "resolve", "transform", "validate-output", "emit"];
+type CompilerStage = (typeof COMPILER_STAGES)[number];
+type ExtensionCapability = 'normalizer' | 'validator' | 'transform' | 'format';
+/** Formatters receive resolved output only — they cannot re-resolve a theme. */
+interface FormatInput {
+  readonly resolved: ResolvedTheme;
+  readonly options: Readonly<SerializeCssOptions>;
+}
+interface CompilerExtension {
+  readonly name: string;
+  readonly version: string;
+  readonly apiVersion: 1;
+  readonly stage: CompilerStage;
+  readonly capability: ExtensionCapability;
+  /** Required cache contribution. Empty/missing is rejected. */
+  readonly cacheKey: string;
+  readonly deterministic: true;
+  readonly order?: number | undefined;
+  /** Must be omitted or false. Async hooks are rejected (sync-first). */
+  readonly async?: boolean | undefined;
+  readonly normalize?: ((document: IrDocument) => IrDocument) | undefined;
+  readonly validate?: ((input: {
+    readonly document: IrDocument;
+    readonly resolved?: ResolvedTheme;
+  }) => readonly Diagnostic[]) | undefined;
+  readonly transform?: ((resolved: ResolvedTheme, document: IrDocument) => ResolvedTheme) | undefined;
+  readonly format?: ((input: FormatInput) => string) | undefined;
+}
+interface CompilerOptions {
+  readonly resolve?: ResolveOptions | undefined;
+  readonly serialize?: SerializeCssOptions | undefined;
+  /**
+   * Cache contribution for a custom `resolve.aliases` function.
+   * Built-in `'legacy-v0'` needs no extra key.
+   */
+  readonly aliasesCacheKey?: string | undefined;
+  readonly extensions?: readonly CompilerExtension[] | undefined;
+}
+interface DeclaredExtension {
+  readonly name: string;
+  readonly version: string;
+  readonly apiVersion: 1;
+  readonly stage: CompilerStage;
+  readonly capability: ExtensionCapability;
+  readonly cacheKey: string;
+  readonly deterministic: true;
+  readonly order: number;
+  readonly async: false;
+}
+interface CompilerContext {
+  readonly compilerVersion: typeof COMPILER_VERSION;
+  readonly stages: typeof COMPILER_STAGES;
+  readonly resolve: Readonly<NamingOptions & Pick<ResolveOptions, 'refLayer'>> & {
+    readonly aliases: 'legacy-v0' | 'custom' | undefined;
+    readonly aliasesCacheKey?: string | undefined;
+  };
+  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner' | 'colorSchemeStrategy'>> & {
+    readonly layer: string | false;
+    readonly banner: string | false;
+    readonly colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid';
+  }>;
+  readonly extensions: readonly DeclaredExtension[];
+}
+interface CompileResult<TTheme extends string = string> {
+  readonly document: IrDocument;
+  readonly resolved: ResolvedTheme<TTheme>;
+  readonly css: string;
+  readonly artifacts: Readonly<Record<string, string>>;
+  readonly fingerprint: string;
+  readonly diagnostics: readonly Diagnostic[];
+  readonly context: CompilerContext;
+}
+interface Compiler {
+  readonly context: CompilerContext;
+  compile<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string>(theme: ThemeDefinition<TSys, TTheme> | IrDocument): CompileResult<TTheme>;
+}
+//#endregion
+export { COMPILER_STAGES, COMPILER_VERSION, CompileResult, Compiler, CompilerContext, CompilerExtension, CompilerOptions, CompilerStage, DeclaredExtension, ExtensionCapability, FormatInput };
+```
+
 ### File `dist/resolve.d.ts`
 
 ```dts
@@ -782,9 +1060,22 @@ interface SerializeCssOptions {
    * for smoothly animatable theme swaps.
    */
   emitProperty?: 'none' | 'color' | undefined;
+  /**
+   * Color-scheme emission strategy for light/dark themes:
+   * - `'selector'` (default) — emit explicit `[themeAttribute="..."]` override blocks;
+   * - `'light-dark'` — emit CSS Color 5 `light-dark(<light>, <dark>)` in `:root` for shared literal color tokens;
+   * - `'hybrid'` — emit `light-dark(...)` in `:root` AND keep `[themeAttribute="..."]` selector blocks.
+   */
+  colorSchemeStrategy?: 'selector' | 'light-dark' | 'hybrid' | undefined;
   /** Leading banner comment; `false` omits it. Default `'/* generated by @themeply/core *​/'`. */
   banner?: string | false | undefined;
 }
+/**
+ * Checks whether a CSS color value is computationally independent for `@property` `initial-value`
+ * (CSS Properties & Values API Level 1): rejects `var()`, `light-dark()`, `currentColor` anywhere
+ * in the expression, CSS-wide keywords, and CSS Color 4 system colors.
+ */
+declare function isComputationallyIndependentColor(value: string): boolean;
 /**
  * Serializes a {@link ResolvedTheme} into deterministic static CSS: an optional `@layer`
  * wrapper, the base `:root` block (`color-scheme` + variables + legacy aliases), one
@@ -803,7 +1094,65 @@ interface SerializeCssOptions {
  */
 declare function serializeThemeCss(resolved: ResolvedTheme, opts?: SerializeCssOptions): string;
 //#endregion
-export { SerializeCssOptions, serializeThemeCss };
+export { SerializeCssOptions, isComputationallyIndependentColor, serializeThemeCss };
+```
+
+### File `dist/sheet-applier.d.ts`
+
+```dts
+//#region src/sheet-applier.d.ts
+/**
+ * Constructable Stylesheets (`adoptedStyleSheets`) runtime applier with `@layer` cascade
+ * isolation, Shadow DOM support, CSP-safe `<style>` fallback, and strict CSS-safety validation.
+ */
+interface ConstructableSheetLike {
+  replaceSync(text: string): void;
+}
+interface SheetTargetLike {
+  adoptedStyleSheets?: ConstructableSheetLike[];
+  head?: {
+    appendChild(node: unknown): unknown;
+  } | null;
+  appendChild?(node: unknown): unknown;
+  createElement?(tag: string): {
+    textContent: string | null;
+    setAttribute(name: string, value: string): void;
+    remove?(): void;
+  };
+  defaultView?: {
+    CSSStyleSheet?: new () => ConstructableSheetLike;
+  } | null;
+  ownerDocument?: {
+    createElement(tag: string): {
+      textContent: string | null;
+      setAttribute(name: string, value: string): void;
+      remove?(): void;
+    };
+  } | null;
+}
+interface SheetApplierOptions {
+  /** Target `Document` or `ShadowRoot`. Defaults to `globalThis.document` when available. */
+  readonly target?: SheetTargetLike | undefined;
+  /** CSS rule selector for `apply(vars)`. Default `':root'`. */
+  readonly selector?: string | undefined;
+  /** Cascade layer wrapping emitted rules, or `false` to emit unwrapped rules. Default `'themeply.tenant'`. */
+  readonly layer?: string | false | undefined;
+  /** Optional CSP nonce applied when falling back to an injected `<style>` element. */
+  readonly nonce?: string | undefined;
+}
+interface SheetApplier {
+  apply(vars: Readonly<Record<string, string>>): void;
+  applyCss(css: string): void;
+  clear(): void;
+  dispose(): void;
+}
+/**
+ * Creates a stylesheet-backed runtime applier using Constructable Stylesheets (`adoptedStyleSheets`)
+ * with automatic fallback to `<style data-themeply-runtime>` when `adoptedStyleSheets` is unavailable.
+ */
+declare function createSheetApplier(options?: SheetApplierOptions): SheetApplier;
+//#endregion
+export { ConstructableSheetLike, SheetApplier, SheetApplierOptions, SheetTargetLike, createSheetApplier };
 ```
 
 ### File `dist/types.d.ts`
@@ -941,6 +1290,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -1098,9 +1449,198 @@ export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOp
 ```dts
 import { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, SysPatch, SysTreeInput, TextStyleValue, ThemeDefinition, Token, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken } from "../types.js";
 import { ThemeConfig, defineTheme, defineTokens, themeNames } from "../define.js";
+import { ExtendThemeExtension, extendTheme } from "../extend.js";
 import { NAMESPACE_TABLE, NamingOptions, cssVar, formatVarName, kebabSegment } from "../naming.js";
+import { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, defineContract } from "../contract.js";
+import { AxesThemeConfig, AxesThemeDefinition, AxisBinding, CompoundVariant, ThemeAxisConfig, defineAxesTheme } from "../axes.js";
 import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
-export { type AutoComplete, type CssVarName, type CssVarRef, type GroupTokenType, type InferLeafTokenType, NAMESPACE_TABLE, type NamingOptions, type SysPatch, type SysTreeInput, THEMEPLY_ERROR_CODES, type TextStyleValue, type ThemeConfig, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, cssVar, defineTheme, defineTokens, formatVarName, isToken, kebabSegment, themeNames };
+export { type AutoComplete, type AxesThemeConfig, type AxesThemeDefinition, type AxisBinding, type CompoundVariant, type ContractContrastPairSpec, type ContractTokenRule, type CssVarName, type CssVarRef, type ExtendThemeExtension, type GroupTokenType, type InferLeafTokenType, NAMESPACE_TABLE, type NamingOptions, type StandardSchemaV1, type SysPatch, type SysTreeInput, THEMEPLY_ERROR_CODES, type TextStyleValue, type ThemeAxisConfig, type ThemeConfig, type ThemeContract, type ThemeContractSpec, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, type Token, type TokenLeafInput, type TokenTreeInput, type TokenType, type Tokenized, type TokenizedSys, type WellKnownGroupTypes, type WellKnownSys, cssVar, defineAxesTheme, defineContract, defineTheme, defineTokens, extendTheme, formatVarName, isToken, kebabSegment, themeNames };
+```
+
+### File `dist/aliases/legacy-v0.d.ts`
+
+```dts
+import { CssVarName } from "../types.js";
+
+//#region src/aliases/legacy-v0.d.ts
+/**
+ * Возвращает легаси-имя переменной для канонического пути или null (алиас не нужен).
+ *
+ * Правила v0 (R-01 §Naming):
+ *  - `color.<роль…>` → семантика без префикса 'color-': `['color','bg','page']` → `--bg-page`,
+ *    `['color','primary']` → `--primary`;
+ *  - `text.<s>` → `--size-<донорский kebab>`: `['text','2xl']` → `--size-2-xl` (донорские стили
+ *    ссылаются на `--size-2-xl`; финальная сверка формы — P5 по diff переменных);
+ *  - `space.*` / `radius.*` / `z.*` → null: донорское имя (`--spacing-*`/`--radius-*`/`--z-*`)
+ *    уже совпадает с каноническим, отдельный алиас не нужен;
+ *  - остальные группы → null.
+ */
+declare function legacyV0Alias(path: readonly string[]): CssVarName | null;
+/** Функция-правило легаси-моста: путь → имя переменной или null. */
+type AliasRule = (path: readonly string[]) => CssVarName | null;
+/** Опция алиасов резолвера (P1.4): встроенный пресет 'legacy-v0' или своя функция-правило. */
+type AliasesOption = 'legacy-v0' | AliasRule;
+//#endregion
+export { AliasRule, AliasesOption, legacyV0Alias };
+```
+
+### File `dist/axes.d.ts`
+
+```dts
+import { CssVarName, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, ThemeDefinition, TokenTreeInput } from "./types.js";
+import { ResolveOptions } from "./resolve.js";
+import { SerializeCssOptions } from "./serialize.js";
+
+//#region src/axes.d.ts
+type AxisBinding = {
+  readonly kind: 'attribute';
+  readonly attribute: string;
+} | {
+  readonly kind: 'media';
+  readonly queries: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'selector';
+  readonly selectors: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'container';
+  readonly name?: string | undefined;
+  readonly queries: Readonly<Record<string, string>>;
+};
+interface ThemeAxisConfig<TSys extends SysTreeInput = SysTreeInput, TContext extends string = string> {
+  readonly default: TContext;
+  readonly binding?: AxisBinding | undefined;
+  readonly schemes?: Partial<Record<TContext, 'light' | 'dark'>> | undefined;
+  readonly contexts: Readonly<Record<TContext, SysPatch<TSys> | TokenTreeInput>>;
+}
+type AxisContextName<TAxis> = TAxis extends {
+  readonly contexts: infer C;
+} ? keyof C & string : string;
+interface CompoundVariant<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly when: Partial<{ readonly [K in keyof TAxesMap]: AxisContextName<TAxesMap[K]> | readonly AxisContextName<TAxesMap[K]>[] }>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly patch: SysPatch<TSys> | TokenTreeInput;
+}
+interface AxesThemeConfig<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>> = Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>> {
+  readonly base: TSys;
+  readonly axes: TAxesMap;
+  readonly variants?: readonly CompoundVariant<NoInfer<TSys>, NoInfer<TAxesMap>>[] | undefined;
+  readonly baseScheme?: 'light' | 'dark' | undefined;
+}
+interface AxesThemeDefinition<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly baseDefinition: ThemeDefinition<TSys, string>;
+  readonly axisOrder: readonly (keyof TAxesMap & string)[];
+  readonly axes: TAxesMap;
+  readonly variants: readonly CompoundVariant<TSys, TAxesMap>[];
+}
+interface ResolvedAxisContext {
+  readonly axis: string;
+  readonly context: string;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedCompoundVariant {
+  readonly when: Readonly<Record<string, readonly string[]>>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedAxesTheme {
+  readonly base: ResolvedTheme<string>;
+  readonly axisOrder: readonly string[];
+  readonly bindings: Readonly<Record<string, AxisBinding>>;
+  readonly defaults: Readonly<Record<string, string>>;
+  readonly contexts: readonly ResolvedAxisContext[];
+  readonly variants: readonly ResolvedCompoundVariant[];
+}
+interface SerializeAxesCssOptions extends Omit<SerializeCssOptions, 'themeAttribute'> {
+  /** Generate descendant selectors for compound attribute rules (`[a][b], [a] [b], [b] [a]`). */
+  readonly nestedScopes?: boolean | undefined;
+}
+/**
+ * Defines a validated multi-axis theme with orthogonal axes (`mode`, `brand`, `density`, etc.)
+ * and deterministic compound variants.
+ */
+declare function defineAxesTheme<const TSys extends SysTreeInput, const TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>>(config: AxesThemeConfig<TSys, TAxesMap>): AxesThemeDefinition<TSys, TAxesMap>;
+/**
+ * Resolves a multi-axis theme definition without Cartesian explosion, validating DAGs across
+ * all axes and compound variants.
+ */
+declare function resolveAxesTheme<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>>(def: AxesThemeDefinition<TSys, TAxesMap>, opts?: ResolveOptions): ResolvedAxesTheme;
+/**
+ * Serializes a {@link ResolvedAxesTheme} into deterministic CSS respecting axis bindings,
+ * `@layer` wrapping, media/container queries, and compound variant specificity ordering.
+ */
+declare function serializeAxesCss(resolved: ResolvedAxesTheme, opts?: SerializeAxesCssOptions): string;
+//#endregion
+export { AxesThemeConfig, AxesThemeDefinition, AxisBinding, AxisContextName, CompoundVariant, ResolvedAxesTheme, ResolvedAxisContext, ResolvedCompoundVariant, SerializeAxesCssOptions, ThemeAxisConfig, defineAxesTheme, resolveAxesTheme, serializeAxesCss };
+```
+
+### File `dist/contract.d.ts`
+
+```dts
+import { ResolvedTheme, TokenType } from "./types.js";
+import { Diagnostic } from "./diagnostics/types.js";
+import { CompilerExtension } from "./pipeline/types.js";
+
+//#region src/contract.d.ts
+/** Structural Standard Schema v1 interface compatible with Zod, Valibot, ArkType, etc. */
+interface StandardSchemaV1<Input = unknown, Output = Input> {
+  readonly '~standard': {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) => {
+      readonly value: Output;
+      readonly issues?: undefined;
+    } | {
+      readonly issues: readonly {
+        readonly message: string;
+        readonly path?: readonly (PropertyKey | {
+          readonly key: PropertyKey;
+        })[] | undefined;
+      }[];
+    } | Promise<unknown>;
+    readonly types?: {
+      readonly input: Input;
+      readonly output: Output;
+    } | undefined;
+  };
+}
+interface ContractTokenRule {
+  readonly type: TokenType;
+  readonly required?: boolean | undefined;
+  readonly schema?: StandardSchemaV1 | undefined;
+  readonly description?: string | undefined;
+}
+interface ContractContrastPairSpec {
+  readonly fg: string;
+  readonly bg: string;
+  readonly usage: 'body' | 'text' | 'large' | 'non-text';
+}
+interface ThemeContractSpec {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs?: readonly ContractContrastPairSpec[] | undefined;
+}
+interface ThemeContract {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs: readonly ContractContrastPairSpec[];
+}
+/**
+ * Defines an immutable theme schema contract specifying required token paths, types, optional
+ * Standard Schema v1 validators, and semantic contrast pairs.
+ */
+declare function defineContract(spec: ThemeContractSpec): ThemeContract;
+/**
+ * Validates a {@link ResolvedTheme} against a {@link ThemeContract}, returning structured
+ * diagnostics (never mutating `resolved` or `contract`).
+ */
+declare function validateThemeContract(contract: ThemeContract, resolved: ResolvedTheme): readonly Diagnostic[];
+/**
+ * Wraps a {@link ThemeContract} as a deterministic `validate-output` {@link CompilerExtension}.
+ */
+declare function createContractValidatorExtension(contract: ThemeContract): CompilerExtension;
+//#endregion
+export { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, createContractValidatorExtension, defineContract, validateThemeContract };
 ```
 
 ### File `dist/define.d.ts`
@@ -1212,6 +1752,78 @@ declare class ThemeplyError extends Error {
 export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
 ```
 
+### File `dist/extend.d.ts`
+
+```dts
+import { SysPatch, SysTreeInput, ThemeDefinition, TokenTreeInput } from "./types.js";
+
+//#region src/extend.d.ts
+interface ExtendThemeExtension<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string> {
+  readonly base?: SysPatch<TSys> | SysTreeInput | undefined;
+  readonly themes?: Readonly<Record<TTheme, SysPatch<TSys> | TokenTreeInput>> | undefined;
+  readonly schemes?: Partial<Record<TTheme | 'base', 'light' | 'dark'>> | undefined;
+}
+/**
+ * Immutably extends a {@link ThemeDefinition} with additional or overridden base tokens,
+ * theme patches, and color-scheme mappings without mutating `parent`.
+ */
+declare function extendTheme<TParentSys extends SysTreeInput = SysTreeInput, TParentTheme extends string = string, TExtTheme extends string = TParentTheme>(parent: ThemeDefinition<TParentSys, TParentTheme>, extension: ExtendThemeExtension<TParentSys, TExtTheme>): ThemeDefinition<SysTreeInput, TParentTheme | TExtTheme>;
+//#endregion
+export { ExtendThemeExtension, extendTheme };
+```
+
+### File `dist/model/ir.d.ts`
+
+```dts
+import { TextStyleValue, TokenType } from "../types.js";
+
+//#region src/model/ir.d.ts
+/** Canonical token identity: JSON.stringify of the path tuple (ADR ir-identity). */
+type IrPath = readonly string[];
+declare function canonicalId(path: IrPath): string;
+interface IrSource {
+  readonly kind: 'dsl' | 'dtcg';
+  readonly file?: string | undefined;
+  readonly pointer?: string | undefined;
+}
+interface IrMetadata {
+  readonly description?: string | undefined;
+  readonly deprecated?: boolean | string | undefined;
+  readonly extensions?: Readonly<Record<string, unknown>> | undefined;
+}
+type IrValue = {
+  readonly kind: 'literal';
+  readonly type: TokenType;
+  readonly value: string | number;
+} | {
+  readonly kind: 'composite';
+  readonly type: 'text';
+  readonly value: Readonly<TextStyleValue>;
+} | {
+  readonly kind: 'alias';
+  readonly ref: IrPath;
+};
+interface IrToken {
+  readonly id: string;
+  readonly path: IrPath;
+  readonly type: TokenType;
+  readonly value: IrValue;
+  readonly source: IrSource;
+  readonly metadata: IrMetadata;
+}
+interface IrDocument {
+  readonly tokens: readonly IrToken[];
+  /** Canonical ids that belong to `ThemeDefinition.sys` (palette-only refs are omitted). */
+  readonly sysIds: readonly string[];
+  readonly themes: Readonly<Record<string, readonly IrToken[]>>;
+  /** Per-theme ref-only targets referenced by theme patches (scoped per theme, never emitted in :root). */
+  readonly themeRefs?: Readonly<Record<string, readonly IrToken[]>> | undefined;
+  readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+}
+//#endregion
+export { IrDocument, IrMetadata, IrPath, IrSource, IrToken, IrValue, canonicalId };
+```
+
 ### File `dist/naming.d.ts`
 
 ```dts
@@ -1265,6 +1877,195 @@ declare function formatVarName(path: readonly string[], opts?: NamingOptions): C
 declare function cssVar(token: Token, opts?: NamingOptions): CssVarRef;
 //#endregion
 export { NAMESPACE_TABLE, NamingOptions, cssVar, formatVarName, kebabSegment };
+```
+
+### File `dist/pipeline/types.d.ts`
+
+```dts
+import { ResolvedTheme, SysTreeInput, ThemeDefinition } from "../types.js";
+import { Diagnostic } from "../diagnostics/types.js";
+import { IrDocument } from "../model/ir.js";
+import { NamingOptions } from "../naming.js";
+import { ResolveOptions } from "../resolve.js";
+import { SerializeCssOptions } from "../serialize.js";
+
+//#region src/pipeline/types.d.ts
+/** Compiler version contributing to every fingerprint. Keep in lockstep with package.json. */
+declare const COMPILER_VERSION = "0.0.0";
+declare const COMPILER_STAGES: readonly ["normalize", "validate", "resolve", "transform", "validate-output", "emit"];
+type CompilerStage = (typeof COMPILER_STAGES)[number];
+type ExtensionCapability = 'normalizer' | 'validator' | 'transform' | 'format';
+/** Formatters receive resolved output only — they cannot re-resolve a theme. */
+interface FormatInput {
+  readonly resolved: ResolvedTheme;
+  readonly options: Readonly<SerializeCssOptions>;
+}
+interface CompilerExtension {
+  readonly name: string;
+  readonly version: string;
+  readonly apiVersion: 1;
+  readonly stage: CompilerStage;
+  readonly capability: ExtensionCapability;
+  /** Required cache contribution. Empty/missing is rejected. */
+  readonly cacheKey: string;
+  readonly deterministic: true;
+  readonly order?: number | undefined;
+  /** Must be omitted or false. Async hooks are rejected (sync-first). */
+  readonly async?: boolean | undefined;
+  readonly normalize?: ((document: IrDocument) => IrDocument) | undefined;
+  readonly validate?: ((input: {
+    readonly document: IrDocument;
+    readonly resolved?: ResolvedTheme;
+  }) => readonly Diagnostic[]) | undefined;
+  readonly transform?: ((resolved: ResolvedTheme, document: IrDocument) => ResolvedTheme) | undefined;
+  readonly format?: ((input: FormatInput) => string) | undefined;
+}
+interface CompilerOptions {
+  readonly resolve?: ResolveOptions | undefined;
+  readonly serialize?: SerializeCssOptions | undefined;
+  /**
+   * Cache contribution for a custom `resolve.aliases` function.
+   * Built-in `'legacy-v0'` needs no extra key.
+   */
+  readonly aliasesCacheKey?: string | undefined;
+  readonly extensions?: readonly CompilerExtension[] | undefined;
+}
+interface DeclaredExtension {
+  readonly name: string;
+  readonly version: string;
+  readonly apiVersion: 1;
+  readonly stage: CompilerStage;
+  readonly capability: ExtensionCapability;
+  readonly cacheKey: string;
+  readonly deterministic: true;
+  readonly order: number;
+  readonly async: false;
+}
+interface CompilerContext {
+  readonly compilerVersion: typeof COMPILER_VERSION;
+  readonly stages: typeof COMPILER_STAGES;
+  readonly resolve: Readonly<NamingOptions & Pick<ResolveOptions, 'refLayer'>> & {
+    readonly aliases: 'legacy-v0' | 'custom' | undefined;
+    readonly aliasesCacheKey?: string | undefined;
+  };
+  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner' | 'colorSchemeStrategy'>> & {
+    readonly layer: string | false;
+    readonly banner: string | false;
+    readonly colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid';
+  }>;
+  readonly extensions: readonly DeclaredExtension[];
+}
+interface CompileResult<TTheme extends string = string> {
+  readonly document: IrDocument;
+  readonly resolved: ResolvedTheme<TTheme>;
+  readonly css: string;
+  readonly artifacts: Readonly<Record<string, string>>;
+  readonly fingerprint: string;
+  readonly diagnostics: readonly Diagnostic[];
+  readonly context: CompilerContext;
+}
+interface Compiler {
+  readonly context: CompilerContext;
+  compile<TSys extends SysTreeInput = SysTreeInput, TTheme extends string = string>(theme: ThemeDefinition<TSys, TTheme> | IrDocument): CompileResult<TTheme>;
+}
+//#endregion
+export { COMPILER_STAGES, COMPILER_VERSION, CompileResult, Compiler, CompilerContext, CompilerExtension, CompilerOptions, CompilerStage, DeclaredExtension, ExtensionCapability, FormatInput };
+```
+
+### File `dist/resolve.d.ts`
+
+```dts
+import { ResolvedTheme, SysTreeInput, ThemeDefinition } from "./types.js";
+import { NamingOptions } from "./naming.js";
+import { AliasesOption } from "./aliases/legacy-v0.js";
+
+//#region src/resolve.d.ts
+/** Resolver options: naming prefix, legacy aliases, and ref-layer emission strategy. */
+interface ResolveOptions extends NamingOptions {
+  /** Legacy aliases: `'legacy-v0'` | custom rule function | `undefined` (none). */
+  aliases?: AliasesOption | undefined;
+  /**
+   * Ref-layer emission mode (P-D13):
+   *  - `'referenced'` (default) — emit only direct alias targets as CSS vars;
+   *  - `'all'` — emit every transitively reachable ref token;
+   *  - `'inline'` — inline final resolved values into sys tokens with no ref vars.
+   */
+  refLayer?: 'referenced' | 'all' | 'inline' | undefined;
+}
+/**
+ * Collapses all Token reference chains of a theme definition, validates values, applies the
+ * naming engine once, and returns a deeply frozen {@link ResolvedTheme}.
+ */
+declare function resolveTheme<TTheme extends string = string>(def: ThemeDefinition<SysTreeInput, TTheme>, opts?: ResolveOptions): ResolvedTheme<TTheme>;
+//#endregion
+export { ResolveOptions, resolveTheme };
+```
+
+### File `dist/serialize.d.ts`
+
+```dts
+import { ResolvedTheme } from "./types.js";
+
+//#region src/serialize.d.ts
+/** Опции сериализатора. Все значения по умолчанию воспроизводят канон D6/D8/D14. */
+interface SerializeCssOptions {
+  /** Cascade layer name of the wrapper; `false` disables `@layer`. Default `'themeply.tokens'` (D8). */
+  layer?: string | false | undefined;
+  /** Selector of the base block. Default `':root'`. */
+  selector?: string | undefined;
+  /** Attribute driving theme blocks. Default `'data-theme'` (D6). */
+  themeAttribute?: string | undefined;
+  /**
+   * Emit `@custom-media --<prefix><name>` for every breakpoint. Default `true` (D14).
+   * NOT Baseline: requires `postcss-custom-media` or Lightning CSS at the consumer (R-11 §4).
+   */
+  emitCustomMedia?: boolean | undefined;
+  /** Prefix of `@custom-media` names. Default `'bp-'`. */
+  customMediaPrefix?: string | undefined;
+  /** Emit `color-scheme` in `:root` and theme blocks. Default `true` (D6). */
+  emitColorScheme?: boolean | undefined;
+  /**
+   * `@property` registration: `'none'` (default) or `'color'` — registers every base color
+   * token with `syntax:"<color>"`, `inherits:true` and `initial-value` set to the token's
+   * final value (never `var()`). Static-schema / dynamic-values pattern (R-11 §5); required
+   * for smoothly animatable theme swaps.
+   */
+  emitProperty?: 'none' | 'color' | undefined;
+  /**
+   * Color-scheme emission strategy for light/dark themes:
+   * - `'selector'` (default) — emit explicit `[themeAttribute="..."]` override blocks;
+   * - `'light-dark'` — emit CSS Color 5 `light-dark(<light>, <dark>)` in `:root` for shared literal color tokens;
+   * - `'hybrid'` — emit `light-dark(...)` in `:root` AND keep `[themeAttribute="..."]` selector blocks.
+   */
+  colorSchemeStrategy?: 'selector' | 'light-dark' | 'hybrid' | undefined;
+  /** Leading banner comment; `false` omits it. Default `'/* generated by @themeply/core *​/'`. */
+  banner?: string | false | undefined;
+}
+/**
+ * Checks whether a CSS color value is computationally independent for `@property` `initial-value`
+ * (CSS Properties & Values API Level 1): rejects `var()`, `light-dark()`, `currentColor` anywhere
+ * in the expression, CSS-wide keywords, and CSS Color 4 system colors.
+ */
+declare function isComputationallyIndependentColor(value: string): boolean;
+/**
+ * Serializes a {@link ResolvedTheme} into deterministic static CSS: an optional `@layer`
+ * wrapper, the base `:root` block (`color-scheme` + variables + legacy aliases), one
+ * `[data-theme="…"]` block per theme patch, and optional top-level `@custom-media` /
+ * `@property` at-rules. The same resolved theme always produces byte-for-byte identical
+ * output. The function performs no naming and no reference resolution — it reads names and
+ * values verbatim from the resolved theme (P-D14).
+ *
+ * @param resolved output of `resolveTheme`
+ * @param opts layer/selector/attribute names and at-rule toggles
+ * @example
+ * ```ts
+ * const css = serializeThemeCss(resolved, { layer: 'themeply.tokens' })
+ * // "@layer themeply.tokens { :root { color-scheme: light; --color-bg-page: … } }"
+ * ```
+ */
+declare function serializeThemeCss(resolved: ResolvedTheme, opts?: SerializeCssOptions): string;
+//#endregion
+export { SerializeCssOptions, isComputationallyIndependentColor, serializeThemeCss };
 ```
 
 ### File `dist/types.d.ts`
@@ -1402,6 +2203,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -1415,23 +2218,26 @@ export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType
 
 ```dts
 import { CssVarName, ResolvedTheme, ResolvedToken, ThemeDefinition } from "../types.js";
+import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "../diagnostics/types.js";
 import { IrDocument, IrMetadata, IrPath, IrSource, IrToken, IrValue, canonicalId } from "../model/ir.js";
 import { GRAPH_MAX_DEPTH, GraphEdge, GraphEdgeKind, GraphIssue, IrGraph, buildGraph, compareCanonicalId, comparePath, graphHasBlockingIssue } from "../graph/build.js";
 import { AliasRule, AliasesOption, legacyV0Alias } from "../aliases/legacy-v0.js";
 import { ResolveOptions, resolveTheme } from "../resolve.js";
-import { SerializeCssOptions, serializeThemeCss } from "../serialize.js";
-import { DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticFormat, DiagnosticFormatter, DiagnosticProvenance, DiagnosticReport, DiagnosticSeverity, RelatedLocation, SourceLocation } from "../diagnostics/types.js";
+import { SerializeCssOptions, isComputationallyIndependentColor, serializeThemeCss } from "../serialize.js";
+import { COMPILER_STAGES, COMPILER_VERSION, CompileResult, Compiler, CompilerContext, CompilerExtension, CompilerOptions, CompilerStage, DeclaredExtension, ExtensionCapability, FormatInput } from "../pipeline/types.js";
+import { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, createContractValidatorExtension, defineContract, validateThemeContract } from "../contract.js";
+import { AxesThemeConfig, AxesThemeDefinition, AxisBinding, CompoundVariant, ResolvedAxesTheme, ResolvedAxisContext, ResolvedCompoundVariant, SerializeAxesCssOptions, ThemeAxisConfig, defineAxesTheme, resolveAxesTheme, serializeAxesCss } from "../axes.js";
 import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
 import { DIAGNOSTIC_CODES } from "../diagnostics/catalog.js";
 import { aggregateDiagnostics } from "../diagnostics/aggregate.js";
 import { formatDiagnostics } from "../diagnostics/format.js";
 import { diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues } from "../diagnostics/from-legacy.js";
-import { COMPILER_STAGES, COMPILER_VERSION, CompileResult, Compiler, CompilerContext, CompilerExtension, CompilerOptions, CompilerStage, DeclaredExtension, ExtensionCapability, FormatInput } from "../pipeline/types.js";
 import { normalizeDsl } from "../authoring/normalize-dsl.js";
 import { compileTheme, createCompiler } from "../pipeline/compile.js";
 import { buildFingerprint } from "../pipeline/fingerprint.js";
 import { builtinExtensions } from "../pipeline/extensions.js";
-export { type AliasRule, type AliasesOption, COMPILER_STAGES, COMPILER_VERSION, type CompileResult, type Compiler, type CompilerContext, type CompilerExtension, type CompilerOptions, type CompilerStage, type CssVarName, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DeclaredExtension, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ExtensionCapability, type FormatInput, GRAPH_MAX_DEPTH, type GraphEdge, type GraphEdgeKind, type GraphIssue, type IrDocument, type IrGraph, type IrMetadata, type IrPath, type IrSource, type IrToken, type IrValue, type RelatedLocation, type ResolveOptions, type ResolvedTheme, type ResolvedToken, type SerializeCssOptions, type SourceLocation, THEMEPLY_ERROR_CODES, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, aggregateDiagnostics, buildFingerprint, buildGraph, builtinExtensions, canonicalId, compareCanonicalId, comparePath, compileTheme, createCompiler, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatDiagnostics, graphHasBlockingIssue, legacyV0Alias, normalizeDsl, resolveTheme, serializeThemeCss };
+import { assertSafeAttributeValue, assertSafeBanner, assertSafeBreakpointName, assertSafeColorScheme, assertSafeCustomMediaPrefix, assertSafeCustomPropertyName, assertSafeDeclarationValue, assertSafeLayerName, assertSafeSelector, assertSafeThemeAttribute } from "../css-safety.js";
+export { type AliasRule, type AliasesOption, type AxesThemeConfig, type AxesThemeDefinition, type AxisBinding, COMPILER_STAGES, COMPILER_VERSION, type CompileResult, type Compiler, type CompilerContext, type CompilerExtension, type CompilerOptions, type CompilerStage, type CompoundVariant, type ContractContrastPairSpec, type ContractTokenRule, type CssVarName, DIAGNOSTIC_CODES, DIAGNOSTIC_SCHEMA_VERSION, type DeclaredExtension, type Diagnostic, type DiagnosticFormat, type DiagnosticFormatter, type DiagnosticProvenance, type DiagnosticReport, type DiagnosticSeverity, type ExtensionCapability, type FormatInput, GRAPH_MAX_DEPTH, type GraphEdge, type GraphEdgeKind, type GraphIssue, type IrDocument, type IrGraph, type IrMetadata, type IrPath, type IrSource, type IrToken, type IrValue, type RelatedLocation, type ResolveOptions, type ResolvedAxesTheme, type ResolvedAxisContext, type ResolvedCompoundVariant, type ResolvedTheme, type ResolvedToken, type SerializeAxesCssOptions, type SerializeCssOptions, type SourceLocation, type StandardSchemaV1, THEMEPLY_ERROR_CODES, type ThemeAxisConfig, type ThemeContract, type ThemeContractSpec, type ThemeDefinition, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, aggregateDiagnostics, assertSafeAttributeValue, assertSafeBanner, assertSafeBreakpointName, assertSafeColorScheme, assertSafeCustomMediaPrefix, assertSafeCustomPropertyName, assertSafeDeclarationValue, assertSafeLayerName, assertSafeSelector, assertSafeThemeAttribute, buildFingerprint, buildGraph, builtinExtensions, canonicalId, compareCanonicalId, comparePath, compileTheme, createCompiler, createContractValidatorExtension, defineAxesTheme, defineContract, diagnosticFromDtcg, diagnosticFromGraphIssue, diagnosticFromThemeplyError, diagnosticFromUnknown, diagnosticsFromGraphIssues, formatDiagnostics, graphHasBlockingIssue, isComputationallyIndependentColor, legacyV0Alias, normalizeDsl, resolveAxesTheme, resolveTheme, serializeAxesCss, serializeThemeCss, validateThemeContract };
 ```
 
 ### File `dist/aliases/legacy-v0.d.ts`
@@ -1472,6 +2278,201 @@ import { IrDocument } from "../model/ir.js";
 declare function normalizeDsl(def: ThemeDefinition, file?: string): IrDocument;
 //#endregion
 export { normalizeDsl };
+```
+
+### File `dist/axes.d.ts`
+
+```dts
+import { CssVarName, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, ThemeDefinition, TokenTreeInput } from "./types.js";
+import { ResolveOptions } from "./resolve.js";
+import { SerializeCssOptions } from "./serialize.js";
+
+//#region src/axes.d.ts
+type AxisBinding = {
+  readonly kind: 'attribute';
+  readonly attribute: string;
+} | {
+  readonly kind: 'media';
+  readonly queries: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'selector';
+  readonly selectors: Readonly<Record<string, string>>;
+} | {
+  readonly kind: 'container';
+  readonly name?: string | undefined;
+  readonly queries: Readonly<Record<string, string>>;
+};
+interface ThemeAxisConfig<TSys extends SysTreeInput = SysTreeInput, TContext extends string = string> {
+  readonly default: TContext;
+  readonly binding?: AxisBinding | undefined;
+  readonly schemes?: Partial<Record<TContext, 'light' | 'dark'>> | undefined;
+  readonly contexts: Readonly<Record<TContext, SysPatch<TSys> | TokenTreeInput>>;
+}
+type AxisContextName<TAxis> = TAxis extends {
+  readonly contexts: infer C;
+} ? keyof C & string : string;
+interface CompoundVariant<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly when: Partial<{ readonly [K in keyof TAxesMap]: AxisContextName<TAxesMap[K]> | readonly AxisContextName<TAxesMap[K]>[] }>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly patch: SysPatch<TSys> | TokenTreeInput;
+}
+interface AxesThemeConfig<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>> = Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>> {
+  readonly base: TSys;
+  readonly axes: TAxesMap;
+  readonly variants?: readonly CompoundVariant<NoInfer<TSys>, NoInfer<TAxesMap>>[] | undefined;
+  readonly baseScheme?: 'light' | 'dark' | undefined;
+}
+interface AxesThemeDefinition<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>> {
+  readonly baseDefinition: ThemeDefinition<TSys, string>;
+  readonly axisOrder: readonly (keyof TAxesMap & string)[];
+  readonly axes: TAxesMap;
+  readonly variants: readonly CompoundVariant<TSys, TAxesMap>[];
+}
+interface ResolvedAxisContext {
+  readonly axis: string;
+  readonly context: string;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedCompoundVariant {
+  readonly when: Readonly<Record<string, readonly string[]>>;
+  readonly scheme?: 'light' | 'dark' | undefined;
+  readonly tokens: readonly ResolvedToken[];
+}
+interface ResolvedAxesTheme {
+  readonly base: ResolvedTheme<string>;
+  readonly axisOrder: readonly string[];
+  readonly bindings: Readonly<Record<string, AxisBinding>>;
+  readonly defaults: Readonly<Record<string, string>>;
+  readonly contexts: readonly ResolvedAxisContext[];
+  readonly variants: readonly ResolvedCompoundVariant[];
+}
+interface SerializeAxesCssOptions extends Omit<SerializeCssOptions, 'themeAttribute'> {
+  /** Generate descendant selectors for compound attribute rules (`[a][b], [a] [b], [b] [a]`). */
+  readonly nestedScopes?: boolean | undefined;
+}
+/**
+ * Defines a validated multi-axis theme with orthogonal axes (`mode`, `brand`, `density`, etc.)
+ * and deterministic compound variants.
+ */
+declare function defineAxesTheme<const TSys extends SysTreeInput, const TAxesMap extends Record<string, ThemeAxisConfig<NoInfer<TSys>, string>>>(config: AxesThemeConfig<TSys, TAxesMap>): AxesThemeDefinition<TSys, TAxesMap>;
+/**
+ * Resolves a multi-axis theme definition without Cartesian explosion, validating DAGs across
+ * all axes and compound variants.
+ */
+declare function resolveAxesTheme<TSys extends SysTreeInput = SysTreeInput, TAxesMap extends Record<string, ThemeAxisConfig<TSys, string>> = Record<string, ThemeAxisConfig<TSys, string>>>(def: AxesThemeDefinition<TSys, TAxesMap>, opts?: ResolveOptions): ResolvedAxesTheme;
+/**
+ * Serializes a {@link ResolvedAxesTheme} into deterministic CSS respecting axis bindings,
+ * `@layer` wrapping, media/container queries, and compound variant specificity ordering.
+ */
+declare function serializeAxesCss(resolved: ResolvedAxesTheme, opts?: SerializeAxesCssOptions): string;
+//#endregion
+export { AxesThemeConfig, AxesThemeDefinition, AxisBinding, AxisContextName, CompoundVariant, ResolvedAxesTheme, ResolvedAxisContext, ResolvedCompoundVariant, SerializeAxesCssOptions, ThemeAxisConfig, defineAxesTheme, resolveAxesTheme, serializeAxesCss };
+```
+
+### File `dist/contract.d.ts`
+
+```dts
+import { ResolvedTheme, TokenType } from "./types.js";
+import { Diagnostic } from "./diagnostics/types.js";
+import { CompilerExtension } from "./pipeline/types.js";
+
+//#region src/contract.d.ts
+/** Structural Standard Schema v1 interface compatible with Zod, Valibot, ArkType, etc. */
+interface StandardSchemaV1<Input = unknown, Output = Input> {
+  readonly '~standard': {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) => {
+      readonly value: Output;
+      readonly issues?: undefined;
+    } | {
+      readonly issues: readonly {
+        readonly message: string;
+        readonly path?: readonly (PropertyKey | {
+          readonly key: PropertyKey;
+        })[] | undefined;
+      }[];
+    } | Promise<unknown>;
+    readonly types?: {
+      readonly input: Input;
+      readonly output: Output;
+    } | undefined;
+  };
+}
+interface ContractTokenRule {
+  readonly type: TokenType;
+  readonly required?: boolean | undefined;
+  readonly schema?: StandardSchemaV1 | undefined;
+  readonly description?: string | undefined;
+}
+interface ContractContrastPairSpec {
+  readonly fg: string;
+  readonly bg: string;
+  readonly usage: 'body' | 'text' | 'large' | 'non-text';
+}
+interface ThemeContractSpec {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs?: readonly ContractContrastPairSpec[] | undefined;
+}
+interface ThemeContract {
+  readonly name?: string | undefined;
+  readonly tokens: Readonly<Record<string, ContractTokenRule>>;
+  readonly contrastPairs: readonly ContractContrastPairSpec[];
+}
+/**
+ * Defines an immutable theme schema contract specifying required token paths, types, optional
+ * Standard Schema v1 validators, and semantic contrast pairs.
+ */
+declare function defineContract(spec: ThemeContractSpec): ThemeContract;
+/**
+ * Validates a {@link ResolvedTheme} against a {@link ThemeContract}, returning structured
+ * diagnostics (never mutating `resolved` or `contract`).
+ */
+declare function validateThemeContract(contract: ThemeContract, resolved: ResolvedTheme): readonly Diagnostic[];
+/**
+ * Wraps a {@link ThemeContract} as a deterministic `validate-output` {@link CompilerExtension}.
+ */
+declare function createContractValidatorExtension(contract: ThemeContract): CompilerExtension;
+//#endregion
+export { ContractContrastPairSpec, ContractTokenRule, StandardSchemaV1, ThemeContract, ThemeContractSpec, createContractValidatorExtension, defineContract, validateThemeContract };
+```
+
+### File `dist/css-safety.d.ts`
+
+```dts
+//#region src/css-safety.d.ts
+/** Throws `UNSAFE_CSS_TOKEN` unless `name` is a well-formed custom property name. */
+declare function assertSafeCustomPropertyName(name: string, label: string): void;
+/**
+ * Throws `UNSAFE_CSS_TOKEN` if `value` could escape its declaration: a top-level `;`, any `{`/`}`
+ * outside a string, a comment opener, unbalanced quotes/brackets, a dangling escape, control
+ * characters, or an HTML end-tag opener `</` (the CSS may be inlined into a `<style>` element).
+ */
+declare function assertSafeDeclarationValue(value: string, label: string): void;
+/** Color schemes are interpolated as declaration values, including for JS callers. */
+declare function assertSafeColorScheme(value: unknown, label: string): asserts value is 'light' | 'dark';
+/**
+ * Throws `UNSAFE_CSS_TOKEN` unless `value` can sit inside a double-quoted attribute selector
+ * (`[data-theme="…"]`): no `"`, backslash, control characters or the generic structural
+ * metacharacters rejected by `assertSafeCssToken`.
+ */
+declare function assertSafeAttributeValue(value: string, label: string): void;
+/** Valid HTML attribute name safe inside `[attr="..."]`. */
+declare function assertSafeThemeAttribute(value: string, label?: string): void;
+/** Valid CSS custom-media prefix inside `@custom-media --<prefix><name>`. */
+declare function assertSafeCustomMediaPrefix(value: string, label?: string): void;
+/** Valid CSS custom-ident suffix for `@custom-media --<prefix><name>`. */
+declare function assertSafeBreakpointName(value: string, label?: string): void;
+/** Valid CSS cascade layer name (`ident(.ident)*`). */
+declare function assertSafeLayerName(value: string, label?: string): void;
+/** Leading CSS comment banner without early comment close (`*` + `/`) or HTML breakout. */
+declare function assertSafeBanner(value: string, label?: string): void;
+/** CSS rule selector safe inside `<selector> { ... }` (single line, no rule/statement breakouts). */
+declare function assertSafeSelector(value: string, label?: string): void;
+//#endregion
+export { assertSafeAttributeValue, assertSafeBanner, assertSafeBreakpointName, assertSafeColorScheme, assertSafeCustomMediaPrefix, assertSafeCustomPropertyName, assertSafeDeclarationValue, assertSafeLayerName, assertSafeSelector, assertSafeThemeAttribute };
 ```
 
 ### File `dist/diagnostics/aggregate.d.ts`
@@ -1518,9 +2519,9 @@ export { formatDiagnostics };
 ### File `dist/diagnostics/from-legacy.d.ts`
 
 ```dts
+import { Diagnostic, DiagnosticProvenance } from "./types.js";
 import { GraphIssue } from "../graph/build.js";
 import { DTCGDiagnostic } from "../dtcg/diagnostics.js";
-import { Diagnostic, DiagnosticProvenance } from "./types.js";
 import { ThemeplyError } from "../errors.js";
 
 //#region src/diagnostics/from-legacy.d.ts
@@ -1837,11 +2838,11 @@ export { buildFingerprint };
 
 ```dts
 import { ResolvedTheme, SysTreeInput, ThemeDefinition } from "../types.js";
+import { Diagnostic } from "../diagnostics/types.js";
 import { IrDocument } from "../model/ir.js";
 import { NamingOptions } from "../naming.js";
 import { ResolveOptions } from "../resolve.js";
 import { SerializeCssOptions } from "../serialize.js";
-import { Diagnostic } from "../diagnostics/types.js";
 
 //#region src/pipeline/types.d.ts
 /** Compiler version contributing to every fingerprint. Keep in lockstep with package.json. */
@@ -1902,9 +2903,10 @@ interface CompilerContext {
     readonly aliases: 'legacy-v0' | 'custom' | undefined;
     readonly aliasesCacheKey?: string | undefined;
   };
-  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner'>> & {
+  readonly serialize: Readonly<Required<Omit<SerializeCssOptions, 'layer' | 'banner' | 'colorSchemeStrategy'>> & {
     readonly layer: string | false;
     readonly banner: string | false;
+    readonly colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid';
   }>;
   readonly extensions: readonly DeclaredExtension[];
 }
@@ -1984,9 +2986,22 @@ interface SerializeCssOptions {
    * for smoothly animatable theme swaps.
    */
   emitProperty?: 'none' | 'color' | undefined;
+  /**
+   * Color-scheme emission strategy for light/dark themes:
+   * - `'selector'` (default) — emit explicit `[themeAttribute="..."]` override blocks;
+   * - `'light-dark'` — emit CSS Color 5 `light-dark(<light>, <dark>)` in `:root` for shared literal color tokens;
+   * - `'hybrid'` — emit `light-dark(...)` in `:root` AND keep `[themeAttribute="..."]` selector blocks.
+   */
+  colorSchemeStrategy?: 'selector' | 'light-dark' | 'hybrid' | undefined;
   /** Leading banner comment; `false` omits it. Default `'/* generated by @themeply/core *​/'`. */
   banner?: string | false | undefined;
 }
+/**
+ * Checks whether a CSS color value is computationally independent for `@property` `initial-value`
+ * (CSS Properties & Values API Level 1): rejects `var()`, `light-dark()`, `currentColor` anywhere
+ * in the expression, CSS-wide keywords, and CSS Color 4 system colors.
+ */
+declare function isComputationallyIndependentColor(value: string): boolean;
 /**
  * Serializes a {@link ResolvedTheme} into deterministic static CSS: an optional `@layer`
  * wrapper, the base `:root` block (`color-scheme` + variables + legacy aliases), one
@@ -2005,7 +3020,7 @@ interface SerializeCssOptions {
  */
 declare function serializeThemeCss(resolved: ResolvedTheme, opts?: SerializeCssOptions): string;
 //#endregion
-export { SerializeCssOptions, serializeThemeCss };
+export { SerializeCssOptions, isComputationallyIndependentColor, serializeThemeCss };
 ```
 
 ### File `dist/types.d.ts`
@@ -2143,6 +3158,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -2522,6 +3539,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -2653,6 +3672,8 @@ interface FromDTCGOptions {
   onEmpty?: 'warn' | 'error' | undefined;
   /** Allow lossy imports (dropped third-party `$extensions`, unsupported composites). Default `false`. */
   allowLossy?: boolean | undefined;
+  /** Resolver Module 2025.10 modifier inputs (`modifierName -> contextName`) to flatten multi-axis bundles. */
+  inputs?: Readonly<Record<string, string>> | undefined;
 }
 /** Import result carrying runtime `ThemeDefinition`, canonical `IrDocument`, warnings & diagnostics. */
 interface FromDTCGResult {
@@ -2943,6 +3964,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -2957,8 +3980,9 @@ export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType
 ```dts
 import { CssVarName, ResolvedTheme } from "../types.js";
 import { ElementLike, StyleApplier, applyTheme, clearTheme, createStyleApplier, themeVars } from "../apply.js";
+import { ConstructableSheetLike, SheetApplier, SheetApplierOptions, SheetTargetLike, createSheetApplier } from "../sheet-applier.js";
 import { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions } from "../errors.js";
-export { type CssVarName, type ElementLike, type ResolvedTheme, type StyleApplier, THEMEPLY_ERROR_CODES, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, applyTheme, clearTheme, createStyleApplier, themeVars };
+export { type ConstructableSheetLike, type CssVarName, type ElementLike, type ResolvedTheme, type SheetApplier, type SheetApplierOptions, type SheetTargetLike, type StyleApplier, THEMEPLY_ERROR_CODES, ThemeplyError, type ThemeplyErrorCode, type ThemeplyErrorOptions, applyTheme, clearTheme, createSheetApplier, createStyleApplier, themeVars };
 ```
 
 ### File `dist/apply.d.ts`
@@ -3075,6 +4099,64 @@ declare class ThemeplyError extends Error {
 }
 //#endregion
 export { THEMEPLY_ERROR_CODES, ThemeplyError, ThemeplyErrorCode, ThemeplyErrorOptions };
+```
+
+### File `dist/sheet-applier.d.ts`
+
+```dts
+//#region src/sheet-applier.d.ts
+/**
+ * Constructable Stylesheets (`adoptedStyleSheets`) runtime applier with `@layer` cascade
+ * isolation, Shadow DOM support, CSP-safe `<style>` fallback, and strict CSS-safety validation.
+ */
+interface ConstructableSheetLike {
+  replaceSync(text: string): void;
+}
+interface SheetTargetLike {
+  adoptedStyleSheets?: ConstructableSheetLike[];
+  head?: {
+    appendChild(node: unknown): unknown;
+  } | null;
+  appendChild?(node: unknown): unknown;
+  createElement?(tag: string): {
+    textContent: string | null;
+    setAttribute(name: string, value: string): void;
+    remove?(): void;
+  };
+  defaultView?: {
+    CSSStyleSheet?: new () => ConstructableSheetLike;
+  } | null;
+  ownerDocument?: {
+    createElement(tag: string): {
+      textContent: string | null;
+      setAttribute(name: string, value: string): void;
+      remove?(): void;
+    };
+  } | null;
+}
+interface SheetApplierOptions {
+  /** Target `Document` or `ShadowRoot`. Defaults to `globalThis.document` when available. */
+  readonly target?: SheetTargetLike | undefined;
+  /** CSS rule selector for `apply(vars)`. Default `':root'`. */
+  readonly selector?: string | undefined;
+  /** Cascade layer wrapping emitted rules, or `false` to emit unwrapped rules. Default `'themeply.tenant'`. */
+  readonly layer?: string | false | undefined;
+  /** Optional CSP nonce applied when falling back to an injected `<style>` element. */
+  readonly nonce?: string | undefined;
+}
+interface SheetApplier {
+  apply(vars: Readonly<Record<string, string>>): void;
+  applyCss(css: string): void;
+  clear(): void;
+  dispose(): void;
+}
+/**
+ * Creates a stylesheet-backed runtime applier using Constructable Stylesheets (`adoptedStyleSheets`)
+ * with automatic fallback to `<style data-themeply-runtime>` when `adoptedStyleSheets` is unavailable.
+ */
+declare function createSheetApplier(options?: SheetApplierOptions): SheetApplier;
+//#endregion
+export { ConstructableSheetLike, SheetApplier, SheetApplierOptions, SheetTargetLike, createSheetApplier };
 ```
 
 ### File `dist/types.d.ts`
@@ -3212,6 +4294,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };
@@ -3603,6 +4687,8 @@ interface ResolvedTheme<TTheme extends string = string> {
   /** Плоский словарь базы varName→value — вход applier'а и адаптеров. */
   readonly vars: Readonly<Record<string, string>>;
   readonly schemes: Readonly<Record<string, 'light' | 'dark'>>;
+  /** Direct CSS-variable dependents per target variable in deterministic order. */
+  readonly dependents?: Readonly<Record<CssVarName, readonly CssVarName[]>> | undefined;
 }
 //#endregion
 export { AutoComplete, CssVarName, CssVarRef, GroupTokenType, InferLeafTokenType, IsExactTextStyle, IsTokenLeaf, ResolvedTheme, ResolvedToken, SysPatch, SysTreeInput, TOKEN_BRAND, TextStyleValue, ThemeDefinition, Token, TokenGroupInput, TokenLeafInput, TokenTreeInput, TokenType, Tokenized, TokenizedSys, WellKnownGroupTypes, WellKnownSys, isToken };

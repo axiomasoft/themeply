@@ -53,6 +53,8 @@ export interface UseThemeOptions {
   system?: { dark: ThemeName; light: ThemeName } | undefined
   /** Suppress CSS transitions during theme switch via CSP-safe `[data-themeply-switching]`. Default `true`. */
   disableTransition?: boolean | undefined
+  /** Transition strategy (`'css'` default when transitions enabled, `'none'` immediate, `'view-transition'` uses `document.startViewTransition`). */
+  transition?: 'none' | 'css' | 'view-transition' | undefined
   /** Runtime CSS variable patches keyed by theme name. */
   runtimeVars?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined
   /** Seam: DOM target element. Default `() => document.documentElement`. */

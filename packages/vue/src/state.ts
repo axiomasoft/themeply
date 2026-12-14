@@ -46,7 +46,8 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
   const storageKey = options.storageKey === undefined ? DEFAULT_STORAGE_KEY : options.storageKey
   const attribute = options.attribute ?? DEFAULT_ATTRIBUTE
   const systemMap = options.system ?? DEFAULT_SYSTEM
-  const disableTransition = options.disableTransition ?? true
+  const disableTransition = options.transition === 'none' ? false : (options.disableTransition ?? true)
+  const transitionMode = options.transition ?? 'css'
   const runtimeVars = options.runtimeVars ?? {}
 
   const getTarget = options.target ?? defaultGetTarget
@@ -92,6 +93,7 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
   let subscribedMedia: MediaQueryLike | undefined
   let mediaListener: (() => void) | undefined
   let storageListener: ((e: StorageEvent) => void) | undefined
+  let pageshowListener: ((e: PageTransitionEvent) => void) | undefined
 
   function cancelTransitionTimers(): void {
     if (rafId1 !== undefined && typeof cancelAnimationFrame === 'function') {
@@ -121,19 +123,17 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
       write()
       return
     }
-    const ownerDoc = el.ownerDocument ?? (typeof document !== 'undefined' ? document : null)
-    const root = ownerDoc?.documentElement ?? null
-    if (!root || typeof root.setAttribute !== 'function') {
+    if (typeof el.setAttribute !== 'function') {
       write()
       return
     }
 
     cancelTransitionTimers()
-    switchingRoot = root
+    switchingRoot = el
 
     try {
-      root.setAttribute(SWITCHING_ATTR, '')
-      void (root as unknown as { offsetHeight?: number }).offsetHeight
+      el.setAttribute(SWITCHING_ATTR, '')
+      void (el as unknown as { offsetHeight?: number }).offsetHeight
       write()
     } catch (error) {
       cancelTransitionTimers()
@@ -185,6 +185,18 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
     const resolved = resolvePref(pref)
     theme.value = resolved
     const el = getTarget()
+    if (
+      transitionMode === 'view-transition' &&
+      el &&
+      !getMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const ownerDoc = el.ownerDocument ?? (typeof document !== 'undefined' ? document : null)
+      const startVt = (ownerDoc as { startViewTransition?: (cb: () => void) => unknown } | null)?.startViewTransition
+      if (typeof startVt === 'function') {
+        startVt.call(ownerDoc, () => writeToDom(resolved))
+        return
+      }
+    }
     withoutTransition(el, () => writeToDom(resolved))
   }
 
@@ -241,6 +253,10 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
       window.removeEventListener('storage', storageListener)
     }
     storageListener = undefined
+    if (pageshowListener && isClient() && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('pageshow', pageshowListener)
+    }
+    pageshowListener = undefined
   }
 
   function init(): void {
@@ -296,6 +312,32 @@ export function createThemeState(options: UseThemeOptions = {}): UseThemeReturn 
       }
       window.addEventListener('storage', onStorage)
       storageListener = onStorage
+    }
+
+    if (isClient() && typeof window.addEventListener === 'function') {
+      const onPageShow = (event: PageTransitionEvent): void => {
+        if (!event.persisted) return
+        system.value = media.matches ? 'dark' : 'light'
+        let latestStored: string | undefined
+        if (storageKey !== null) {
+          try {
+            latestStored = getStorage()?.getItem(storageKey) ?? undefined
+          } catch {
+            latestStored = undefined
+          }
+        }
+        const synced = resolveThemePreference({
+          stored: latestStored,
+          default: defaultPreference,
+          themes: explicitThemes,
+          systemDark: system.value === 'dark',
+          darkTheme: systemMap.dark,
+          lightTheme: systemMap.light,
+        })
+        applyPreference(synced.preference)
+      }
+      window.addEventListener('pageshow', onPageShow)
+      pageshowListener = onPageShow
     }
 
     initialized = true

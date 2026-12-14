@@ -1,6 +1,6 @@
 import type { ThemeInitScriptOptions } from '@themeply/core/anti-fouc'
 import type { ThemeDefinition } from '@themeply/core/authoring'
-import type { ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
+import type { CompilerExtension, ResolveOptions, SerializeCssOptions } from '@themeply/core/compiler'
 
 /** Disk artifacts for server/CSP consumers (manifest, CSS file, CSP hashes). */
 export interface ThemeplyArtifactsOptions {
@@ -39,6 +39,8 @@ export interface ThemeplyViteOptions {
   serialize?: SerializeCssOptions | undefined
   /** Optional cache key forwarded to `compileTheme` when custom alias rules are passed. */
   aliasesCacheKey?: string | undefined
+  /** Compiler extensions forwarded to `compileTheme`. */
+  extensions?: readonly CompilerExtension[] | undefined
   /** Virtual module ID. Default `'virtual:themeply.css'`. */
   virtualId?: string | undefined
   /**

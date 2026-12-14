@@ -1,3 +1,4 @@
+import type { ResolvedTheme } from '@themeply/core'
 import { createRequire } from 'node:module'
 import postcss, { type Comment, type Declaration, type Node, type Root } from 'postcss'
 import valueParser, { type Node as ValueNode } from 'postcss-value-parser'
@@ -13,6 +14,7 @@ export interface ExtractedLiteral {
   readonly kind: 'hex' | 'px' | 'color-fn'
   readonly text: string
   readonly pxValue?: number
+  readonly inVarFallback?: boolean
   readonly file: string
   readonly line: number
 }
@@ -46,7 +48,14 @@ const require = createRequire(import.meta.url)
 type ParseSfcFn = (
   source: string,
   opts?: { filename?: string },
-) => { descriptor: { styles: ReadonlyArray<{ content: string; loc?: { start?: { line?: number } } }> } }
+) => {
+  descriptor: {
+    styles: ReadonlyArray<{ content: string; loc?: { start?: { line?: number } } }>
+    template?: { content: string } | null
+    script?: { content: string } | null
+    scriptSetup?: { content: string } | null
+  }
+}
 
 let cachedParseSfc: ParseSfcFn | undefined
 
@@ -63,16 +72,22 @@ interface StyleChunk {
   readonly lineOffset: number
 }
 
+const NON_CSS_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs', '.html']
+
 function extractStyleChunks(source: SourceFile): StyleChunk[] {
-  if (!source.file.toLowerCase().endsWith('.vue')) {
-    return [{ css: source.content, lineOffset: 0 }]
+  const lower = source.file.toLowerCase()
+  if (lower.endsWith('.vue')) {
+    const parseSfc = loadParseSfc()
+    const { descriptor } = parseSfc(source.content, { filename: source.file })
+    return descriptor.styles.map((styleBlock) => ({
+      css: styleBlock.content,
+      lineOffset: Math.max(0, (styleBlock.loc?.start?.line ?? 1) - 1),
+    }))
   }
-  const parseSfc = loadParseSfc()
-  const { descriptor } = parseSfc(source.content, { filename: source.file })
-  return descriptor.styles.map((styleBlock) => ({
-    css: styleBlock.content,
-    lineOffset: Math.max(0, (styleBlock.loc?.start?.line ?? 1) - 1),
-  }))
+  if (NON_CSS_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+    return []
+  }
+  return [{ css: source.content, lineOffset: 0 }]
 }
 
 function isReasonedIgnoreComment(node: Node | undefined): boolean {
@@ -94,12 +109,27 @@ function hasThemeplyIgnore(decl: Declaration): boolean {
   return false
 }
 
-function walkValueNodes(nodes: readonly ValueNode[], fn: (node: ValueNode) => boolean | void): void {
+function walkValueNodes(
+  nodes: readonly ValueNode[],
+  fn: (node: ValueNode, inVarFallback: boolean) => boolean | void,
+  inVarFallback = false,
+): void {
   for (const node of nodes) {
-    const descend = fn(node)
+    const descend = fn(node, inVarFallback)
     if (descend === false) continue
     if (node.type === 'function' && Array.isArray(node.nodes)) {
-      walkValueNodes(node.nodes, fn)
+      if (node.value.toLowerCase() === 'var') {
+        let seenComma = false
+        for (const child of node.nodes) {
+          if (child.type === 'div' && child.value === ',') {
+            seenComma = true
+            continue
+          }
+          walkValueNodes([child], fn, inVarFallback || seenComma)
+        }
+      } else {
+        walkValueNodes(node.nodes, fn, inVarFallback)
+      }
     }
   }
 }
@@ -152,7 +182,7 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
         const parsedValue = valueParser(decl.value)
         const ignoredHardcode = hasThemeplyIgnore(decl)
 
-        walkValueNodes(parsedValue.nodes, (node) => {
+        walkValueNodes(parsedValue.nodes, (node, inVarFallback) => {
           if (node.type === 'function') {
             const fnName = node.value.toLowerCase()
             if (fnName === 'url') {
@@ -169,6 +199,7 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
               hardcodedLiterals.push({
                 kind: 'color-fn',
                 text: fnName,
+                ...(inVarFallback ? { inVarFallback: true } : {}),
                 file: source.file,
                 line,
               })
@@ -181,6 +212,7 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
               hardcodedLiterals.push({
                 kind: 'hex',
                 text: node.value,
+                ...(inVarFallback ? { inVarFallback: true } : {}),
                 file: source.file,
                 line,
               })
@@ -192,6 +224,7 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
                 kind: 'px',
                 text: node.value,
                 pxValue: Number(pxMatch[1]),
+                ...(inVarFallback ? { inVarFallback: true } : {}),
                 file: source.file,
                 line,
               })
@@ -204,4 +237,113 @@ export function extractCssAstFacts(sources: readonly SourceFile[]): CssAstFacts 
   }
 
   return { declaredCustomProps, varRefs, hardcodedLiterals, parseErrors }
+}
+
+const DIRECT_CSS_VAR_CALL_RE = /cssVar\(\s*['"]([^'"]+)['"]\s*\)/g
+const INLINE_CSS_VAR_REF_RE = /var\(\s*(--[\w-]+)\b/g
+const CLASS_TOKEN_RE = /[\w-:./[\]]+/g
+
+function tailwindUtilityCandidatesForVar(varName: string, type: string): string[] {
+  const bare = varName.slice(2)
+  if (bare.startsWith('color-')) {
+    const suffix = bare.slice('color-'.length)
+    return ['bg-', 'text-', 'border-', 'ring-', 'fill-', 'stroke-', 'outline-', 'decoration-', 'accent-', 'shadow-', 'from-', 'via-', 'to-'].map(
+      (p) => `${p}${suffix}`,
+    )
+  }
+  if (bare.startsWith('spacing-')) {
+    const suffix = bare.slice('spacing-'.length)
+    return ['p-', 'px-', 'py-', 'pt-', 'pr-', 'pb-', 'pl-', 'm-', 'mx-', 'my-', 'mt-', 'mr-', 'mb-', 'ml-', 'gap-', 'gap-x-', 'gap-y-', 'w-', 'h-', 'size-', 'space-x-', 'space-y-'].map(
+      (p) => `${p}${suffix}`,
+    )
+  }
+  if (bare.startsWith('radius-')) {
+    return [`rounded-${bare.slice('radius-'.length)}`]
+  }
+  if (bare.startsWith('shadow-')) {
+    return [`shadow-${bare.slice('shadow-'.length)}`]
+  }
+  if (bare.startsWith('font-weight-')) {
+    return [`font-${bare.slice('font-weight-'.length)}`]
+  }
+  if (bare.startsWith('font-')) {
+    return [`font-${bare.slice('font-'.length)}`]
+  }
+  if (bare.startsWith('text-') && type === 'text') {
+    const base = bare.replace(/--line-height$/, '')
+    return [base]
+  }
+  return []
+}
+
+/**
+ * Extracts token usage from `.vue` templates/scripts and `.ts`/`.tsx`/`.html` sources
+ * via `cssVar('...')`, `var(--...)`, and Tailwind utility class names mapped from `resolved`.
+ */
+export function extractTemplateAndScriptUsage(
+  sources: readonly SourceFile[],
+  resolved: ResolvedTheme,
+): Set<string> {
+  const used = new Set<string>()
+  const utilityToVars = new Map<string, string[]>()
+  const dotPathToVar = new Map<string, string>()
+
+  const registerToken = (path: readonly string[], varName: string, type: string): void => {
+    dotPathToVar.set(path.join('.'), varName)
+    for (const util of tailwindUtilityCandidatesForVar(varName, type)) {
+      const list = utilityToVars.get(util) ?? []
+      list.push(varName)
+      utilityToVars.set(util, list)
+    }
+  }
+
+  for (const token of resolved.tokens) registerToken(token.path, token.varName, token.type)
+  for (const patch of Object.values(resolved.themes)) {
+    for (const token of patch) registerToken(token.path, token.varName, token.type)
+  }
+
+  for (const source of sources) {
+    let textToScan = source.content
+    const lower = source.file.toLowerCase()
+    if (lower.endsWith('.vue')) {
+      try {
+        const parseSfc = loadParseSfc()
+        const { descriptor } = parseSfc(source.content, { filename: source.file })
+        textToScan = [
+          descriptor.template?.content ?? '',
+          descriptor.script?.content ?? '',
+          descriptor.scriptSetup?.content ?? '',
+        ].join('\n')
+      } catch {
+        continue
+      }
+    } else if (!NON_CSS_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+      continue
+    }
+
+    DIRECT_CSS_VAR_CALL_RE.lastIndex = 0
+    let match: RegExpExecArray | null
+    while ((match = DIRECT_CSS_VAR_CALL_RE.exec(textToScan)) !== null) {
+      const mapped = dotPathToVar.get(match[1]!)
+      if (mapped) used.add(mapped)
+    }
+
+    INLINE_CSS_VAR_REF_RE.lastIndex = 0
+    while ((match = INLINE_CSS_VAR_REF_RE.exec(textToScan)) !== null) {
+      used.add(match[1]!)
+    }
+
+    CLASS_TOKEN_RE.lastIndex = 0
+    while ((match = CLASS_TOKEN_RE.exec(textToScan)) !== null) {
+      const raw = match[0]!
+      const core = raw.includes(':') ? raw.slice(raw.lastIndexOf(':') + 1) : raw
+      const baseUtil = core.includes('/') ? core.slice(0, core.indexOf('/')) : core
+      const vars = utilityToVars.get(baseUtil)
+      if (vars) {
+        for (const v of vars) used.add(v)
+      }
+    }
+  }
+
+  return used
 }

@@ -1,5 +1,5 @@
 import type { ResolvedTheme } from '@themeply/core'
-import { extractCssAstFacts } from './css-ast'
+import { extractCssAstFacts, extractTemplateAndScriptUsage, type CssAstFacts } from './css-ast'
 import type { Finding, SourceFile } from './types'
 
 function collectGenerated(resolved: ResolvedTheme): Set<string> {
@@ -15,6 +15,8 @@ function collectGenerated(resolved: ResolvedTheme): Set<string> {
 export interface CoverageOptions {
   /** Custom-property prefixes (e.g. `--reka-`, `--tw-`) excluded from dead-reference errors. */
   ignorePrefixes?: readonly string[] | undefined
+  /** Pre-extracted CSS AST facts to avoid reparsing sources. */
+  facts?: CssAstFacts | undefined
 }
 
 export function checkCoverage(
@@ -24,8 +26,8 @@ export function checkCoverage(
 ): Finding[] {
   const generated = collectGenerated(resolved)
   const ignorePrefixes = opts.ignorePrefixes ?? []
-  const facts = extractCssAstFacts(sources)
-  const used = new Set<string>()
+  const facts = opts.facts ?? extractCssAstFacts(sources)
+  const used = extractTemplateAndScriptUsage(sources, resolved)
   const findings: Finding[] = []
 
   for (const err of facts.parseErrors) {
