@@ -52,13 +52,15 @@ const cspArtifact = buildCspArtifact({
 - Include the hash from `cspArtifact.script.directive` (`'sha256-...'`) in your HTTP `Content-Security-Policy: script-src` header (or emit `<script nonce="...">`).
 - Never transform whitespace or comments inside `script` between hashing and rendering, or the `sha256` digest will not match.
 
-## 3. External Stylesheet Delivery + Zero Inline `<style>` Injection
+## 3. External Stylesheet Delivery, `adoptedStyleSheets` & Cookie/Client-Hint SSR
 
 1. Serve the compiled `@themeply/css/index.css` and `tokens.css` (or `.themeply/theme.css`) as external linked stylesheets (`style-src 'self'`).
-2. When switching themes at runtime via `@themeply/vue` (`useTheme()`), Themeply disables transitions briefly via the `[data-themeply-switching]` attribute selector shipped in `@themeply/css` (`@layer themeply.utilities`), instead of injecting an inline `<style>` tag into `<head>`. No `'unsafe-inline'` style exception is ever required.
-3. Pass `themes: ['light', 'dark', ...]` explicitly in both `themeInitScript(...)` and `useTheme(...)` / `themeplyPlugin` so storage reads fail closed against the known allowlist.
+2. When applying dynamic runtime tenant CSS on the client without mutating `<style>` tags, use `createSheetApplier()` from `@themeply/core/runtime` (uses `document.adoptedStyleSheets`, with optional `<style nonce>` fallback).
+3. When switching themes at runtime via `@themeply/vue` (`useTheme()`), Themeply disables transitions briefly via the `[data-themeply-switching]` attribute selector shipped in `@themeply/css` (`@layer themeply.utilities`), or uses `transition: 'view-transition'` safely without injecting inline `<style>` tags. No `'unsafe-inline'` style exception is ever required.
+4. For server-side rendering matching the first paint, persist preferences via `createCookieStorage()` and read incoming request headers using `parseThemeFromCookieHeader()` + `parseClientHintColorScheme()` (accepts both quoted and unquoted `Sec-CH-Prefers-Color-Scheme`).
+5. Pass `themes: ['light', 'dark', ...]` explicitly in both `themeInitScript(...)` and `useTheme(...)` / `themeplyPlugin` so storage reads fail closed against the known allowlist.
 
 ## 4. Multi-Tenant Overrides & Adapters
 
-- Validate untrusted tenant patches with `applyThemePatch` / `composeTenantTheme` from `@themeply/core/tenant` (`TENANT_PATCH_POLICIES`, bounded depth/key/value checks, prototype-pollution guards, CSS metachar rejection).
-- Coexist cleanly with Tailwind v4 (`themeply build --tailwind` + `@themeply/tailwind`) and Naive UI (`toNaive(resolved, { theme })` from `@themeply/naive`).
+- Validate untrusted tenant patches with `applyThemePatch` / `composeTenantTheme` from `@themeply/core/tenant` (`TENANT_PATCH_POLICIES`, bounded depth/key/value checks, prototype-pollution & cycle guards, CSS metachar rejection).
+- Coexist cleanly with Tailwind v4 (`themeply build --tailwind` + `@themeply/tailwind`) and Naive UI (`toNaive(resolved, { theme })` / `useNaiveTheme()` from `@themeply/naive`).

@@ -6,8 +6,8 @@ Tailwind v4 bridge: `@theme reference` (unprefixed) or `@theme inline` (prefixed
 
 | Export | What it does |
 |:--|:--|
-| `tailwindBridge` | Generates a `@theme reference { … }` block (literal values) from a resolved Themeply theme, so Tailwind generates utilities under the same class names. |
-| `TailwindBridgeOptions` (type) | `include`/`namespaces`/`banner`. |
+| `tailwindBridge` | Generates a Tailwind v4 `@theme` bridge (`reference` or `inline`) plus optional `@custom-variant dark` and multi-axis `@custom-variant` directives from a resolved Themeply theme. |
+| `TailwindBridgeOptions` (type) | `include`/`namespaces`/`banner`/`mode`/`darkVariant`/`themeAttribute`/`axisVariants`/`resetNamespaces`. |
 | `TAILWIND_NAMESPACES` | The var namespaces Tailwind v4 recognises for utility generation (`color`, `spacing`, `radius`, `shadow`, …). |
 | `TAILWIND_LAYER_ORDER` / `tailwindLayerPreamble` | The `@layer` order statement that fixes precedence between Tailwind's own layers and `themeply.*` (see `themeply build --tailwind-layers`). |
 

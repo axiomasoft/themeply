@@ -6,23 +6,23 @@ Naive UI adapter: `toNaive(resolved)` → `GlobalThemeOverrides`.
 
 | Export | What it does |
 |:--|:--|
-| `toNaive` | Builds a Naive UI `GlobalThemeOverrides` object from a resolved Themeply theme — feed straight into `<NConfigProvider :theme-overrides>`. |
+| `toNaive` | Builds a Naive UI `GlobalThemeOverrides` object from a resolved Themeply theme (with optional live `vars` overlay for tenant patches) — feed straight into `<NConfigProvider :theme-overrides>`. |
+| `useNaiveTheme` | Reactive Vue composable wrapping `toNaive()` so `GlobalThemeOverrides` updates whenever active `theme`, `appearance`, or `vars` changes. |
 | `mergeOverrides` | Recursive deep-merge for `GlobalThemeOverrides` layers (nested `peers`/per-component keys merge instead of being wiped by `Object.assign`). |
 | `resolveResponsiveOverrides` | Folds breakpoint-scoped overrides onto a base `GlobalThemeOverrides` for the currently active breakpoints. |
-| `toHex` / `deriveInteractionStates` | Color helpers `toNaive` uses internally — converts to hex/hex8, derives `hover`/`pressed`/`suppl` when a theme doesn't define them explicitly. |
+| `toHex` / `deriveInteractionStates` | Color helpers built on `@themeply/colors` — converts CSS Color 4 values to hex/hex8 and derives `hover`/`pressed`/`suppl` when a theme doesn't define them explicitly. |
 
 ## Example
 
 ```vue
 <script setup lang="ts">
-import { computed } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { toNaive } from '@themeply/naive'
+import { useNaiveTheme } from '@themeply/naive'
 import { useTheme } from '@themeply/vue'
 import { resolved } from './theme' // resolveTheme(defineTheme(...)) at build/import time
 
 const { theme, isDark } = useTheme()
-const overrides = computed(() => toNaive(resolved, { theme: theme.value }))
+const overrides = useNaiveTheme(resolved, { theme })
 </script>
 
 <template>

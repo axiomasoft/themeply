@@ -46,6 +46,21 @@ export const theme = defineTheme({
 dark polarity — even when the theme name is not literally `'dark'` (like `'midnight'`). That drives
 `color-scheme: dark`, `@custom-variant dark`, and dark-mode component ink overrides.
 
+`serializeThemeCss()` also supports `colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid'` to emit
+native CSS `light-dark()` declarations alongside (or instead of) selector blocks, and guards `@property`
+generation against computationally dependent values like `currentColor`.
+
+## Theme inheritance & multi-axis themes
+
+- **Inheritance (`extendTheme`):** Immutably derives child or brand themes from a parent `ThemeDefinition`,
+  merging `base`, `themes`, and `schemes` without mutating the parent.
+- **Multi-axis composition (`defineAxesTheme`, `resolveAxesTheme`, `serializeAxesCss`):** Compose
+  independent axes (`mode`, `brand`, `density`, …) tied to attributes or `@media` queries plus sparse
+  cross-axis `variants` without generating a Cartesian product of CSS selectors.
+- **Build-time contracts (`defineContract`, `validateThemeContract`, `createContractValidatorExtension`):**
+  Validate resolved themes with any zero-dependency `StandardSchemaV1` schema either standalone or inside
+  `compileTheme()`.
+
 ## Runtime tenant patches
 
 When each customer workspace supplies custom brand tokens at runtime, use the tenant patch APIs from
@@ -53,7 +68,8 @@ When each customer workspace supplies custom brand tokens at runtime, use the te
 
 - `applyThemePatch(resolved, patch, opts)` — validates and serializes a flat patch against `resolved`.
 - `composeTenantTheme(resolved, tenantPatch, opts)` — composes a layered `{ base, themes }` tenant
-  patch with strict precedence (`base < tenant base < theme < tenant theme`).
+  patch with strict precedence (`base < tenant base < theme < tenant theme`) and propagates updates across
+  all `dependents` in `ref` chains.
 - `applyTenantThemePatch(target, resolved, tenantPatch, opts)` — validates and applies variables
   directly to a DOM element (for example `document.documentElement`).
 - `tenantThemeSchema(resolved, opts)` — generates a JSON Schema matching the exact allowlisted paths
@@ -73,7 +89,7 @@ const result = composeTenantTheme(
   { policy: 'branding' },
 )
 
-// result.css can be emitted into a nonce-protected <style> tag in SSR
+// result.css can be emitted into a nonce-protected <style> tag or adoptedStyleSheets
 ```
 
 ## Trust policies (single source of truth)
@@ -91,9 +107,9 @@ Across all trust levels:
 
 - Composite token types outside `ALLOWED_TENANT_TYPES` (such as `shadow`, `gradient`, `cubicBezier`)
   are rejected (`UNSUPPORTED_TENANT_TYPE`).
-- CSS injection tokens (`{`, `}`, `;`, `/*`, `*/`, newlines), control characters, and prototype keys
-  (`__proto__`, `constructor`, `prototype`) are rejected (`UNSAFE_CSS_TOKEN`, `PATCH_UNICODE`,
-  `UNSAFE_PATH`).
+- CSS injection tokens (`{`, `}`, `;`, `/*`, `*/`, newlines), control characters, cross-graph reference
+  cycles (`CYCLE`), and prototype keys (`__proto__`, `constructor`, `prototype`) are rejected (`UNSAFE_CSS_TOKEN`,
+  `PATCH_UNICODE`, `UNSAFE_PATH`).
 - Paths missing from `base` fail loudly with `UNKNOWN_PATH`.
 
 Next: [Strict-CSP & SSR recipe](/recipes/strict-csp-ssr).

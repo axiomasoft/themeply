@@ -12,13 +12,16 @@ See [Compiler compatibility](/architecture/compiler-compatibility) and the
 | Export | What it does |
 |:--|:--|
 | `defineTokens` | Author a group of tokens (palette, scale) — leaves that reference another `Token` become `var()` chains. |
-| `defineTheme` | Define a theme: a base contract plus named partial patches (`dark`, …). |
-| `resolveTheme` | Resolve once — collapses reference chains, applies the naming engine, detects cycles/collisions. |
-| `compileTheme` | Staged compile (IR + CSS + fingerprint + diagnostics) — prefer from `@themeply/core/compiler`. |
-| `serializeThemeCss` | Build channel — static CSS (`@layer`, `:root`, `[data-theme]`) for `<head>`. |
+| `defineTheme` / `extendTheme` | Define a base contract + named theme patches, or immutably derive child/brand themes via `extendTheme(parent, patch)`. |
+| `defineAxesTheme` / `resolveAxesTheme` / `serializeAxesCss` | Compose orthogonal axes (`mode`, `brand`, `density`, …) + sparse cross-axis `variants` without Cartesian CSS explosion. |
+| `resolveTheme` | Resolve once — collapses reference chains, preserves theme-block `var()` refs, builds `dependents` map, detects cycles/collisions. |
+| `compileTheme` | Staged compile (IR + CSS + fingerprint + diagnostics + validator extensions) — prefer from `@themeply/core/compiler`. |
+| `serializeThemeCss` | Build channel — static CSS (`@layer`, `:root`, `[data-theme]`, optional `@property` and `colorSchemeStrategy: 'selector' | 'light-dark' | 'hybrid'`). |
 | `applyTheme` / `clearTheme` / `themeVars` | Runtime channel — inline variables for theme/tenant switching without a rebuild. |
-| `toDTCG` / `fromDTCG` | Bridge to/from the [DTCG](https://www.designtokens.org/) interchange format. |
-| `applyThemePatch` / `serializeThemePatch` | Multi-tenant runtime patch (see [Strict-CSP SSR recipe](/recipes/strict-csp-ssr) & [Laravel recipe](/recipes/laravel-vite)). |
+| `createSheetApplier` | Stylesheet runtime applier — updates `document.adoptedStyleSheets` inside `@layer` (falling back to `<style nonce>`). |
+| `defineContract` / `validateThemeContract` / `createContractValidatorExtension` | Zero-dep `StandardSchemaV1` token/theme validation standalone or wired into `compileTheme`. |
+| `toDTCG` / `fromDTCG` | Bridge to/from [DTCG 2025.10](https://www.designtokens.org/) including `Resolver` `inputs` slicing & `resolutionOrder`. |
+| `applyThemePatch` / `composeTenantTheme` / `serializeThemePatch` | Multi-tenant runtime patch with combined-graph cycle checks (see [Strict-CSP SSR recipe](/recipes/strict-csp-ssr)). |
 
 ## Example
 

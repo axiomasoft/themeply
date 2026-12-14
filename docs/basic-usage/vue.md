@@ -7,8 +7,10 @@ generator.
 
 | Export | What it does |
 |:--|:--|
-| `useTheme` | Composable: `{ preference, theme, system, isDark, set, toggle, init }`. Falls back to a module-level singleton without the plugin (not SSR-safe). |
+| `useTheme` | Composable: `{ preference, theme, resolvedTheme, system, isDark, set, toggle, applyPatch, clearPatch, init, dispose }`. Throws without plugin in SSR-safe apps. |
+| `createThemeState` | Isolated per-app/per-request reactive theme state supporting `transition: 'css' | 'none' | 'view-transition'` (`document.startViewTransition`), `pageshow` bfcache sync, and scoped `[data-themeply-switching]`. |
 | `themeplyPlugin` | Vue plugin — one theme state per app instance (per request in SSR), makes `useTheme()` SSR-safe. |
+| `createCookieStorage` / `parseThemeFromCookieHeader` / `parseClientHintColorScheme` | SSR-safe cookie persistence adapter (`StorageLike`) and request-header parsers (including quoted and unquoted `Sec-CH-Prefers-Color-Scheme`). |
 | `themeInitScript` (`@themeply/core/anti-fouc`, re-exported at `@themeply/vue/anti-fouc`) | Generates the shared anti-FOUC inline script. |
 
 ## Example — SSR-safe (plugin)

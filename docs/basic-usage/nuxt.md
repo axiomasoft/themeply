@@ -8,7 +8,7 @@ watcher.
 | Export | What it does |
 |:--|:--|
 | default export | The Nuxt module itself — register via `modules: ['@themeply/nuxt']`, configure under the `themeply` key (`ModuleOptions`). |
-| `ModuleOptions` (type) | `css`/`storageKey`/`default`/`themes`/`attribute`/`fouc`/`theme`/`tokensDir` — see full option table in the package README. |
+| `ModuleOptions` (type) | `css`/`storageKey`/`default`/`themes`/`schemes`/`attribute`/`fouc`/`theme`/`tokensDir`/`resolve`/`serialize`/`extensions` — supports dark-base `deriveThemeMeta`, custom `lightTheme`/`darkTheme` schemes, and single-flight dev HMR watching. |
 | `useTheme` | Auto-imported in every component — no manual import needed (module wires `addImports`). |
 
 ## Example

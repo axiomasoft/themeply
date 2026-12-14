@@ -24,17 +24,17 @@ hero:
 
 features:
   - title: Typed token pipeline
-    details: Author palettes and semantic roles in TypeScript (@themeply/core). Reference cycles, unitless dimensions, and unknown theme paths fail loud at compile time.
-  - title: Dual-channel parity
-    details: serializeThemeCss() emits build-time CSS for <head>, while applyTheme() and composeTenantTheme() patch themes and tenants at runtime from the exact same contract.
-  - title: OKLCH scales & contrast gate
-    details: "@themeply/colors generates 12-step OKLCH light/dark scales from any seed and validates semantic pairs against WCAG 2.2 AA and advisory APCA Lc."
+    details: Author themes and extensions (@themeply/core) with defineTheme, extendTheme, and multi-axis defineAxesTheme. Reference cycles, StandardSchemaV1 contract violations, and unsafe CSS fail loud at compile time.
+  - title: Dual-channel & light-dark() parity
+    details: serializeThemeCss() emits selector or CSS light-dark() / @property rules, while createSheetApplier() (adoptedStyleSheets), applyTheme(), and composeTenantTheme() patch themes and tenants at runtime.
+  - title: OKLCH scales, remediation & CVD
+    details: "@themeply/colors generates 12-step OKLCH scales (including seedPolicy: 'preserve'), auto-remediates failing contrast for WCAG 2.2 AA/AAA + APCA, synthesizes complete palettes, and checks CVD distinguishability."
   - title: Tailwind v4 & Naive UI adapters
-    details: "@themeply/tailwind bridges canonical namespaces into @theme reference/inline. @themeply/naive compiles resolved colors and interaction states into GlobalThemeOverrides."
-  - title: Vue, Nuxt, Vite & anti-FOUC
-    details: Shared anti-FOUC <head> scripts, SSR-safe useTheme() state, virtual:themeply.css with HMR, and zero-!important @layer CSS foundations.
-  - title: CLI & DTCG 2025.10
-    details: Scaffold themes, build CSS/Tailwind artifacts, lint coverage and hardcoded colors, explain token graphs, and exchange DTCG 2025.10 JSON.
+    details: "@themeply/tailwind bridges canonical namespaces plus multi-axis @custom-variants. @themeply/naive provides toNaive() with live tenant vars overlays and reactive useNaiveTheme()."
+  - title: Vue, Nuxt, Vite, SSR & anti-FOUC
+    details: Shared anti-FOUC <head> scripts, View Transitions, bfcache pageshow sync, SSR cookie + Sec-CH-Prefers-Color-Scheme helpers, Nuxt dark-base detection, and virtual:themeply.css HMR.
+  - title: CLI, MCP & DTCG 2025.10
+    details: Build CSS/Tailwind artifacts, run CSS AST lint & architecture checks, exchange DTCG 2025.10 Resolver bundles with inputs/resolutionOrder, and expose tokens to AI agents via themeply mcp.
 ---
 
 ## One theme, three steps

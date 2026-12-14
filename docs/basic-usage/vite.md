@@ -7,8 +7,8 @@ projects.
 
 | Export | What it does |
 |:--|:--|
-| `themeply` | Creates the Vite plugin: `virtual:themeply.css` module + `hotUpdate`-based HMR + optional anti-FOUC injection into `index.html`. |
-| `ThemeplyViteOptions` (type) | `theme`/`tokensFiles`/`resolve`/`serialize`/`virtualId`/`cssImport`/`injectFouc`. |
+| `themeply` | Creates the Vite plugin: `virtual:themeply.css` module + `addWatchFile`/`hotUpdate`-based HMR + automatic anti-FOUC metadata derivation into `index.html`. |
+| `ThemeplyViteOptions` (type) | `theme`/`tokensFiles`/`resolve`/`serialize`/`extensions`/`aliasesCacheKey`/`virtualId`/`cssImport`/`injectFouc`/`artifacts`. |
 
 ## Example
 
