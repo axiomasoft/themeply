@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@themeply/core": "workspace:*",
+    "@themeply/flutter": "workspace:*",
     "@themeply/tailwind": "workspace:*",
     "@themeply/colors": "workspace:*",
     "@vue/compiler-sfc": "catalog:",

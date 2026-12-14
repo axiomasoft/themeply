@@ -32,6 +32,7 @@ interface BuildOptions {
   cwd: string;
   config: string;
   out: string;
+  target?: string | undefined;
   tailwind?: string | undefined;
   refLayer?: 'referenced' | 'all' | 'inline' | undefined;
   aliases?: string | undefined;

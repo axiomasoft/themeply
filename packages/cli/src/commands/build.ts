@@ -17,6 +17,7 @@ export interface BuildOptions {
   cwd: string
   config: string
   out: string
+  target?: string | undefined
   tailwind?: string | undefined
   refLayer?: 'referenced' | 'all' | 'inline' | undefined
   aliases?: string | undefined
@@ -56,6 +57,16 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
   }
   parseRefLayerFlag(opts.refLayer)
 
+  if (opts.target !== undefined) {
+    const { atelierOutputs } = await import('./atelier')
+    const { files, result } = await atelierOutputs(opts, opts.target)
+    for (const [path, content] of files) {
+      await atomicWriteFile(path, content)
+      consola.success(`themeply build → ${relative(opts.cwd, path)}`)
+    }
+    return result
+  }
+
   const theme = await loadThemeConfig(resolve(opts.cwd, opts.config))
   const compiled = compileTheme(theme, {
     resolve: {
@@ -88,7 +99,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
 export const buildCommand = defineCommand({
   meta: {
     name: 'build',
-    description: 'Compile theme.config.ts to tokens.css (+ optional Tailwind bridge)',
+    description: 'Compile theme.config.ts or build Atelier DTCG targets',
   },
   args: {
     config: {
@@ -96,10 +107,13 @@ export const buildCommand = defineCommand({
       description: 'Path to the theme config file',
       default: DEFAULT_THEME_CONFIG_PATH,
     },
+    target: {
+      type: 'string',
+      description: 'Atelier targets (vue,tailwind,flutter) from tokens/theme.resolver.json',
+    },
     out: {
       type: 'string',
-      description: 'Output path for tokens.css',
-      default: 'tokens.css',
+      description: 'Output path for tokens.css or target directory (default dist for --target)',
     },
     tailwind: {
       type: 'string',
@@ -133,7 +147,8 @@ export const buildCommand = defineCommand({
       await runBuild({
         cwd: process.cwd(),
         config: args.config,
-        out: args.out,
+        out: args.out ?? (args.target === undefined ? 'tokens.css' : 'dist'),
+        target: args.target,
         tailwind: args.tailwind,
         refLayer: args['ref-layer'] as BuildOptions['refLayer'],
         aliases: args.aliases,

@@ -1,0 +1,11 @@
+name: themeply_flutter_contract
+publish_to: none
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.3 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

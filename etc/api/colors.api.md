@@ -339,5 +339,32 @@ declare function checkCvdDistinguishability(colors: Readonly<Record<string, stri
   readonly severity?: number | undefined;
 }): CvdDistinguishabilityResult;
 //#endregion
-export { type CheckThemeContrastOptions, ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, type CvdDistinguishabilityResult, type CvdPairReport, type CvdType, type EnsureContrastOptions, type GenerateThemePaletteOptions, type GeneratedThemePalette, LC_THRESHOLDS, type OklchCoords, type RemediateThemeOptions, type RemediateThemeResult, type RemediationAdjustment, SEED_L_MAX, SEED_L_MIN, SEED_L_PRESERVE_MAX, SEED_L_PRESERVE_MIN, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, type SolveOnColorOptions, WCAG22_AAA_LARGE_TEXT_RATIO, WCAG22_AAA_NORMAL_TEXT_RATIO, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Level, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, checkContrast, checkCvdDistinguishability, checkThemeContrast, colorToHex, colorToHexStrict, colorToOklab, colorToOklch, contrastAPCA, contrastWCAG22Ratio, deltaEOk, ensureContrast, evaluateWcag22Policy, generateScale, generateScalePair, generateThemePalette, oklchToHex, relativeLuminanceSrgb, remediateThemeLookup, scaleToTokens, simulateCvd, solveOnColor, wcag22Threshold, wcagContrastRatio };
+//#region src/atelier.d.ts
+declare const axioma_protected_invariants: Readonly<{
+  light: Readonly<{
+    'ax.color.accounting.red_storno': "#D40C1A";
+    'ax.color.accounting.red_storno.fg': "#D40C1A" | "#FF9892";
+    'ax.color.status.danger': "#FF9892" | "#C62828";
+    'ax.color.accounting.debit': "#68D5BC" | "#006755";
+    'ax.color.accounting.credit': "#98BCFF" | "#204F9F";
+    'ax.color.tax.urgent': "#FFBD73" | "#944000";
+  }>;
+  dark: Readonly<{
+    'ax.color.accounting.red_storno': "#D40C1A";
+    'ax.color.accounting.red_storno.fg': "#D40C1A" | "#FF9892";
+    'ax.color.status.danger': "#FF9892" | "#C62828";
+    'ax.color.accounting.debit': "#68D5BC" | "#006755";
+    'ax.color.accounting.credit': "#98BCFF" | "#204F9F";
+    'ax.color.tax.urgent': "#FFBD73" | "#944000";
+  }>;
+}>;
+/** Map from the original color independently for each display, never via the sRGB fallback. */
+declare function atelierGamutPair(css: string): {
+  srgb: string;
+  p3: number[];
+};
+/** Restore trusted semantic colors last, including on offline tenant patches. */
+declare function enforceAtelierBrand(mode: keyof typeof axioma_protected_invariants, colors: Readonly<Record<string, string>>): Record<string, string>;
+//#endregion
+export { type CheckThemeContrastOptions, ColorsError, type ColorsErrorCode, type ContrastCheckResult, type ContrastOptions, type ContrastPair, type ContrastReport, type ContrastUsage, type CvdDistinguishabilityResult, type CvdPairReport, type CvdType, type EnsureContrastOptions, type GenerateThemePaletteOptions, type GeneratedThemePalette, LC_THRESHOLDS, type OklchCoords, type RemediateThemeOptions, type RemediateThemeResult, type RemediationAdjustment, SEED_L_MAX, SEED_L_MIN, SEED_L_PRESERVE_MAX, SEED_L_PRESERVE_MIN, SEMANTIC_CONTRAST_PAIRS, STEP10_DELTA, STEP_ROLES, type Scale, type ScaleOptions, type ScaleStep, type SemanticPairSpec, type SolveOnColorOptions, WCAG22_AAA_LARGE_TEXT_RATIO, WCAG22_AAA_NORMAL_TEXT_RATIO, WCAG22_AA_LARGE_TEXT_RATIO, WCAG22_AA_NON_TEXT_RATIO, WCAG22_AA_NORMAL_TEXT_RATIO, WCAG_THRESHOLDS, type Wcag22ContrastResult, type Wcag22IndeterminateReason, type Wcag22Level, type Wcag22Policy, type Wcag22TextContext, type Wcag22TextSize, type WcagContrastReport, atelierGamutPair, axioma_protected_invariants, checkContrast, checkCvdDistinguishability, checkThemeContrast, colorToHex, colorToHexStrict, colorToOklab, colorToOklch, contrastAPCA, contrastWCAG22Ratio, deltaEOk, enforceAtelierBrand, ensureContrast, evaluateWcag22Policy, generateScale, generateScalePair, generateThemePalette, oklchToHex, relativeLuminanceSrgb, remediateThemeLookup, scaleToTokens, simulateCvd, solveOnColor, wcag22Threshold, wcagContrastRatio };
 ```

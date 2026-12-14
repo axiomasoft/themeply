@@ -195,6 +195,9 @@ importers:
       '@themeply/core':
         specifier: workspace:*
         version: link:../core
+      '@themeply/flutter':
+        specifier: workspace:*
+        version: link:../flutter
       '@themeply/tailwind':
         specifier: workspace:*
         version: link:../tailwind
@@ -287,6 +290,28 @@ importers:
       lightningcss:
         specifier: 'catalog:'
         version: 1.32.0
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@arethetypeswrong/core@0.18.4)(publint@0.3.21)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.10(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(jsdom@29.1.1)(vite@8.1.4(@types/node@24.13.3)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.0))
+
+  packages/flutter:
+    dependencies:
+      '@themeply/colors':
+        specifier: workspace:*
+        version: link:../colors
+      '@themeply/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.3
       tsdown:
         specifier: 'catalog:'
         version: 0.22.3(@arethetypeswrong/core@0.18.4)(publint@0.3.21)(typescript@6.0.3)

@@ -77,3 +77,5 @@ export type { GenerateThemePaletteOptions, GeneratedThemePalette } from './palet
 
 export { checkCvdDistinguishability, deltaEOk, simulateCvd } from './cvd'
 export type { CvdDistinguishabilityResult, CvdPairReport, CvdType } from './cvd'
+
+export { atelierGamutPair, axioma_protected_invariants, enforceAtelierBrand } from './atelier'

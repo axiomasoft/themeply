@@ -17,6 +17,7 @@ const EXPECTED_PACKAGES = [
   '@themeply/colors',
   '@themeply/core',
   '@themeply/css',
+  '@themeply/flutter',
   '@themeply/naive',
   '@themeply/nuxt',
   '@themeply/tailwind',

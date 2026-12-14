@@ -1,0 +1,14 @@
+{
+  "ax": {
+    "fontWeight": { "body": { "$type": "fontWeight", "$value": 400 } },
+    "space": {
+      "$type": "dimension",
+      "focusWidth": { "$value": { "value": 2, "unit": "px" } },
+      "organization": { "$value": { "value": 3, "unit": "px" } }
+    },
+    "color": {
+      "$type": "color",
+      "yellow": { "$value": { "colorSpace": "srgb", "components": [1, 1, 0], "hex": "#FFFF00" } }
+    }
+  }
+}

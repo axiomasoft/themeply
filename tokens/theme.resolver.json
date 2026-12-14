@@ -1,0 +1,35 @@
+{
+  "version": "2025.10",
+  "sets": {
+    "atelier": { "sources": [{ "$ref": "./aifina-atelier/base.json" }] }
+  },
+  "modifiers": {
+    "mode": {
+      "default": "light",
+      "contexts": {
+        "light": [{ "$ref": "./aifina-atelier/light.json" }],
+        "dark": [{ "$ref": "./aifina-atelier/dark.json" }]
+      }
+    },
+    "density": {
+      "default": "comfortable",
+      "contexts": {
+        "comfortable": [{ "$ref": "./aifina-atelier/comfortable.json" }],
+        "compact": [{ "$ref": "./aifina-atelier/compact.json" }]
+      }
+    },
+    "contrast": {
+      "default": "standard",
+      "contexts": {
+        "standard": [],
+        "high": [{ "$ref": "./aifina-atelier/high.json" }]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/atelier" },
+    { "$ref": "#/modifiers/mode" },
+    { "$ref": "#/modifiers/density" },
+    { "$ref": "#/modifiers/contrast" }
+  ]
+}

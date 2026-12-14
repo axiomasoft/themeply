@@ -5,6 +5,7 @@
 export const apiReportPackages = [
   { name: '@themeply/core', slug: 'core' },
   { name: '@themeply/colors', slug: 'colors' },
+  { name: '@themeply/flutter', slug: 'flutter' },
   { name: '@themeply/vue', slug: 'vue' },
   { name: '@themeply/naive', slug: 'naive' },
   { name: '@themeply/cli', slug: 'cli' },

@@ -1,0 +1,53 @@
+{
+  "name": "@themeply/flutter",
+  "version": "0.0.0",
+  "description": "AiFina Atelier DTCG resolver and Flutter Widgets token generator.",
+  "keywords": [
+    "design-tokens",
+    "flutter",
+    "dtcg"
+  ],
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeply/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
+    "directory": "packages/flutter"
+  },
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. --project @themeply/flutter"
+  },
+  "dependencies": {
+    "@themeply/colors": "workspace:*",
+    "@themeply/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "@types/node": "catalog:"
+  }
+}
