@@ -18,6 +18,7 @@ export interface BuildOptions {
   cwd: string
   config: string
   out: string
+  profile?: string | undefined
   target?: string | undefined
   tailwind?: string | undefined
   refLayer?: 'referenced' | 'all' | 'inline' | undefined
@@ -66,6 +67,9 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
   }
   parseRefLayerFlag(opts.refLayer)
 
+  if (opts.profile !== undefined && opts.target === undefined) {
+    throw new Error('--profile requires an Atelier --target')
+  }
   if (opts.target !== undefined) {
     const { atelierOutputs } = await import('./atelier')
     const { files, result } = await atelierOutputs(opts, opts.target)
@@ -116,9 +120,13 @@ export const buildCommand = defineCommand({
       description: 'Path to the theme config file',
       default: DEFAULT_THEME_CONFIG_PATH,
     },
+    profile: {
+      type: 'string',
+      description: 'Atelier profile (airesto). Use --config to override its DTCG resolver',
+    },
     target: {
       type: 'string',
-      description: 'Atelier targets (vue,tailwind,flutter) from tokens/theme.resolver.json',
+      description: 'Atelier targets (css,vue,tailwind,flutter)',
     },
     out: {
       type: 'string',
@@ -181,6 +189,7 @@ export const buildCommand = defineCommand({
         cwd: process.cwd(),
         config: args.config,
         out: args.out ?? (args.target === undefined ? 'tokens.css' : 'dist'),
+        profile: args.profile,
         target: args.target,
         tailwind: args.tailwind,
         refLayer: args['ref-layer'] as BuildOptions['refLayer'],

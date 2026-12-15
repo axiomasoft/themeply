@@ -1,0 +1,36 @@
+{
+  "version": "2025.10",
+  "sets": {
+    "atelier": { "sources": [{ "$ref": "./atelier/base.json" }] }
+  },
+  "modifiers": {
+    "mode": {
+      "default": "light",
+      "contexts": {
+        "light": [{ "$ref": "./atelier/light.json" }],
+        "dark": [{ "$ref": "./atelier/dark.json" }]
+      }
+    },
+    "density": {
+      "default": "comfortable",
+      "contexts": {
+        "comfortable": [{ "$ref": "./atelier/comfortable.json" }],
+        "compact": [{ "$ref": "./atelier/compact.json" }],
+        "touch": [{ "$ref": "./atelier/touch.json" }]
+      }
+    },
+    "contrast": {
+      "default": "standard",
+      "contexts": {
+        "standard": [],
+        "high": [{ "$ref": "./atelier/high.json" }]
+      }
+    }
+  },
+  "resolutionOrder": [
+    { "$ref": "#/sets/atelier" },
+    { "$ref": "#/modifiers/mode" },
+    { "$ref": "#/modifiers/density" },
+    { "$ref": "#/modifiers/contrast" }
+  ]
+}

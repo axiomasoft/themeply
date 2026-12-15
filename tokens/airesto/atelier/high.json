@@ -1,0 +1,6 @@
+{
+  "ax": {
+    "fontWeight": { "body": { "$type": "fontWeight", "$value": 600 } },
+    "space": { "focusWidth": { "$type": "dimension", "$value": { "value": 4, "unit": "px" } } }
+  }
+}

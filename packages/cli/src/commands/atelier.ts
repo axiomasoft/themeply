@@ -12,10 +12,37 @@ import { tailwindBridge, tailwindLayerPreamble } from '@themeply/tailwind'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import type { BuildOptions } from './build'
 
-function webTheme(theme: Atelier<AtelierDensity>, opts: BuildOptions, densities: readonly AtelierDensity[]) {
-  const palette = (mode: 'light' | 'dark') => Object.fromEntries(
-    Object.entries(theme.colors[mode]).map(([key, value]) => [key.slice('ax.color.'.length).replaceAll('.', '_'), value]),
-  )
+const airestoResolver = 'tokens/airesto/theme.resolver.json'
+const airestoLocks = {
+  light: {
+    'ax.color.status.stop_list': '#AA0022',
+    'ax.color.status.allergen': '#772288',
+    'ax.color.status.pending_payment': '#884400',
+  },
+  dark: {
+    'ax.color.status.stop_list': '#FF8899',
+    'ax.color.status.allergen': '#EEAAFF',
+    'ax.color.status.pending_payment': '#FFCC66',
+  },
+}
+
+function webTheme(
+  theme: Atelier<AtelierDensity>,
+  opts: BuildOptions,
+  densities: readonly AtelierDensity[],
+  airesto: boolean,
+) {
+  const palette = (mode: 'light' | 'dark') => {
+    const color: Record<string, string> = {}
+    const status: Record<string, string> = {}
+    for (const [key, value] of Object.entries(theme.colors[mode])) {
+      color[key.slice('ax.color.'.length).replaceAll('.', '_')] = value
+      if (airesto && Object.hasOwn(airestoLocks[mode], key)) {
+        status[key.slice('ax.color.status.'.length)] = value
+      }
+    }
+    return airesto ? { color, status } : { color }
+  }
   const row = (n: number) => ({ space: { row: `${n}px` } })
   const contrast = (key: 'standard' | 'high') => ({
     fontWeight: { body: theme.weight[key] },
@@ -27,7 +54,7 @@ function webTheme(theme: Atelier<AtelierDensity>, opts: BuildOptions, densities:
     densities.map(density => [density, row(theme.row[density])]),
   )
   const base = {
-    color: light,
+    ...light,
     fontWeight: contrast('standard').fontWeight,
     space: { ...row(theme.row[defaultDensity]).space, ...contrast('standard').space, organization: `${theme.organizationWidth}px` },
   }
@@ -37,7 +64,7 @@ function webTheme(theme: Atelier<AtelierDensity>, opts: BuildOptions, densities:
       mode: {
         binding: { kind: 'attribute', attribute: opts.themeAttribute ?? 'data-theme' },
         default: 'light', schemes: { light: 'light', dark: 'dark' },
-        contexts: { light: { color: light }, dark: { color: palette('dark') } },
+        contexts: { light, dark: palette('dark') },
       },
       density: {
         default: defaultDensity,
@@ -78,27 +105,36 @@ async function resolveProtectedInvariants(opts: BuildOptions): Promise<Protected
 export async function atelierOutputs(opts: BuildOptions, target: string) {
   const targets = new Set(target.split(',').map(t => t.trim()))
   for (const name of targets) {
-    if (!['vue', 'tailwind', 'flutter'].includes(name)) throw new Error(`Unknown --target "${name}"`)
+    if (!['css', 'vue', 'tailwind', 'flutter'].includes(name)) throw new Error(`Unknown --target "${name}"`)
   }
-  const config = opts.config === DEFAULT_THEME_CONFIG_PATH ? 'tokens/theme.resolver.json' : opts.config
-  const densities = parseDensities(opts.densities)
-  const protectedInvariants = await resolveProtectedInvariants(opts)
-  const theme = await resolveAtelier(resolve(opts.cwd, config), {
+  if (opts.profile !== undefined && opts.profile !== 'airesto') {
+    throw new Error(`Unknown --profile "${opts.profile}"`)
+  }
+  const defaultResolver = opts.profile === 'airesto' ? airestoResolver : 'tokens/theme.resolver.json'
+  const config = resolve(opts.cwd, opts.config === DEFAULT_THEME_CONFIG_PATH ? defaultResolver : opts.config)
+  const airesto = opts.profile === 'airesto' || config === resolve(opts.cwd, airestoResolver)
+  const densities = parseDensities(opts.densities ?? (airesto ? 'comfortable,compact,touch' : undefined))
+  const custom = await resolveProtectedInvariants(opts)
+  const protectedInvariants = airesto ? {
+    light: { ...custom?.light, ...airestoLocks.light },
+    dark: { ...custom?.dark, ...airestoLocks.dark },
+  } : custom
+  const theme = await resolveAtelier(config, {
     bundleDir: opts.bundleDir,
     densities,
     protectedInvariants,
     requireOrganizationColors: opts.requireOrganizationColors,
   })
   const out = resolve(opts.cwd, opts.out)
-  const css = out.endsWith('.css') ? out : resolve(out, 'tokens.css')
+  const css = out.endsWith('.css') ? out : resolve(out, airesto ? 'airesto.css' : 'tokens.css')
   const dir = dirname(css)
   const files = new Map<string, string>()
-  const tokensFileName = opts.tokensFileName ?? 'aifina_tokens.g.dart'
+  const tokensFileName = opts.tokensFileName ?? (airesto ? 'airesto_tokens.g.dart' : 'aifina_tokens.g.dart')
   if (targets.has('flutter')) {
     const generated = generateFlutter(theme, {
-      classPrefix: opts.classPrefix,
+      classPrefix: opts.classPrefix ?? (airesto ? 'Ar' : undefined),
       tokensFileName,
-      invariantsFileName: opts.invariantsFileName,
+      invariantsFileName: opts.invariantsFileName ?? (airesto ? 'airesto_protected_invariants.g.dart' : undefined),
       densities,
       protectedInvariants,
       includeOrganizationHelper: opts.requireOrganizationColors,
@@ -106,8 +142,8 @@ export async function atelierOutputs(opts: BuildOptions, target: string) {
     for (const [file, source] of Object.entries(generated)) files.set(resolve(dir, file), source)
   }
   let bridgePath: string | undefined
-  if (targets.has('vue') || targets.has('tailwind')) {
-    const web = webTheme(theme, opts, densities)
+  if (targets.has('css') || targets.has('vue') || targets.has('tailwind')) {
+    const web = webTheme(theme, opts, densities, airesto)
     files.set(css, (opts.tailwindLayers ? tailwindLayerPreamble() : '') + serializeAxesCss(web))
     if (targets.has('tailwind')) {
       bridgePath = opts.tailwind ? resolve(opts.cwd, opts.tailwind) : resolve(dir, 'tailwind.css')
