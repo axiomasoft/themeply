@@ -1,6 +1,6 @@
 {
   "name": "@themeply/vite",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Vite plugin for Themeply: virtual:themeply.css module with single-flight HMR, file delivery, and CSP artifacts.",
   "keywords": [
     "design-tokens",
@@ -29,7 +29,10 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": false,
-  "files": ["dist", "client.d.ts"],
+  "files": [
+    "dist",
+    "client.d.ts"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

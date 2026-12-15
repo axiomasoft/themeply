@@ -1,6 +1,6 @@
 {
   "name": "@themeply/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Themeply design-token CLI: init, build, AST-based check, JSON schema emission, and inspect/explain/graph/diff/doctor/migrate commands.",
   "keywords": [
     "design-tokens",
@@ -27,7 +27,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": false,
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "bin": {
     "themeply": "./dist/cli.js"
   },

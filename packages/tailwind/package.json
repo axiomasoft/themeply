@@ -1,6 +1,6 @@
 {
   "name": "@themeply/tailwind",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Tailwind v4 CSS-first bridge for Themeply: generates @theme reference (unprefixed) or @theme inline (prefixed) CSS blocks so runtime theme swaps reach Tailwind utilities.",
   "keywords": [
     "design-tokens",
@@ -27,7 +27,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": false,
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
