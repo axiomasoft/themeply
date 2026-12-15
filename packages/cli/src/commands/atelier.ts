@@ -1,11 +1,18 @@
+import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { defineAxesTheme, resolveAxesTheme, serializeAxesCss } from '@themeply/core/compiler'
-import { generateFlutter, resolveAtelier, type Atelier } from '@themeply/flutter'
+import {
+  generateFlutter,
+  resolveAtelier,
+  type Atelier,
+  type AtelierDensity,
+  type ProtectedInvariants,
+} from '@themeply/flutter'
 import { tailwindBridge, tailwindLayerPreamble } from '@themeply/tailwind'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import type { BuildOptions } from './build'
 
-function webTheme(theme: Atelier, opts: BuildOptions) {
+function webTheme(theme: Atelier<AtelierDensity>, opts: BuildOptions, densities: readonly AtelierDensity[]) {
   const palette = (mode: 'light' | 'dark') => Object.fromEntries(
     Object.entries(theme.colors[mode]).map(([key, value]) => [key.slice('ax.color.'.length).replaceAll('.', '_'), value]),
   )
@@ -15,10 +22,14 @@ function webTheme(theme: Atelier, opts: BuildOptions) {
     space: { focusWidth: `${theme.focusWidth[key]}px` },
   })
   const light = palette('light')
+  const defaultDensity = densities.includes('comfortable') ? 'comfortable' : densities[0]!
+  const densityContexts = Object.fromEntries(
+    densities.map(density => [density, row(theme.row[density])]),
+  )
   const base = {
     color: light,
     fontWeight: contrast('standard').fontWeight,
-    space: { ...row(theme.row.comfortable).space, ...contrast('standard').space, organization: `${theme.organizationWidth}px` },
+    space: { ...row(theme.row[defaultDensity]).space, ...contrast('standard').space, organization: `${theme.organizationWidth}px` },
   }
   return resolveAxesTheme(defineAxesTheme({
     base, baseScheme: 'light',
@@ -29,8 +40,8 @@ function webTheme(theme: Atelier, opts: BuildOptions) {
         contexts: { light: { color: light }, dark: { color: palette('dark') } },
       },
       density: {
-        default: 'comfortable',
-        contexts: { comfortable: row(theme.row.comfortable), compact: row(theme.row.compact) },
+        default: defaultDensity,
+        contexts: densityContexts,
       },
       contrast: {
         default: 'standard',
@@ -40,23 +51,63 @@ function webTheme(theme: Atelier, opts: BuildOptions) {
   }), { prefix: opts.prefix ?? 'ax' })
 }
 
+function parseDensities(raw?: readonly string[] | string): AtelierDensity[] {
+  if (raw === undefined) return ['comfortable', 'compact']
+  const list = Array.isArray(raw) ? raw : String(raw).split(',')
+  const out: AtelierDensity[] = []
+  for (const item of list) {
+    const trimmed = String(item).trim() as AtelierDensity
+    if (!trimmed) continue
+    if (!['comfortable', 'compact', 'touch'].includes(trimmed)) {
+      throw new Error(`Unknown --densities value "${trimmed}" (expected comfortable, compact, touch)`)
+    }
+    if (!out.includes(trimmed)) out.push(trimmed)
+  }
+  if (out.length === 0) throw new Error('--densities cannot be empty')
+  return out
+}
+
+async function resolveProtectedInvariants(opts: BuildOptions): Promise<ProtectedInvariants | undefined> {
+  if (opts.protectedInvariants !== undefined) return opts.protectedInvariants
+  if (opts.protectedInvariantsFile === undefined) return undefined
+  const raw = JSON.parse(await readFile(resolve(opts.cwd, opts.protectedInvariantsFile), 'utf8'))
+  if (!raw || typeof raw !== 'object') throw new Error('Protected invariants JSON must be an object')
+  return raw as ProtectedInvariants
+}
+
 export async function atelierOutputs(opts: BuildOptions, target: string) {
   const targets = new Set(target.split(',').map(t => t.trim()))
   for (const name of targets) {
     if (!['vue', 'tailwind', 'flutter'].includes(name)) throw new Error(`Unknown --target "${name}"`)
   }
   const config = opts.config === DEFAULT_THEME_CONFIG_PATH ? 'tokens/theme.resolver.json' : opts.config
-  const theme = await resolveAtelier(resolve(opts.cwd, config))
+  const densities = parseDensities(opts.densities)
+  const protectedInvariants = await resolveProtectedInvariants(opts)
+  const theme = await resolveAtelier(resolve(opts.cwd, config), {
+    bundleDir: opts.bundleDir,
+    densities,
+    protectedInvariants,
+    requireOrganizationColors: opts.requireOrganizationColors,
+  })
   const out = resolve(opts.cwd, opts.out)
   const css = out.endsWith('.css') ? out : resolve(out, 'tokens.css')
   const dir = dirname(css)
   const files = new Map<string, string>()
+  const tokensFileName = opts.tokensFileName ?? 'aifina_tokens.g.dart'
   if (targets.has('flutter')) {
-    for (const [file, source] of Object.entries(generateFlutter(theme))) files.set(resolve(dir, file), source)
+    const generated = generateFlutter(theme, {
+      classPrefix: opts.classPrefix,
+      tokensFileName,
+      invariantsFileName: opts.invariantsFileName,
+      densities,
+      protectedInvariants,
+      includeOrganizationHelper: opts.requireOrganizationColors,
+    })
+    for (const [file, source] of Object.entries(generated)) files.set(resolve(dir, file), source)
   }
   let bridgePath: string | undefined
   if (targets.has('vue') || targets.has('tailwind')) {
-    const web = webTheme(theme, opts)
+    const web = webTheme(theme, opts, densities)
     files.set(css, (opts.tailwindLayers ? tailwindLayerPreamble() : '') + serializeAxesCss(web))
     if (targets.has('tailwind')) {
       bridgePath = opts.tailwind ? resolve(opts.cwd, opts.tailwind) : resolve(dir, 'tailwind.css')
@@ -64,6 +115,6 @@ export async function atelierOutputs(opts: BuildOptions, target: string) {
       files.set(bridgePath, tailwindBridge(web.base))
     }
   }
-  const outPath = files.has(css) ? css : resolve(dir, 'aifina_tokens.g.dart')
+  const outPath = files.has(css) ? css : resolve(dir, tokensFileName)
   return { files, result: bridgePath ? { outPath, bridgePath } : { outPath } }
 }

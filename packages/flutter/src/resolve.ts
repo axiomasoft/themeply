@@ -12,15 +12,69 @@ import {
 
 type Document = Record<string, unknown>
 type Mode = keyof typeof axioma_protected_invariants
-type Density = 'comfortable' | 'compact'
+export type AtelierDensity = 'comfortable' | 'compact' | 'touch'
 type Contrast = 'standard' | 'high'
 
-export interface Atelier {
+export interface ProtectedInvariants {
+  light?: Readonly<Record<string, string>> | undefined
+  dark?: Readonly<Record<string, string>> | undefined
+}
+
+export interface ResolveAtelierOptions<D extends AtelierDensity = AtelierDensity> {
+  bundleDir?: string | undefined
+  densities?: readonly D[] | undefined
+  protectedInvariants?: ProtectedInvariants | undefined
+  requireOrganizationColors?: boolean | undefined
+}
+
+export interface Atelier<D extends AtelierDensity = 'comfortable' | 'compact'> {
   colors: Record<Mode, Record<string, string>>
-  row: Record<Density, number>
+  row: Record<D, number>
   focusWidth: Record<Contrast, number>
   weight: Record<Contrast, number>
   organizationWidth: number
+}
+
+const VALID_DENSITIES: readonly AtelierDensity[] = ['comfortable', 'compact', 'touch']
+
+export function mergeProtectedInvariants(
+  mode: Mode,
+  custom?: ProtectedInvariants,
+): Record<string, string> {
+  const base = axioma_protected_invariants[mode] as Record<string, string>
+  const overrides = custom?.[mode]
+  if (!overrides) return { ...base }
+  const merged: Record<string, string> = { ...base }
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!/^ax\.color\.[a-zA-Z0-9._]+$/.test(key)) {
+      throw new Error(`Invalid protected color key ${key}`)
+    }
+    const normalizedHex = atelierGamutPair(value).srgb
+    if (Object.hasOwn(base, key) && base[key] !== normalizedHex) {
+      throw new Error(
+        `Cannot weaken Axioma protected ${mode} invariant ${key} (${base[key]} != ${normalizedHex})`,
+      )
+    }
+    merged[key] = normalizedHex
+  }
+  return merged
+}
+
+function collectBundleDirs(node: unknown, dirs: Set<string>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) collectBundleDirs(item, dirs)
+    return
+  }
+  if (!node || typeof node !== 'object') return
+  const obj = node as Record<string, unknown>
+  if (typeof obj.$ref === 'string' && !obj.$ref.startsWith('#')) {
+    const clean = obj.$ref.replace(/^\.\//, '')
+    const slash = clean.indexOf('/')
+    if (slash > 0) dirs.add(clean.slice(0, slash))
+  }
+  for (const value of Object.values(obj)) {
+    collectBundleDirs(value, dirs)
+  }
 }
 
 // Core v1 skips $root. Give it a reserved child name during import only.
@@ -41,41 +95,74 @@ function adaptRoot(key: string, value: unknown): unknown {
   return value
 }
 
-async function loadBundle(path: string) {
+async function loadBundle(path: string, bundleDir?: string) {
   const resolver = JSON.parse(await readFile(path, 'utf8'))
   if (resolver.version !== '2025.10') throw new Error('Expected DTCG resolver 2025.10')
   const bundle: Record<string, Document> = { [basename(path)]: resolver }
-  const dir = join(dirname(path), 'aifina-atelier')
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.json')) continue
-    const source = await readFile(join(dir, entry.name), 'utf8')
-    bundle['aifina-atelier/' + entry.name] = JSON.parse(source, adaptRoot)
+  const dirs = new Set<string>()
+  if (bundleDir) {
+    dirs.add(bundleDir.replace(/^\.\//, '').replace(/\/+$/, ''))
+  } else {
+    collectBundleDirs(resolver, dirs)
+  }
+  if (dirs.size === 0) dirs.add('aifina-atelier')
+  const rootDir = dirname(path)
+  for (const sub of dirs) {
+    const dir = join(rootDir, sub)
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue
+      const source = await readFile(join(dir, entry.name), 'utf8')
+      bundle[`${sub}/${entry.name}`] = JSON.parse(source, adaptRoot)
+    }
   }
   return bundle
 }
 
-function palette(mode: Mode, raw: Record<string, string>) {
-  for (const [key, expected] of Object.entries(axioma_protected_invariants[mode])) {
+function palette(
+  mode: Mode,
+  raw: Record<string, string>,
+  protectedInvariants: Record<string, string>,
+  requireOrganizationColors: boolean,
+) {
+  for (const [key, expected] of Object.entries(protectedInvariants)) {
     if (!raw[key] || atelierGamutPair(raw[key]).srgb !== expected) {
       throw new Error(`Invalid protected ${mode} token ${key}, expected ${expected}`)
     }
   }
-  const colors = enforceAtelierBrand(mode, raw)
-  const yellow = enforceAtelierBrand(mode, { ...raw, 'ax.color.accent': raw['ax.color.yellow']! })
-  colors['ax.color.yellow.text'] = yellow['ax.color.accent.text']!
-  colors['ax.color.on.yellow'] = yellow['ax.color.on.accent']!
+  const enforced = enforceAtelierBrand(mode, raw)
+  const colors: Record<string, string> = { ...enforced, ...protectedInvariants }
+  if (raw['ax.color.yellow'] !== undefined) {
+    const yellow = enforceAtelierBrand(mode, { ...raw, 'ax.color.accent': raw['ax.color.yellow'] })
+    colors['ax.color.yellow.text'] = yellow['ax.color.accent.text']!
+    colors['ax.color.on.yellow'] = yellow['ax.color.on.accent']!
+  }
   const org = Object.keys(colors).filter(key => key.startsWith('ax.color.organization.'))
-  const inks = new Set(org.map(key => atelierGamutPair(colors[key]!).srgb))
-  if (org.length !== 12 || inks.size !== 12 ||
-      [...inks].some(hex => contrastWCAG22Ratio(hex, colors['ax.color.canvas']!) < 3)) {
-    throw new Error('Expected 12 distinct organization colors with at least 3:1 canvas contrast')
+  if (org.length > 0 || requireOrganizationColors) {
+    const inks = new Set(org.map(key => atelierGamutPair(colors[key]!).srgb))
+    if (org.length !== 12 || inks.size !== 12 ||
+        [...inks].some(hex => contrastWCAG22Ratio(hex, colors['ax.color.canvas']!) < 3)) {
+      throw new Error('Expected 12 distinct organization colors with at least 3:1 canvas contrast')
+    }
   }
   return colors
 }
 
-export async function resolveAtelier(path: string): Promise<Atelier> {
-  const bundle = await loadBundle(path)
-  function read(mode: Mode, density: Density, contrast: Contrast) {
+export async function resolveAtelier<D extends AtelierDensity = 'comfortable' | 'compact'>(
+  path: string,
+  options?: ResolveAtelierOptions<D>,
+): Promise<Atelier<D>> {
+  const densities = (options?.densities ?? ['comfortable', 'compact']) as readonly D[]
+  if (densities.length === 0) throw new Error('At least one density axis value is required')
+  for (const d of densities) {
+    if (!VALID_DENSITIES.includes(d)) throw new Error(`Unknown Atelier density "${d}"`)
+  }
+  const requireOrg = options?.requireOrganizationColors ?? true
+  const protectedByMode: Record<Mode, Record<string, string>> = {
+    light: mergeProtectedInvariants('light', options?.protectedInvariants),
+    dark: mergeProtectedInvariants('dark', options?.protectedInvariants),
+  }
+  const bundle = await loadBundle(path, options?.bundleDir)
+  function read(mode: Mode, density: AtelierDensity, contrast: Contrast) {
     const { definition, warnings } = fromDTCG(bundle, { inputs: { mode, density, contrast }, onEmpty: 'error' })
     if (warnings.length) throw new Error(warnings.join('\n'))
     const colors: Record<string, string> = {}
@@ -93,12 +180,19 @@ export async function resolveAtelier(path: string): Promise<Atelier> {
     }
     const weight = Number(metrics['ax.fontWeight.body'])
     if (![100, 200, 300, 400, 500, 600, 700, 800, 900].includes(weight)) throw new Error('Invalid body weight')
-    return { colors: palette(mode, colors), weight, row: px('row'), focus: px('focusWidth'), org: px('organization') }
+    const org = metrics['ax.space.organization'] === undefined && !requireOrg ? 0 : px('organization')
+    return {
+      colors: palette(mode, colors, protectedByMode[mode], requireOrg),
+      weight,
+      row: px('row'),
+      focus: px('focusWidth'),
+      org,
+    }
   }
   // Both emitters factor the axes. Reject cross-axis overrides instead of
   // silently dropping a dark compact or high-contrast-only value.
   const colors = new Map<Mode, Record<string, string>>()
-  const rows = new Map<Density, number>()
+  const rows = new Map<D, number>()
   const contrasts = new Map<Contrast, { focus: number; weight: number }>()
   let organizationWidth: number | undefined
   function record<K, V>(map: Map<K, V>, key: K, value: V) {
@@ -106,7 +200,7 @@ export async function resolveAtelier(path: string): Promise<Atelier> {
     map.set(key, value)
   }
   for (const mode of ['light', 'dark'] as const) {
-    for (const density of ['comfortable', 'compact'] as const) {
+    for (const density of densities) {
       for (const contrast of ['standard', 'high'] as const) {
         const data = read(mode, density, contrast)
         record(colors, mode, data.colors)
@@ -117,11 +211,15 @@ export async function resolveAtelier(path: string): Promise<Atelier> {
       }
     }
   }
+  const row = {} as Record<D, number>
+  for (const density of densities) {
+    row[density] = rows.get(density)!
+  }
   const standard = contrasts.get('standard')!
   const high = contrasts.get('high')!
   return {
     colors: { light: colors.get('light')!, dark: colors.get('dark')! },
-    row: { comfortable: rows.get('comfortable')!, compact: rows.get('compact')! },
+    row,
     focusWidth: { standard: standard.focus, high: high.focus },
     weight: { standard: standard.weight, high: high.weight },
     organizationWidth: organizationWidth!,

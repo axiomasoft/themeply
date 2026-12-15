@@ -13,6 +13,7 @@ import { IrDocument } from "@themeply/core/compiler";
 import { ThemeDefinition } from "@themeply/core/authoring";
 import { Diagnostic, ResolvedTheme, TenantPatchPolicyOptions, TenantTrustLevel } from "@themeply/core";
 import { JsonSchema, TenantPatchPolicyOptions as TenantPatchPolicyOptions$1, TenantTrustLevel as TenantTrustLevel$1 } from "@themeply/core/tenant";
+import { AtelierDensity, ProtectedInvariants } from "@themeply/flutter";
 
 //#region src/commands/init.d.ts
 interface InitOptions {
@@ -39,6 +40,14 @@ interface BuildOptions {
   prefix?: string | undefined;
   themeAttribute?: string | undefined;
   tailwindLayers?: boolean | undefined;
+  bundleDir?: string | undefined;
+  classPrefix?: string | undefined;
+  tokensFileName?: string | undefined;
+  invariantsFileName?: string | undefined;
+  densities?: readonly AtelierDensity[] | string | undefined;
+  protectedInvariants?: ProtectedInvariants | undefined;
+  protectedInvariantsFile?: string | undefined;
+  requireOrganizationColors?: boolean | undefined;
 }
 interface BuildResult {
   outPath: string;

@@ -10,6 +10,7 @@ import {
   KNOWN_ALIASES,
   parseRefLayerFlag,
 } from '../cli-flags'
+import type { AtelierDensity, ProtectedInvariants } from '@themeply/flutter'
 import { DEFAULT_THEME_CONFIG_PATH } from '../constants'
 import { loadThemeConfig } from '../load-theme'
 
@@ -24,6 +25,14 @@ export interface BuildOptions {
   prefix?: string | undefined
   themeAttribute?: string | undefined
   tailwindLayers?: boolean | undefined
+  bundleDir?: string | undefined
+  classPrefix?: string | undefined
+  tokensFileName?: string | undefined
+  invariantsFileName?: string | undefined
+  densities?: readonly AtelierDensity[] | string | undefined
+  protectedInvariants?: ProtectedInvariants | undefined
+  protectedInvariantsFile?: string | undefined
+  requireOrganizationColors?: boolean | undefined
 }
 
 export interface BuildResult {
@@ -141,6 +150,30 @@ export const buildCommand = defineCommand({
       description: 'Prepend the Tailwind v4 @layer order-statement to the emitted tokens.css',
       default: false,
     },
+    'bundle-dir': {
+      type: 'string',
+      description: 'Optional DTCG subdirectory relative to the resolver file',
+    },
+    'class-prefix': {
+      type: 'string',
+      description: 'Generated Flutter symbol prefix (default: Af)',
+    },
+    'tokens-file': {
+      type: 'string',
+      description: 'Generated Flutter tokens filename (default: aifina_tokens.g.dart)',
+    },
+    'invariants-file': {
+      type: 'string',
+      description: 'Generated Flutter protected invariants filename (default: aifina_protected_invariants.g.dart)',
+    },
+    densities: {
+      type: 'string',
+      description: 'Comma-separated density axes (comfortable,compact,touch)',
+    },
+    'protected-invariants': {
+      type: 'string',
+      description: 'Path to JSON { light: {...}, dark: {...} } custom protected color invariants',
+    },
   },
   async run({ args }) {
     try {
@@ -155,6 +188,12 @@ export const buildCommand = defineCommand({
         prefix: args.prefix,
         themeAttribute: args['theme-attribute'],
         tailwindLayers: args['tailwind-layers'],
+        bundleDir: args['bundle-dir'],
+        classPrefix: args['class-prefix'],
+        tokensFileName: args['tokens-file'],
+        invariantsFileName: args['invariants-file'],
+        densities: args.densities,
+        protectedInvariantsFile: args['protected-invariants'],
       })
     } catch (err) {
       consola.error(err instanceof Error ? err.message : String(err))
