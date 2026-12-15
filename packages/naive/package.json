@@ -1,6 +1,6 @@
 {
   "name": "@themeply/naive",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Naive UI adapter for Themeply: toNaive(resolved) builds GlobalThemeOverrides, interaction states, deep merge, and breakpoint-aware overrides.",
   "keywords": [
     "design-tokens",
@@ -27,7 +27,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": false,
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

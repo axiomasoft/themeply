@@ -1,6 +1,6 @@
 {
   "name": "@themeply/flutter",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "AiFina Atelier DTCG resolver and Flutter Widgets token generator.",
   "keywords": [
     "design-tokens",

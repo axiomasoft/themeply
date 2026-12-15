@@ -1,6 +1,6 @@
 {
   "name": "@themeply/colors",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Seed → 12-step OKLCH color scale generator and fail-closed WCAG 2.2 AA + advisory APCA contrast gate for Themeply.",
   "keywords": [
     "design-tokens",
@@ -30,7 +30,9 @@
     "registry": "https://registry.npmjs.org"
   },
   "sideEffects": false,
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
